@@ -35,7 +35,13 @@
     #profile-name { margin:0 0 6px; overflow-wrap:anywhere; }
     #points { color:var(--muted); margin:0 0 16px; }
     #points strong { color:var(--gold); font-size:18px; }
-    #points-form { margin-top:22px; padding-top:22px; border-top:1px solid var(--line); }
+    #points-form,#member-admin { margin-top:22px; padding-top:22px; border-top:1px solid var(--line); }
+    .admin-note { margin:0 0 16px; color:var(--muted); }
+    .member-list { list-style:none; padding:0; margin:14px 0; }
+    .member-list li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 0; border-top:1px solid var(--line); }
+    .member-info { min-width:0; overflow-wrap:anywhere; }
+    .member-info small { display:block; color:var(--muted); }
+    .member-role { color:var(--gold); }
   </style>
 </head>
 <body>
@@ -63,18 +69,42 @@
         <button class="button primary" type="submit">Award Clan-Points</button>
         <output id="points-status" role="status"></output>
       </form>
+      <section id="member-admin" aria-labelledby="member-admin-title" hidden>
+        <h2 id="member-admin-title">Manage member permissions</h2>
+        <p class="admin-note">Shop admins can edit listings and payment links and award Clan-Points.</p>
+        <form id="member-search">
+          <label>Search by gamertag or email <input name="query" type="search" maxlength="254"></label>
+          <button class="button" type="submit">Find members</button>
+        </form>
+        <output id="member-status" role="status"></output>
+        <ul class="member-list" id="member-list"></ul>
+        <div class="account-actions">
+          <button class="button" id="members-previous" type="button" hidden>Previous</button>
+          <button class="button" id="members-next" type="button" hidden>Next</button>
+        </div>
+      </section>
     </div>
   </main>
   <script src="account.js"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
+    const memberAdmin = $('#member-admin');
+    const memberSearch = $('#member-search');
+    const memberList = $('#member-list');
+    const memberStatus = $('#member-status');
+    const previousMembers = $('#members-previous');
+    const nextMembers = $('#members-next');
+    const membersPerPage = 25;
     let client;
     let refreshPoints;
     let user = null;
     let isAdmin = false;
     let authRevision = 0;
     let pendingAward = null;
+    let memberRequest = 0;
+    let memberQuery = '';
+    let memberOffset = 0;
 
     const returnPages = { 'Forums.html':'Forums', 'Events.html':'Events' };
     const returnPage = new URLSearchParams(location.search).get('return');
@@ -92,14 +122,112 @@
         pointsForm.hidden = true;
         pointsForm.reset();
         $('#points-status').textContent = '';
+        ++memberRequest;
+        memberAdmin.hidden = true;
+        memberSearch.reset();
+        memberList.replaceChildren();
+        memberStatus.textContent = '';
+        memberQuery = '';
+        memberOffset = 0;
       }
       user = sessionUser;
       if (!user) return;
-      const {data,error} = await client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+      const [admin,owner] = await Promise.all([
+        client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle(),
+        client.rpc('is_shop_owner')
+      ]);
       if (revision !== authRevision) return;
-      isAdmin = !error && Boolean(data);
+      isAdmin = !admin.error && Boolean(admin.data);
       pointsForm.hidden = !isAdmin;
+      memberAdmin.hidden = owner.error || owner.data !== true;
+      if (!memberAdmin.hidden) void loadMembers();
     }
+
+    function memberRow(member) {
+      const row = document.createElement('li');
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      const email = document.createElement('small');
+      const role = document.createElement('small');
+      info.className = 'member-info';
+      name.textContent = member.gamertag || 'Clan member';
+      email.textContent = member.email;
+      role.className = 'member-role';
+      role.textContent = member.is_owner ? 'Site owner' : member.is_admin ? 'Shop admin' : 'Member';
+      info.append(name,email,role);
+      row.append(info);
+      if (member.is_owner) return row;
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'button';
+      action.textContent = member.is_admin ? 'Remove admin' : 'Make admin';
+      action.setAttribute('aria-label',action.textContent + ' for ' + member.email);
+      action.addEventListener('click',() => void changeMemberAccess(member,action,role));
+      row.append(action);
+      return row;
+    }
+
+    async function changeMemberAccess(member,action,role) {
+      const revision = authRevision;
+      const grantAdmin = !member.is_admin;
+      action.disabled = true;
+      try {
+        const {error} = await client.rpc('set_shop_member_admin',{
+          target_id:member.member_id, grant_admin:grantAdmin
+        });
+        if (revision !== authRevision || !action.isConnected) return;
+        if (error) throw error;
+        member.is_admin = grantAdmin;
+        role.textContent = grantAdmin ? 'Shop admin' : 'Member';
+        action.textContent = grantAdmin ? 'Remove admin' : 'Make admin';
+        action.setAttribute('aria-label',action.textContent + ' for ' + member.email);
+        memberStatus.textContent = grantAdmin
+          ? 'Admin access granted to ' + member.email + '.'
+          : 'Admin access removed from ' + member.email + '.';
+      } catch {
+        if (revision === authRevision && action.isConnected) memberStatus.textContent = 'Could not change access. Try again.';
+      } finally {
+        action.disabled = false;
+      }
+    }
+
+    async function loadMembers() {
+      const request = ++memberRequest;
+      memberList.replaceChildren();
+      memberStatus.textContent = 'Loading members.';
+      previousMembers.hidden = nextMembers.hidden = true;
+      try {
+        const {data,error} = await client.rpc('list_shop_members',{
+          search_text:memberQuery, page_offset:memberOffset
+        });
+        if (request !== memberRequest || memberAdmin.hidden) return;
+        if (error) throw error;
+        memberList.replaceChildren(...data.slice(0,membersPerPage).map(memberRow));
+        previousMembers.hidden = memberOffset === 0;
+        nextMembers.hidden = data.length <= membersPerPage;
+        memberStatus.textContent = data.length ? '' : 'No confirmed members found.';
+      } catch {
+        if (request !== memberRequest) return;
+        previousMembers.hidden = memberOffset === 0;
+        memberStatus.textContent = 'Could not load members. Use Find members to retry.';
+      }
+    }
+
+    memberSearch.addEventListener('submit',event => {
+      event.preventDefault();
+      if (memberAdmin.hidden) return;
+      memberQuery = memberSearch.elements.query.value.trim();
+      memberOffset = 0;
+      void loadMembers();
+    });
+    previousMembers.addEventListener('click',() => {
+      memberOffset = Math.max(0,memberOffset-membersPerPage);
+      void loadMembers();
+    });
+    nextMembers.addEventListener('click',() => {
+      memberOffset += membersPerPage;
+      void loadMembers();
+    });
 
     pointsForm.addEventListener('submit',async event => {
       event.preventDefault();
@@ -113,7 +241,7 @@
       const revision = authRevision;
       const status = $('#points-status');
       submit.disabled = emailField.disabled = amountField.disabled = true;
-      status.textContent = 'Awarding points…';
+      status.textContent = 'Awarding points.';
       try {
         const award = pendingAward?.admin === user.id && pendingAward.email === email && pendingAward.amount === amount
           ? pendingAward
