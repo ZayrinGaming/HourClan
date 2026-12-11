@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0911">
+  <meta name="description" content="Enter the H.O.U.R. Clan. Honor. Overcome. Unity. Respect.">
+  <title>H.O.U.R. Clan | The Hourglass</title>
+  <style>
+    :root { color-scheme: dark; --ink:#0c0911; --paper:#f5eddf; --gold:#f4c382; --muted:#b5a6bc; --line:#b495c337; }
+    *, *::before, *::after { box-sizing:border-box; }
+    body { margin:0; min-width:280px; background:var(--ink); color:var(--paper); font:15px/1.6 system-ui,sans-serif; }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 72% 46%,#3a2045 0%,#211329 24%,transparent 62%),radial-gradient(ellipse at 10% 95%,#1b111e,transparent 56%); }
+    #fireflies { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
+    [hidden] { display:none !important; }
+    #shatter { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
+    html.entering { overflow:clip; }
+    .page { isolation:isolate; position:relative; min-height:100svh; max-width:1600px; margin:auto; padding:0 clamp(22px,5.2vw,86px); display:flex; flex-direction:column; }
+    header, footer { display:flex; align-items:center; justify-content:space-between; gap:18px; }
+    header { min-height:86px; border-bottom:1px solid var(--line); }
+    footer { min-height:67px; border-top:1px solid var(--line); color:var(--muted); font-size:10px; font-weight:650; letter-spacing:.15em; text-transform:uppercase; }
+    .brand { display:flex; gap:12px; align-items:center; color:var(--paper); font-size:13px; font-weight:750; letter-spacing:.23em; text-decoration:none; white-space:nowrap; }
+    .brand svg { padding:8px; width:35px; height:35px; border:1px solid #c69d645e; color:var(--gold); }
+    button,a { -webkit-tap-highlight-color:transparent; }
+    button { font:inherit; color:inherit; cursor:pointer; }
+    :focus-visible { outline:2px solid var(--gold); outline-offset:5px; }
+    .audio, .flip { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; border:1px solid var(--line); background:#130d19a8; color:var(--paper); padding:0 14px; font-size:10px; font-weight:750; text-transform:uppercase; letter-spacing:.13em; white-space:nowrap; }
+    .audio:hover, .flip:hover { border-color:var(--gold); }
+    .equalizer { display:flex; gap:2px; width:13px; height:13px; align-items:center; color:var(--gold); }
+    .equalizer i { width:2px; height:6px; background:currentColor; }
+    .equalizer i:nth-child(2) { height:12px; }
+    .equalizer i:nth-child(3) { height:8px; }
+    .audio[data-playing="true"] .equalizer i { animation:pulse .75s ease-in-out infinite alternate; }
+    .audio[data-playing="true"] .equalizer i:nth-child(2) { animation-delay:-.54s; }
+    .audio[data-playing="true"] .equalizer i:nth-child(3) { animation-delay:-.3s; }
+    @keyframes pulse { to { transform:scaleY(.35); } }
+    main { flex:1; display:grid; align-items:center; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:clamp(10px,3vw,52px); padding:30px 0 42px; }
+    .intro { position:relative; z-index:1; }
+    .eyebrow { display:flex; align-items:center; gap:12px; margin:0 0 29px; color:var(--gold); font:650 10px/1.4 system-ui,sans-serif; letter-spacing:.25em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:32px; height:1px; background:var(--gold); box-shadow:0 0 10px #f4c38299; }
+    h1 { margin:0; font:400 clamp(54px,7.9vw,129px)/.89 Georgia,serif; letter-spacing:-.072em; }
+    h1 em { display:block; color:var(--gold); font-weight:400; letter-spacing:-.06em; text-shadow:0 0 45px #ee994743; }
+    .motto { margin:29px 0 30px; color:var(--muted); font-size:clamp(13px,1.35vw,17px); }
+    .actions { display:flex; flex-wrap:wrap; align-items:center; gap:13px 24px; }
+    .enter { display:inline-flex; align-items:center; justify-content:space-between; gap:26px; min-height:49px; padding:0 17px; background:var(--gold); border:1px solid var(--gold); color:#1b1020; text-decoration:none; text-transform:uppercase; letter-spacing:.13em; font-size:11px; font-weight:850; transition:background .2s; }
+    .enter:hover { background:#ffdbab; }
+    .enter svg { width:18px; height:18px; }
+    .shop, footer a { color:inherit; text-underline-offset:5px; text-decoration-color:#c9aa754f; }
+    .shop { color:var(--paper); font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.13em; }
+    .shop:hover, footer a:hover { color:var(--gold); }
+    .scene { margin:0; min-width:0; display:grid; justify-items:center; }
+    .stage { position:relative; width:min(100%,600px); aspect-ratio:1.12; display:grid; place-items:center; }
+    .orbits { position:absolute; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .orbits .dial { stroke:#e8ba8c5a; }
+    .orbits .guide { stroke:#c7a3d044; }
+    #hourglass { display:block; width:100%; height:100%; position:absolute; inset:0; }
+    .readout { display:flex; align-items:center; gap:16px; width:min(100%,370px); padding:12px 0 0; border-top:1px solid var(--line); }
+    .readout div { flex:1; }
+    .readout small { display:block; color:var(--muted); line-height:1.3; font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
+    .readout time { display:block; color:var(--gold); font:16px/1.6 ui-monospace,monospace; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
+    .flip svg { width:14px; height:14px; color:var(--gold); }
+    .header-tools { display:flex; align-items:center; gap:8px; }
+    .clan-nav { display:flex; gap:clamp(12px,2vw,31px); }
+    .clan-nav a { color:var(--muted); text-decoration:none; padding:9px 0; font-size:11px; font-weight:760; letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid transparent; }
+    .clan-nav a:hover, .clan-nav [aria-current] { color:var(--gold); border-color:var(--gold); }
+    .account { text-decoration:none; border:1px solid #d5a76c7d; color:var(--gold); }
+    .account-controls { display:flex; flex-direction:column; gap:4px; }
+    .clan-points { display:flex; align-items:baseline; justify-content:center; gap:6px; color:var(--muted); font-size:12px; font-weight:650; line-height:1.25; white-space:nowrap; }
+    .clan-points strong { color:var(--gold); font-size:14px; font-variant-numeric:tabular-nums; }
+    .clan-content { display:block; width:min(100%,1050px); align-self:center; padding:clamp(44px,8vw,106px) 0 52px; }
+    .clan-content h1 { font-size:clamp(46px,7vw,94px); margin-bottom:20px; }
+    .section-description { color:var(--muted); max-width:62ch; margin:0 0 26px; }
+    .clan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:14px; }
+    .card { display:block; margin:0; padding:20px; border:1px solid var(--line); background:#17101ed9; }
+    a.card { color:inherit; text-decoration:none; }
+    a.card:hover { border-color:var(--gold); }
+    .card h2, dialog h2 { font:400 27px/1.1 Georgia,serif; margin:4px 0 8px; }
+    .card p { margin:0; color:var(--muted); overflow-wrap:anywhere; white-space:pre-wrap; }
+    .card small { color:var(--gold); font-size:10px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
+    .forum-list { display:grid; gap:10px; margin-top:20px; }
+    form { display:grid; gap:10px; text-align:left; }
+    form label { display:grid; gap:4px; font-size:13px; }
+    input, select, textarea { width:100%; min-height:43px; padding:8px 10px; background:#0c0911; border:1px solid #a888b061; color:var(--paper); font:inherit; }
+    textarea { resize:vertical; }
+    form button { justify-self:start; }
+    dialog { width:min(calc(100% - 36px),430px); padding:24px; color:var(--paper); border:1px solid #d5a76c7d; background:#17101e; }
+    dialog::backdrop { background:#08060bbd; }
+    .dialog-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .hint { color:var(--muted); font-size:13px; }
+    .status { color:var(--gold); min-height:1.3em; }
+    .entering .fall { display:inline-block; animation:fall-away 1s ease-in both; animation-delay:var(--delay,0ms); }
+    .entering .readout, .entering .orbits, .entering .eyebrow::before { animation:fade-away .6s ease both; }
+    .entering #hourglass { animation:spin-glass .84s cubic-bezier(.47,.06,.78,.62) both; }
+    .entering #hourglass.shattered { visibility:hidden; }
+    .arrival { animation:arrive .4s ease-out both; }
+    @keyframes fall-away { 16% { transform:translateY(-12px) rotate(-4deg); } to { transform:translateY(110vh) rotate(var(--tilt,22deg)); opacity:0; } }
+    @keyframes spin-glass { to { transform:rotate(720deg) scale(.78); } }
+    @keyframes fade-away { to { opacity:0; } }
+    @keyframes arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @media (max-width:720px) {
+      header { min-height:70px; }
+      main { grid-template-columns:1fr; gap:9px; padding:39px 0 27px; }
+      h1 { font-size:clamp(49px,12vw,84px); }
+      .eyebrow { margin-bottom:21px; }
+      .motto { margin:20px 0 21px; }
+      .stage { width:min(100%,465px); }
+      footer { min-height:58px; font-size:9px; }
+      header:has(.clan-nav:not([hidden])) { display:grid; grid-template-columns:1fr auto; gap:0 8px; padding-top:10px; }
+      .clan-nav { grid-column:1/-1; grid-row:2; justify-content:space-between; gap:6px; }
+      .header-tools { grid-column:2; grid-row:1; }
+      .header-tools:has(.account:not([hidden])) .audio { padding:0 10px; }
+      .header-tools:has(.account:not([hidden])) #audio-label { display:none; }
+    }
+    @media (max-width:380px) {
+      .page { padding-inline:16px; }
+      header { gap:8px; }
+      .brand { gap:8px; font-size:11px; letter-spacing:.15em; }
+      .brand svg { width:30px; height:30px; padding:6px; }
+      .audio { gap:6px; padding-inline:8px; font-size:9px; }
+      h1 { font-size:clamp(42px,12vw,49px); }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *, *::before, *::after { animation:none !important; transition:none !important; }
+      .entering .fall { animation:fall-short .84s ease-in both !important; animation-delay:var(--delay,0ms) !important; }
+      .entering #hourglass { animation:turn-glass .84s ease-out both !important; }
+      .entering .readout, .entering .orbits, .entering .eyebrow::before { animation:fade-away .6s ease both !important; }
+    }
+    @keyframes fall-short { to { transform:translateY(42px); opacity:0; } }
+    @keyframes turn-glass { to { transform:rotate(180deg) scale(.78); } }
+  </style>
+</head>
+<body>
+  <canvas id="fireflies" aria-hidden="true"></canvas>
+  <canvas id="shatter" aria-hidden="true" hidden></canvas>
+  <div class="page">
+    <header>
+      <a class="brand" href="#home" aria-label="H.O.U.R. Clan landing page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 3h14M5 21h14M7 3v3c0 3 3 4 5 6-2 2-5 3-5 6v3M17 3v3c0 3-3 4-5 6 2 2 5 3 5 6v3M8 18h8"/></svg>
+        H.O.U.R. CLAN
+      </a>
+      <nav class="clan-nav" aria-label="Clan navigation" hidden>
+        <a href="#home">Home</a><a href="Forums.html">Forums</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+      </nav>
+      <div class="header-tools">
+      <button class="audio" id="audio-toggle" type="button" aria-label="Soundtrack: This Is Our Hour" aria-pressed="false">
+        <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i></span><span id="audio-label">Sound off</span>
+      </button>
+      <div class="account-controls">
+        <a class="audio account" id="account-toggle" href="Account.html">Login</a>
+        <span class="clan-points" id="clan-points" hidden>Clan-Points <strong>0</strong></span>
+      </div>
+      </div>
+      <audio id="soundtrack" data-src="./this-is-our-hour.mp3" preload="none" loop></audio>
+    </header>
+    <main id="landing">
+      <section class="intro" aria-labelledby="title">
+        <p class="eyebrow"><span class="fall" style="--delay:40ms">The H.O.U.R. Clan</span></p>
+        <h1 id="title" tabindex="-1"><span class="fall" style="--tilt:-28deg">Every</span> <span class="fall" style="--delay:60ms">second</span> <em><span class="fall" style="--delay:130ms;--tilt:-21deg">counts.</span></em></h1>
+        <p class="motto"><span class="fall" style="--delay:110ms;--tilt:12deg">Honor. Overcome. Unity. Respect.</span></p>
+        <nav class="actions" aria-label="Clan links">
+          <span class="fall" style="--delay:90ms"><a class="enter" id="enter-clan" href="#clan">Enter the clan <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></span>
+          <a class="shop fall" href="Shop.html" style="--delay:160ms">Clan shop</a>
+        </nav>
+      </section>
+      <figure class="scene" aria-label="A gold hourglass with sand pouring through its neck">
+        <div class="stage">
+          <svg class="orbits" viewBox="0 0 600 536" fill="none" aria-hidden="true">
+            <circle class="guide" cx="300" cy="268" r="236" stroke-dasharray="2 7"/><circle class="dial" cx="300" cy="268" r="218"/><circle class="guide" cx="300" cy="268" r="203"/><circle class="guide" cx="300" cy="268" r="171" stroke-dasharray="1 9"/>
+            <path class="guide" d="M42 268h516M300 14v508M144 112l312 312M456 112 144 424" stroke-dasharray="2 8"/>
+            <path class="dial" d="M300 45l6 5-6 5-6-5zM300 481l6 5-6 5-6-5zM77 268l5-6 5 6-5 6zM513 268l5-6 5 6-5 6z" fill="#1e1326"/>
+            <path d="M141 110l5 5m313-5-5 5M141 426l5-5m313 5-5-5" stroke="#e9be8d80" stroke-width="2"/>
+          </svg>
+          <canvas id="hourglass" aria-hidden="true"></canvas>
+        </div>
+        <figcaption class="readout">
+          <div><small>Time remaining</small><time id="time-left" datetime="PT1M" role="timer">01:00</time></div>
+          <button type="button" class="flip" id="flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Flip glass</button>
+        </figcaption>
+      </figure>
+    </main>
+    <main id="clan-content" class="clan-content" hidden>
+      <section data-clan-page="clan" hidden>
+        <p class="eyebrow">H.O.U.R. Clan</p>
+        <h1 tabindex="-1">Welcome to the clan.</h1>
+        <p class="section-description">Honor. Overcome. Unity. Respect.</p>
+        <div class="clan-grid">
+          <a class="card" href="Forums.html"><h2>Forums</h2><p>Read clan news and post updates.</p></a>
+          <a class="card" href="Events.html"><h2>Events</h2><p>Find game nights, tournaments, and giveaways.</p></a>
+          <a class="card" href="Shop.html"><h2>Shop</h2><p>Browse custom H.O.U.R. Clan gear.</p></a>
+        </div>
+      </section>
+    </main>
+    <footer><span>H.O.U.R. Clan</span><a href="#home">Home</a></footer>
+  </div>
+  <script src="account.js"></script>
+  <script>
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const fireflyCanvas = document.querySelector('#fireflies');
+    const hourglass = document.querySelector('#hourglass');
+    const fireflyContext = fireflyCanvas.getContext('2d');
+    const glassContext = hourglass.getContext('2d');
+    const timer = document.querySelector('#time-left');
+    const flipButton = document.querySelector('#flip');
+    const landing = document.querySelector('#landing');
+    const clanContent = document.querySelector('#clan-content');
+    const clanNav = document.querySelector('.clan-nav');
+    const clanPages = [...document.querySelectorAll('[data-clan-page]')];
+    const enterClan = document.querySelector('#enter-clan');
+    const shatterCanvas = document.querySelector('#shatter');
+    const shatterContext = shatterCanvas.getContext('2d');
+    const spinLength = 840;
+    const entryLength = 1650;
+    let entry = null;
+    let insideClan = false;
+    const runLength = 60000;
+    const flipLength = 700;
+    const zeroPause = 450;
+    const random = (min, max) => min + Math.random() * (max - min);
+    const fireflies = Array.from({length:40}, () => {
+      const direction = random(0,Math.PI*2);
+      const speed = random(28,45);
+      return {
+        x:Math.random(), y:Math.random(), radius:random(1.5,3.5),
+        velocityX:Math.cos(direction)*speed, velocityY:Math.sin(direction)*speed,
+        phase:random(0,Math.PI*2), pulseRate:random(1.1,4.7)
+      };
+    });
+    const grains = Array.from({length:1250}, () => [random(-103,103),random(-153,153),random(.45,1.6),random(.18,.85)]);
+    const fallingSand = Array.from({length:55}, (_, index) => ({offset:index/55, side:random(-1,1), size:random(.7,1.9)}));
+    let fireflySize, glassSize;
+    let lastGlassFrame = -Infinity;
+    let lastFireflyFrame = performance.now();
+    let fireflyTime = 0;
+    let started = performance.now();
+    let zeroSince = null;
+    let flip = null;
+    let shownSeconds = 60;
+
+    function fit(canvas) {
+      const {width,height} = canvas.getBoundingClientRect();
+      const ratio = Math.min(devicePixelRatio || 1,2);
+      canvas.width = Math.round(width*ratio);
+      canvas.height = Math.round(height*ratio);
+      return {width,height,ratio};
+    }
+
+    function resize() {
+      fireflySize = fit(fireflyCanvas);
+      drawFireflies();
+      if (entry) entry.canvasSize = fit(shatterCanvas);
+      if (!landing.hidden) {
+        glassSize = fit(hourglass);
+        render(performance.now());
+      }
+    }
+
+    function wrapFirefly(position, viewportSize) {
+      const margin = 16;
+      const span = viewportSize+margin*2;
+      return ((position+margin)%span+span)%span-margin;
+    }
+
+    function drawFireflies() {
+      if (!fireflyContext) return;
+      const {width,height,ratio} = fireflySize;
+      const ctx = fireflyContext;
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.clearRect(0,0,width,height);
+      for (const firefly of fireflies) {
+        const x = wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
+        const y = wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
+        const alpha = motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45;
+        const aura = firefly.radius+12;
+        const glow = ctx.createRadialGradient(x,y,0,x,y,aura);
+        glow.addColorStop(0,`rgba(255,230,80,${alpha*.75})`);
+        glow.addColorStop(1,'rgba(255,230,80,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(x-aura,y-aura,aura*2,aura*2);
+        ctx.fillStyle = `rgba(255,240,120,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(x,y,firefly.radius,0,Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    function bulb(direction) {
+      const path = new Path2D();
+      path.moveTo(-97,-148*direction);
+      path.bezierCurveTo(-103,-102*direction,-76,-67*direction,-42,-39*direction);
+      path.bezierCurveTo(-18,-19*direction,-8,-13*direction,-7,0);
+      path.lineTo(7,0);
+      path.bezierCurveTo(8,-13*direction,18,-19*direction,42,-39*direction);
+      path.bezierCurveTo(76,-67*direction,103,-102*direction,97,-148*direction);
+      path.closePath();
+      return path;
+    }
+
+    const upperBulb = bulb(1);
+    const lowerBulb = bulb(-1);
+
+    function paintSand(ctx, chamber, edge, yStart, yEnd) {
+      const material = ctx.createLinearGradient(0,yStart,0,yEnd);
+      material.addColorStop(0,'#ffdc90');
+      material.addColorStop(.14,'#edab58');
+      material.addColorStop(.57,'#b76130');
+      material.addColorStop(1,'#66343a');
+      ctx.save();
+      ctx.clip(chamber);
+      ctx.fillStyle = material;
+      ctx.fill(edge);
+      ctx.clip(edge);
+      for (const [x,y,size,alpha] of grains) {
+        if (y < yStart || y > yEnd) continue;
+        ctx.fillStyle = `rgba(255,217,151,${alpha})`;
+        ctx.fillRect(x,y,size,size*.8);
+      }
+      ctx.restore();
+    }
+
+    function paintCaps(ctx) {
+      for (const direction of [-1,1]) {
+        ctx.save();
+        ctx.scale(1,direction);
+        const gold = ctx.createLinearGradient(-126,0,126,0);
+        gold.addColorStop(0,'#603725');
+        gold.addColorStop(.17,'#d59455');
+        gold.addColorStop(.36,'#ffe0a1');
+        gold.addColorStop(.57,'#ad673e');
+        gold.addColorStop(.83,'#693a2c');
+        gold.addColorStop(1,'#d39759');
+        ctx.fillStyle = gold;
+        ctx.beginPath();
+        ctx.moveTo(-127,173);
+        ctx.lineTo(-127,165);
+        ctx.quadraticCurveTo(-124,160,-112,158);
+        ctx.lineTo(-108,149);
+        ctx.quadraticCurveTo(0,155,108,149);
+        ctx.lineTo(112,158);
+        ctx.quadraticCurveTo(124,160,127,165);
+        ctx.lineTo(127,173);
+        ctx.quadraticCurveTo(0,191,-127,173);
+        ctx.fill();
+        ctx.strokeStyle = '#f5c891c9';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(-125,165);
+        ctx.quadraticCurveTo(0,179,125,165);
+        ctx.moveTo(-108,151);
+        ctx.quadraticCurveTo(0,160,108,151);
+        ctx.stroke();
+        ctx.strokeStyle = '#4a252a';
+        ctx.beginPath();
+        ctx.moveTo(-125,172);
+        ctx.quadraticCurveTo(0,187,125,172);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawGlass(progress, angle, seconds) {
+      if (!glassContext) return;
+      const {width,height,ratio} = glassSize;
+      const ctx = glassContext;
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.clearRect(0,0,width,height);
+      ctx.translate(width/2,height/2);
+      const scale = Math.min(width/600,height/536);
+      ctx.scale(scale,scale);
+      ctx.rotate(angle);
+
+      const aura = ctx.createRadialGradient(0,16,6,0,16,201);
+      aura.addColorStop(0,'#f7a25843');
+      aura.addColorStop(.55,'#e88b4120');
+      aura.addColorStop(1,'#e88b4100');
+      ctx.fillStyle = aura;
+      ctx.fillRect(-215,-194,430,425);
+
+      const glass = ctx.createLinearGradient(-100,-90,100,50);
+      glass.addColorStop(0,'#efbdd249');
+      glass.addColorStop(.19,'#b8a5d321');
+      glass.addColorStop(.65,'#210e29a8');
+      glass.addColorStop(1,'#efb89655');
+      const rim = ctx.createLinearGradient(-100,-125,100,125);
+      rim.addColorStop(0,'#ffe2be');
+      rim.addColorStop(.42,'#b99bc7a0');
+      rim.addColorStop(.72,'#ffcc8dab');
+      rim.addColorStop(1,'#ffe3b2');
+      for (const chamber of [upperBulb,lowerBulb]) {
+        ctx.fillStyle = glass;
+        ctx.fill(chamber);
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = 2.2;
+        ctx.stroke(chamber);
+      }
+
+      if (progress < 1) {
+        const y = -10-110*Math.pow(1-progress,.66);
+        const surface = new Path2D();
+        surface.moveTo(-110,y-5);
+        surface.bezierCurveTo(-43,y-5,-21,y+9,0,y+12);
+        surface.bezierCurveTo(21,y+9,43,y-5,110,y-5);
+        surface.lineTo(110,1);
+        surface.lineTo(-110,1);
+        surface.closePath();
+        paintSand(ctx,upperBulb,surface,y-5,1);
+      }
+
+      const pileHeight = 78*Math.pow(progress,.54);
+      const tip = 148-pileHeight;
+      if (pileHeight > 0) {
+        const pile = new Path2D();
+        pile.moveTo(-110,151);
+        pile.bezierCurveTo(-66,148-pileHeight*.16,-26,tip+10,0,tip);
+        pile.bezierCurveTo(22,tip+8,58,148-pileHeight*.19,110,151);
+        pile.closePath();
+        paintSand(ctx,lowerBulb,pile,tip,154);
+      }
+
+      if (progress < 1) {
+        ctx.save();
+        ctx.shadowColor = '#ffb45e';
+        ctx.shadowBlur = 12*scale;
+        ctx.strokeStyle = '#ffd89d75';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(0,-2);
+        ctx.quadraticCurveTo(1,tip*.55,0,tip);
+        ctx.stroke();
+        ctx.fillStyle = '#ffe2a6';
+        for (const grain of fallingSand) {
+          const portion = (grain.offset+seconds*1.7)%1;
+          const x = grain.side*(1.6+portion*2.2);
+          ctx.fillRect(x,portion*portion*tip,grain.size,grain.size*1.65);
+        }
+        ctx.restore();
+      }
+
+      const shine = ctx.createLinearGradient(0,-146,0,146);
+      shine.addColorStop(0,'#fff0cf80');
+      shine.addColorStop(.5,'#f8d4e923');
+      shine.addColorStop(1,'#fff0cf91');
+      ctx.strokeStyle = shine;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-83,-132);
+      ctx.bezierCurveTo(-82,-101,-71,-82,-52,-63);
+      ctx.moveTo(82,132);
+      ctx.bezierCurveTo(81,103,68,83,53,67);
+      ctx.stroke();
+      paintCaps(ctx);
+    }
+
+    function startFlip(now, progress, automatic = false) {
+      flip = {started:now, progress, automatic};
+      flipButton.setAttribute('aria-disabled','true');
+    }
+
+    function resetGlass(now) {
+      started = now;
+      zeroSince = null;
+      flip = null;
+      flipButton.removeAttribute('aria-disabled');
+    }
+
+    function render(now) {
+      lastGlassFrame = now;
+      const timeLeft = started+runLength-now;
+      let progress = 1-Math.max(0,Math.min(timeLeft/runLength,1));
+      let angle = 0;
+      if (!flip && progress === 1) {
+        zeroSince ??= now;
+        if (now-zeroSince >= zeroPause && !entry) startFlip(now,1,true);
+      }
+      if (flip) {
+        const portion = Math.min((now-flip.started)/flipLength,1);
+        const turn = portion*portion*(3-2*portion);
+        if (portion === 1) {
+          resetGlass(now);
+          progress = 0;
+        } else if (flip.automatic) {
+          angle = Math.PI*turn;
+          progress = 1;
+        } else {
+          angle = Math.PI*(portion < .5 ? turn : turn-1);
+          progress = portion < .5 ? flip.progress : flip.progress*(1-portion)*2;
+        }
+      }
+      const remaining = flip && !flip.automatic
+        ? Math.ceil((1-progress)*60)
+        : Math.max(0,Math.min(60,Math.ceil((started+runLength-now)/1000)));
+      if (remaining !== shownSeconds) {
+        timer.textContent = remaining === 60 ? '01:00' : `00:${String(remaining).padStart(2,'0')}`;
+        timer.dateTime = `PT${remaining}S`;
+        shownSeconds = remaining;
+      }
+      drawGlass(progress,angle,motion.matches ? 0 : now/1000);
+    }
+
+    function tick(now) {
+      const elapsed = Math.min(Math.max(0,now-lastFireflyFrame),50)/1000;
+      lastFireflyFrame = now;
+      fireflyTime += elapsed*(motion.matches ? .65 : 1);
+      drawFireflies();
+      if (!landing.hidden && (!motion.matches || flip || zeroSince !== null || now-lastGlassFrame >= 1000)) render(now);
+      if (entry && now-entry.started >= spinLength) drawShatter(now);
+      requestAnimationFrame(tick);
+    }
+
+    function updateMotion() {
+      const now = performance.now();
+      if (motion.matches && flip && !flip.automatic) resetGlass(now);
+      if (!landing.hidden) render(now);
+    }
+
+    flipButton.addEventListener('click',() => {
+      if (flip || entry) return;
+      const now = performance.now();
+      if (motion.matches) {
+        resetGlass(now);
+        render(now);
+        return;
+      }
+      startFlip(now,Math.min((now-started)/runLength,1));
+    });
+
+    function showRoute(focus = false) {
+      const route = location.hash.slice(1);
+      const standalone = {forums:'Forums.html',events:'Events.html',shop:'Shop.html'};
+      if (Object.hasOwn(standalone,route)) {
+        location.replace(standalone[route]);
+        return;
+      }
+      const section = clanPages.find(page => page.dataset.clanPage === route);
+      if (section || route === 'home') insideClan = true;
+      landing.hidden = Boolean(section);
+      clanContent.hidden = !section;
+      clanNav.hidden = !insideClan;
+      for (const page of clanPages) page.hidden = page !== section;
+      for (const link of clanNav.querySelectorAll('a')) {
+        const active = link.hash === (section && route !== 'clan' ? location.hash : '#home');
+        if (active) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+      }
+      const activeContent = section ? clanContent : landing;
+      activeContent.classList.remove('arrival');
+      if (focus) {
+        if (section) activeContent.classList.add('arrival');
+        window.scrollTo(0,0);
+        activeContent.querySelector(section ? 'section:not([hidden]) h1' : 'h1').focus({preventScroll:true});
+      }
+      resize();
+    }
+
+    function navigateTo(hash) {
+      if (location.hash !== hash) history.pushState(null,'',hash);
+      showRoute(true);
+    }
+
+    function clearEntry() {
+      if (!entry) return;
+      clearTimeout(entry.timeout);
+      entry = null;
+      document.documentElement.classList.remove('entering');
+      hourglass.classList.remove('shattered');
+      enterClan.removeAttribute('aria-disabled');
+      shatterCanvas.hidden = true;
+    }
+
+    function finishEntry() {
+      clearEntry();
+      navigateTo('#clan');
+    }
+
+    function drawShatter(now) {
+      const {width,height,ratio} = entry.canvasSize;
+      const seconds = (now-entry.started-spinLength)/1000;
+      const remaining = Math.max(0,1-seconds/.81);
+      const ctx = shatterContext;
+      hourglass.classList.add('shattered');
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.clearRect(0,0,width,height);
+      ctx.translate(entry.x,entry.y);
+      const burst = ctx.createRadialGradient(0,0,4,0,0,115+seconds*175);
+      burst.addColorStop(0,`rgba(255,219,166,${remaining*(entry.reduced ? .12 : .56)})`);
+      burst.addColorStop(1,'rgba(255,153,70,0)');
+      ctx.fillStyle = burst;
+      ctx.fillRect(-265,-265,530,530);
+      for (const fragment of entry.fragments) {
+        const x = fragment.x+fragment.dx*seconds;
+        const y = fragment.y+fragment.dy*seconds+220*seconds*seconds;
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(fragment.angle+fragment.spin*seconds);
+        ctx.globalAlpha = remaining;
+        ctx.fillStyle = fragment.color;
+        ctx.beginPath();
+        ctx.moveTo(-fragment.size*.6,-fragment.size*.4);
+        ctx.lineTo(fragment.size*.7,-fragment.size*.16);
+        ctx.lineTo(fragment.size*.15,fragment.size);
+        ctx.closePath();
+        ctx.fill();
+        if (fragment.size > 5) {
+          ctx.strokeStyle = '#fff0ccaa';
+          ctx.lineWidth = .8;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function startEntry() {
+      if (entry) return;
+      if (!shatterContext) {
+        finishEntry();
+        return;
+      }
+      const stage = hourglass.parentElement.getBoundingClientRect();
+      const scale = stage.width/600*.78;
+      const reduced = motion.matches;
+      const force = reduced ? .42 : 1;
+      const fragments = Array.from({length:reduced ? 52 : 115},(_, index) => {
+        const chamberY = random(-162,162);
+        const y = chamberY*scale;
+        const x = random(-1,1)*(12+.62*Math.abs(chamberY))*scale;
+        return {
+          x,y, dx:(x*1.9+random(-225,225))*force, dy:(y*.9+random(-235,55))*force,
+          size:random(2,index < 45 ? 26 : 5)*Math.max(.58,scale),
+          angle:random(0,Math.PI*2), spin:random(-12,12),
+          color:index < 26 ? '#e9c1ef91' : index < 45 ? '#b98e70b3' : '#ffd58f'
+        };
+      });
+      shatterCanvas.hidden = false;
+      entry = {
+        started:performance.now(), fragments, reduced, canvasSize:fit(shatterCanvas),
+        x:stage.left+stage.width/2, y:stage.top+stage.height/2,
+        timeout:setTimeout(finishEntry,entryLength)
+      };
+      document.documentElement.classList.add('entering');
+      enterClan.setAttribute('aria-disabled','true');
+    }
+
+    document.addEventListener('click',event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (link === enterClan) startEntry();
+      else {
+        clearEntry();
+        navigateTo(link.hash);
+      }
+    });
+    addEventListener('popstate',() => { clearEntry(); showRoute(true); });
+    addEventListener('hashchange',() => { clearEntry(); showRoute(); });
+
+    const accountButton = document.querySelector('#account-toggle');
+    const clanPoints = document.querySelector('#clan-points');
+    void window.hourClanAccount.observe({button:accountButton, points:clanPoints});
+    showRoute();
+    addEventListener('resize',resize);
+    motion.addEventListener('change',updateMotion);
+    requestAnimationFrame(tick);
+
+    const audioButton = document.querySelector('#audio-toggle');
+    const audioLabel = document.querySelector('#audio-label');
+    const soundtrack = document.querySelector('#soundtrack');
+    const customTrack = soundtrack.dataset.src.trim();
+    const chords = [[38,57,60,64,65],[34,53,57,60,64],[41,57,60,64,67],[36,55,60,62,64]];
+    const arpeggio = [1,3,2,4,3,1];
+    let audioContext, master, scheduleInterval, nextMeasure, measureIndex = 0;
+    let audioPending = false;
+
+    function showAudio(playing) {
+      audioButton.setAttribute('aria-pressed',String(playing));
+      audioButton.dataset.playing = String(playing);
+      audioLabel.textContent = playing ? 'Sound on' : 'Sound off';
+    }
+
+    function startSynth() {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      audioContext = new Context();
+      master = audioContext.createGain();
+      master.gain.value = .48;
+      master.connect(audioContext.destination);
+    }
+
+    function note(pitch, when, length, level, type, attack, cutoff) {
+      const oscillator = audioContext.createOscillator();
+      const envelope = audioContext.createGain();
+      const filter = audioContext.createBiquadFilter();
+      oscillator.type = type;
+      oscillator.frequency.value = 440*2**((pitch-69)/12);
+      filter.frequency.value = cutoff;
+      envelope.gain.setValueAtTime(.0001,when);
+      envelope.gain.exponentialRampToValueAtTime(level,when+attack);
+      envelope.gain.exponentialRampToValueAtTime(.0001,when+length);
+      oscillator.connect(filter).connect(envelope).connect(master);
+      oscillator.start(when);
+      oscillator.stop(when+length+.05);
+    }
+
+    function scheduleMusic() {
+      if (audioContext.state !== 'running') return;
+      const now = audioContext.currentTime;
+      if (nextMeasure < now) nextMeasure = now+.035;
+      while (nextMeasure < now+.35) {
+        const pitches = chords[measureIndex%chords.length];
+        note(pitches[0],nextMeasure,5.8,.12,'sine',.9,420);
+        for (const pitch of pitches.slice(1)) note(pitch,nextMeasure,5.7,.055,'triangle',1.3,840);
+        arpeggio.forEach((index,beat) => {
+          const time = nextMeasure+.24+beat*.73;
+          note(pitches[index]+12,time,1.7,.047,'sine',.02,1550);
+          note(pitches[index]+12,time+.33,1.4,.013,'sine',.12,1020);
+        });
+        nextMeasure += 4.8;
+        measureIndex += 1;
+      }
+    }
+
+    if (customTrack) {
+      soundtrack.src = customTrack;
+      soundtrack.volume = .55;
+      soundtrack.addEventListener('playing',() => showAudio(true));
+      soundtrack.addEventListener('pause',() => showAudio(false));
+      soundtrack.addEventListener('error',() => showAudio(false));
+      soundtrack.play().catch(() => {});
+    }
+
+    audioButton.addEventListener('click',async () => {
+      if (audioPending) return;
+      audioPending = true;
+      try {
+        if (customTrack) {
+          if (soundtrack.paused) await soundtrack.play();
+          else soundtrack.pause();
+        } else if (audioContext?.state === 'running') {
+          await audioContext.suspend();
+          clearInterval(scheduleInterval);
+          showAudio(false);
+        } else {
+          if (!audioContext) startSynth();
+          await audioContext.resume();
+          nextMeasure ??= audioContext.currentTime+.04;
+          scheduleMusic();
+          clearInterval(scheduleInterval);
+          scheduleInterval = setInterval(scheduleMusic,150);
+          showAudio(true);
+        }
+      } catch {
+        showAudio(false);
+        audioLabel.textContent = 'Sound unavailable';
+      } finally {
+        audioPending = false;
+      }
+    });
+  </script>
+</body>
+</html>

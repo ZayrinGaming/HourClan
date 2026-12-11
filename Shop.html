@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b15">
+  <title>Shop | H.O.U.R. Clan</title>
+  <style>
+    :root { color-scheme:dark; --ink:#100b15; --panel:#1b1324; --gold:#f4c382; --muted:#c2b2c6; --paper:#f6ecde; --line:#77598577; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; min-height:100vh; color:var(--paper); background:radial-gradient(ellipse at 78% 0,#372344,transparent 58%),var(--ink); font:14px/1.55 system-ui,sans-serif; }
+    a,button { color:inherit; }
+    button,input,textarea { font:inherit; }
+    button { cursor:pointer; }
+    :focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+    #fireflies { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
+    #fireflies i { position:absolute; top:var(--y); left:var(--x); width:3px; height:3px; border-radius:50%; background:#ffe0a1; box-shadow:0 0 11px 3px #edac626b; opacity:.44; animation:drift var(--duration) var(--delay) ease-in-out infinite alternate; }
+    @keyframes drift { to { transform:translate(var(--dx),var(--dy)); } }
+    @media(prefers-reduced-motion:reduce) { #fireflies i { opacity:.32; } }
+    .site { position:relative; display:grid; grid-template-columns:clamp(164px,17vw,218px) minmax(0,1fr); column-gap:clamp(24px,5vw,76px); row-gap:24px; width:min(100%,1440px); margin:auto; padding:0 clamp(16px,3vw,44px) 48px; }
+    header { grid-column:2; display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:10px clamp(14px,3vw,32px); min-height:70px; border-bottom:1px solid var(--line); }
+    nav { display:flex; gap:clamp(14px,2vw,28px); flex-wrap:wrap; }
+    nav a { color:var(--muted); padding:8px 0; text-decoration:none; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.11em; }
+    nav a:hover,nav [aria-current] { color:var(--gold); }
+    nav [aria-current] { border-bottom:2px solid var(--gold); }
+    .shop-sidebar { grid-column:1; grid-row:1 / span 2; padding-top:26px; }
+    .brand { display:block; width:fit-content; padding:10px 12px; border:2px solid var(--line); color:var(--gold); font-size:clamp(15px,1.6vw,22px); font-weight:900; line-height:1.1; letter-spacing:.08em; text-decoration:none; }
+    .brand:hover { border-color:var(--gold); }
+    .account-controls { display:flex; flex-direction:column; align-items:stretch; gap:3px; text-align:center; }
+    #points { color:var(--muted); font-size:12px; white-space:nowrap; }
+    #points strong { color:var(--gold); font-size:14px; }
+    .button { min-height:41px; display:inline-flex; align-items:center; justify-content:center; padding:7px 14px; color:var(--gold); background:#1a1221; border:1px solid #a7805794; font-weight:750; }
+    .button:hover { border-color:var(--gold); }
+    .primary { background:var(--gold); color:#211324; }
+    main { grid-column:2; min-width:0; }
+    .shop-heading { margin-top:24px; }
+    h1 { margin:0; font:400 clamp(27px,3vw,42px)/1.03 Georgia,serif; letter-spacing:-.04em; overflow-wrap:anywhere; }
+    .subhead { margin:10px 0 0; color:var(--muted); overflow-wrap:anywhere; }
+    #edit-shop { margin-top:16px; }
+    .catalog { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); gap:clamp(18px,3vw,34px); align-items:start; max-width:920px; }
+    .product { min-width:0; }
+    .product-info { padding:13px 8px 18px; text-align:center; overflow-wrap:anywhere; }
+    .product-info h2 { margin:2px 0 5px; font:400 clamp(22px,2.5vw,29px)/1.12 Georgia,serif; }
+    .product-info p { color:var(--muted); margin:0 0 10px; }
+    .product-info .price { color:var(--gold); font-size:14px; }
+    .product-info .button { margin-top:3px; }
+    .product-paypal { padding:clamp(10px,2vw,18px); background:var(--panel); border:1px solid var(--line); }
+    .checkout-status { font-size:12px; }
+    .kind { color:var(--gold); font-size:10px; text-transform:uppercase; letter-spacing:.13em; font-weight:800; }
+    .art { position:relative; display:grid; place-items:center; aspect-ratio:1.12; margin:0; overflow:hidden; border:1px solid var(--line); background:radial-gradient(ellipse at 48% 43%,#655044,#332339 55%,#1a1125); }
+    .art.birthday { background:radial-gradient(ellipse at 48% 43%,#25485c,#2a2544 59%,#171425); }
+    .art::before { content:""; position:absolute; inset:8%; border:1px solid #ffdfab35; }
+    .art figcaption { position:absolute; bottom:3%; right:4%; color:#e0cdd9; font-size:10px; }
+    .shirt { position:relative; display:grid; place-items:center; width:75%; height:83%; container-type:inline-size; clip-path:polygon(29% 6%,39% 2%,41% 7%,45% 10%,55% 10%,59% 7%,61% 2%,71% 6%,98% 20%,90% 45%,77% 37%,79% 97%,21% 97%,23% 37%,10% 45%,2% 20%); background:linear-gradient(72deg,#040405,#272630 28%,#121219 39%,#1c1b23 61%,#050507 77%,#23222a); }
+    .shirt::before { content:""; position:absolute; width:25%; height:14%; top:0; border-bottom:3px solid #59576455; border-radius:0 0 50% 50%; }
+    .print { display:grid; gap:3px; justify-items:center; position:absolute; top:31%; text-align:center; color:#e6be7e; text-transform:uppercase; font-weight:900; letter-spacing:.15em; line-height:1; }
+    .print strong { font:bold clamp(14px,10cqw,31px)/1 Georgia,serif; letter-spacing:.05em; }
+    .print .mark { font:20px/1 Georgia,serif; }
+    .birthday .print { color:#e9c3f5; text-shadow:0 0 8px #b76dc480; }
+    .birthday .print strong { color:#b2e3ff; }
+    dialog { width:min(510px,calc(100% - 24px)); padding:18px; color:var(--paper); background:var(--panel); border:1px solid var(--gold); }
+    dialog::backdrop { background:#08060bbe; }
+    .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .dialog-heading h2 { margin:0; font:400 28px/1.1 Georgia,serif; }
+    .detail-copy { white-space:pre-wrap; }
+    .product-photo { display:block; width:100%; height:100%; min-height:0; object-fit:contain; background:#160f1d; }
+    .gallery { position:relative; margin-top:14px; }
+    .gallery .art { aspect-ratio:1.8; }
+    .gallery .shirt { width:58%; height:93%; }
+    .gallery img { width:100%; height:min(40vh,320px); object-fit:contain; }
+    .gallery [data-gallery] { position:absolute; top:50%; transform:translateY(-50%); }
+    [data-gallery="previous"] { left:6px; }
+    [data-gallery="next"] { right:6px; }
+    .thumbnails { display:flex; gap:6px; flex-wrap:wrap; margin:9px 0 0; }
+    .thumbnails button { background:#160f1d; border:1px solid var(--line); padding:2px; }
+    .thumbnails button[aria-pressed="true"] { border-color:var(--gold); }
+    .thumbnails img { display:block; width:46px; height:46px; object-fit:cover; }
+    .price { color:var(--gold); font-size:18px; font-weight:750; }
+    .fields { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .login-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .hint { color:var(--muted); }
+    form { display:grid; gap:10px; margin-top:12px; }
+    form label { display:grid; gap:4px; }
+    input,textarea { width:100%; min-width:0; padding:8px; background:var(--ink); border:1px solid var(--line); color:var(--paper); }
+    form .button { justify-self:start; }
+    output { color:var(--gold); }
+    #account { text-decoration:none; }
+    .account-cart { display:flex; align-items:center; gap:10px; }
+    .paypal-cart { flex:none; }
+    .paypal-cart:focus-within { outline:2px solid var(--gold); outline-offset:2px; }
+    @media (max-width:735px) {
+      .site { grid-template-columns:minmax(0,1fr); gap:18px; }
+      header,main,.shop-sidebar { grid-column:1; }
+      header { justify-content:space-between; padding:10px 0; }
+      .shop-sidebar { grid-row:auto; padding:0; }
+      .shop-heading { margin-top:13px; }
+    }
+    @media (max-width:470px) {
+      .account-cart { margin-left:auto; }
+      nav { width:100%; justify-content:space-between; }
+      .fields { grid-template-columns:1fr; }
+    }
+  </style>
+  <script defer src="https://www.paypalobjects.com/ncp/cart/cart.js" data-merchant-id="WH9MCCS7SSNXE"></script>
+</head>
+<body>
+  <div id="fireflies" aria-hidden="true"></div>
+  <div class="site">
+    <header>
+      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Events.html">Events</a><a href="Shop.html" aria-current="page">Shop</a></nav>
+      <div class="account-cart">
+        <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>—</strong></span></div>
+        <div class="paypal-cart" hidden>
+          <paypal-cart-button data-id="pp-view-cart"></paypal-cart-button>
+        </div>
+      </div>
+    </header>
+    <aside class="shop-sidebar" aria-labelledby="shop-title">
+      <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
+      <div class="shop-heading">
+        <h1 id="shop-title">Clan shop</h1>
+        <p class="subhead" id="shop-intro">H.O.U.R. Clan apparel and member gear.</p>
+      </div>
+      <button class="button" id="edit-shop" type="button" aria-haspopup="dialog" hidden>Edit shop</button>
+    </aside>
+    <main aria-labelledby="shop-title">
+      <div class="catalog">
+        <article class="product product-paypal" aria-label="Tactical Edition Tee checkout">
+          <paypal-add-to-cart-button id="paypal-tactical" data-id="KTLQ3CHD777VW"></paypal-add-to-cart-button>
+          <p id="shop-availability" class="checkout-status" role="status">Loading PayPal checkout…</p>
+          <p id="paypal-status" class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
+        </article>
+        <article class="product" aria-labelledby="birthday-title">
+          <div class="art" id="birthday-cover" hidden><img class="product-photo" alt="" referrerpolicy="no-referrer"></div>
+          <figure class="art birthday" id="birthday-illustration" aria-label="Illustration of a black Birthday Tee with a blue and purple clan wordmark">
+            <div class="shirt" aria-hidden="true"><div class="print"><span class="mark">✧</span><strong>H.O.U.R.</strong></div></div><figcaption>Design illustration</figcaption>
+          </figure>
+          <div class="product-info">
+            <span class="kind" id="birthday-category">Member gear</span>
+            <h2 id="birthday-title">Birthday Tee</h2>
+            <p class="price" id="birthday-price">Free for clan members</p>
+            <p id="birthday-summary">Clan member birthday shirt with an iridescent H.O.U.R. logo.</p>
+            <button class="button" type="button" id="view-details" aria-haspopup="dialog">View details</button>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+  <dialog id="product-dialog" aria-labelledby="product-title">
+    <div class="dialog-heading"><h2 id="product-title"></h2><button class="button" type="button" data-close>Close</button></div>
+    <div class="gallery" id="gallery" aria-label="Product photos">
+      <img id="gallery-photo" alt="" referrerpolicy="no-referrer" hidden>
+      <button class="button" type="button" data-gallery="previous" aria-label="Previous photo" hidden>‹</button>
+      <button class="button" type="button" data-gallery="next" aria-label="Next photo" hidden>›</button>
+    </div>
+    <div class="thumbnails" id="thumbnails" aria-label="Choose a product photo" hidden></div>
+    <p class="price" id="detail-price"></p>
+    <p class="detail-copy" id="detail-copy"></p>
+    <p id="detail-sizes" hidden></p>
+    <p class="hint" id="detail-availability"></p>
+    <a class="button primary" id="detail-purchase" hidden>Buy with PayPal</a>
+  </dialog>
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <div class="dialog-heading"><h2 id="edit-title">Edit shop</h2><button class="button" type="button" data-close>Close</button></div>
+    <form id="shop-form">
+      <div class="fields"><label>Shop heading <input name="shop_title" maxlength="100" required></label><label>Shop introduction <input name="shop_intro" maxlength="220" required></label></div>
+      <div class="fields"><label>Product name <input name="product_title" maxlength="100" required></label><label>Category <input name="category" maxlength="45" required></label></div>
+      <label>Card summary <input name="summary" maxlength="220" required></label>
+      <label>Product description <textarea name="description" maxlength="4000" rows="5" required></textarea></label>
+      <div class="fields"><label>Price label <input name="price_label" maxlength="80"></label><label>Available sizes <input name="sizes" maxlength="100" placeholder="S, M, L, XL"></label></div>
+      <label>Availability <input name="availability" maxlength="220"></label>
+      <label>Photo URLs, one per line <textarea name="photo_urls" rows="4" maxlength="12000" placeholder="https://…"></textarea></label>
+      <label>PayPal payment link for this product <input name="paypal_link" type="url" maxlength="500" placeholder="https://www.paypal.com/ncp/payment/…"></label>
+      <button class="button primary" type="submit">Publish changes</button><output id="edit-status" role="status"></output>
+    </form>
+  </dialog>
+  <script src="account.js"></script>
+  <script>
+    const $ = selector => document.querySelector(selector);
+    const productDialog = $('#product-dialog');
+    const editDialog = $('#edit-dialog');
+    const shopForm = $('#shop-form');
+    const galleryPhoto = $('#gallery-photo');
+    const illustration = $('#birthday-illustration').cloneNode(true);
+    illustration.removeAttribute('id');
+    $('#gallery').prepend(illustration);
+
+    const shopDefaults = {
+      shop_title:'Clan shop',
+      shop_intro:'H.O.U.R. Clan apparel and member gear.',
+      product_title:'Birthday Tee',
+      category:'Member gear',
+      summary:'Clan member birthday shirt with an iridescent H.O.U.R. logo.',
+      description:'Solid black tee with an iridescent chrome H.O.U.R. Clan logo on the front and a small “Exclusive Clan Member Gear” print near the back collar.',
+      price_label:'Free for clan members',
+      availability:'Birthday gear for H.O.U.R. Clan members.',
+      sizes:'',
+      photo_urls:[],
+      paypal_link:''
+    };
+    const tableFields = Object.keys(shopDefaults);
+    const rowId = 'clan-shop';
+    let published = shopDefaults;
+    let client;
+    let user = null;
+    let isAdmin = false;
+    let hasPublishedRow = false;
+    let authRevision = 0;
+    let photoIndex = 0;
+
+    function httpsUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && !url.username && !url.password ? url : null;
+      } catch { return null; }
+    }
+
+    function paypalLink(value) {
+      const url = httpsUrl(value);
+      return url && ['https://www.paypal.com','https://paypal.com'].includes(url.origin)
+        && /^\/ncp\/payment\/[A-Za-z0-9_-]+$/.test(url.pathname) && !url.hash ? url.href : '';
+    }
+
+    function applyPublished(row) {
+      const photoUrls = Array.isArray(row.photo_urls) ? row.photo_urls.filter(url => httpsUrl(url)).slice(0,8) : [];
+      published = {...shopDefaults,...row,photo_urls:photoUrls};
+      renderProduct();
+      if (productDialog.open) renderDetails();
+    }
+
+    function renderProduct() {
+      $('#shop-title').textContent = published.shop_title;
+      $('#shop-intro').textContent = published.shop_intro;
+      $('#birthday-title').textContent = published.product_title;
+      $('#birthday-category').textContent = published.category;
+      $('#birthday-summary').textContent = published.summary;
+      const cardPrice = $('#birthday-price');
+      cardPrice.textContent = published.price_label;
+      cardPrice.hidden = !published.price_label;
+      $('#view-details').setAttribute('aria-label','View details for '+published.product_title);
+      const cover = $('#birthday-cover');
+      const photo = cover.querySelector('img');
+      cover.hidden = !published.photo_urls.length;
+      $('#birthday-illustration').hidden = !cover.hidden;
+      if (!cover.hidden) {
+        photo.alt = published.product_title;
+        photo.src = published.photo_urls[0];
+      } else {
+        photo.removeAttribute('src');
+      }
+    }
+
+    function setPhoto(index) {
+      const total = published.photo_urls.length;
+      photoIndex = total ? (index+total)%total : 0;
+      galleryPhoto.hidden = !total;
+      illustration.hidden = Boolean(total);
+      if (total) {
+        galleryPhoto.alt = published.product_title+' photo '+(photoIndex+1)+' of '+total;
+        galleryPhoto.src = published.photo_urls[photoIndex];
+      } else {
+        galleryPhoto.removeAttribute('src');
+      }
+      for (const [position,button] of [...$('#thumbnails').children].entries()) {
+        button.setAttribute('aria-pressed',String(position===photoIndex));
+      }
+    }
+
+    function renderDetails() {
+      $('#product-title').textContent = published.product_title;
+      $('#detail-price').textContent = published.price_label;
+      $('#detail-price').hidden = !published.price_label;
+      $('#detail-copy').textContent = published.description;
+      $('#detail-sizes').textContent = published.sizes ? 'Sizes: '+published.sizes : '';
+      $('#detail-sizes').hidden = !published.sizes;
+      $('#detail-availability').textContent = published.availability;
+      $('#detail-availability').hidden = !published.availability;
+      const link = paypalLink(published.paypal_link);
+      $('#detail-purchase').hidden = !link;
+      if (link) $('#detail-purchase').href = link;
+      else $('#detail-purchase').removeAttribute('href');
+      const total = published.photo_urls.length;
+      const thumbs = $('#thumbnails');
+      thumbs.hidden = total < 2;
+      for (const button of document.querySelectorAll('[data-gallery]')) button.hidden = total < 2;
+      thumbs.replaceChildren(...published.photo_urls.map((url,index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label','Show photo '+(index+1));
+        button.addEventListener('click',() => setPhoto(index));
+        const photo = document.createElement('img');
+        photo.alt = '';
+        photo.referrerPolicy = 'no-referrer';
+        photo.src = url;
+        button.append(photo);
+        return button;
+      }));
+      setPhoto(0);
+    }
+
+    function renderAdmin() {
+      $('#edit-shop').hidden = !isAdmin || !hasPublishedRow;
+      if (!isAdmin && editDialog.open) editDialog.close();
+    }
+
+    async function syncAdmin(sessionUser) {
+      const revision = ++authRevision;
+      if (user?.id !== sessionUser?.id) isAdmin = false;
+      user = sessionUser;
+      renderAdmin();
+      if (!user) return;
+      const {data,error} = await client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+      if (revision !== authRevision) return;
+      isAdmin = !error && Boolean(data);
+      renderAdmin();
+    }
+
+    async function loadShopSettings() {
+      const {data,error} = await client.from('shop_settings').select(tableFields.join(',')).eq('id',rowId).maybeSingle();
+      if (!error && data) {
+        hasPublishedRow = true;
+        applyPublished(data);
+        renderAdmin();
+      }
+    }
+
+    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click',() => button.closest('dialog').close()));
+    $('#view-details').addEventListener('click',() => { renderDetails(); productDialog.showModal(); });
+    $('[data-gallery="previous"]').addEventListener('click',() => setPhoto(photoIndex-1));
+    $('[data-gallery="next"]').addEventListener('click',() => setPhoto(photoIndex+1));
+    galleryPhoto.addEventListener('error',() => { galleryPhoto.hidden = true; illustration.hidden = false; });
+    $('#birthday-cover img').addEventListener('error',() => { $('#birthday-cover').hidden = true; $('#birthday-illustration').hidden = false; });
+    $('#edit-shop').addEventListener('click',() => {
+      if (!isAdmin || !hasPublishedRow) return;
+      for (const field of tableFields) shopForm.elements[field].value = field === 'photo_urls' ? published[field].join('\n') : published[field];
+      $('#edit-status').textContent = '';
+      editDialog.showModal();
+    });
+    shopForm.addEventListener('submit',async event => {
+      event.preventDefault();
+      if (!isAdmin || !hasPublishedRow) return;
+      const status = $('#edit-status');
+      const values = new FormData(shopForm);
+      const next = Object.fromEntries(tableFields.map(field => [field,values.get(field).trim()]));
+      next.photo_urls = next.photo_urls.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
+      if (next.photo_urls.length > 8 || next.photo_urls.some(url => !httpsUrl(url))) {
+        status.textContent = 'Enter up to eight HTTPS photo URLs.';
+        return;
+      }
+      if (next.paypal_link && !paypalLink(next.paypal_link)) {
+        status.textContent = 'Use a PayPal payment link from paypal.com/ncp/payment/.';
+        return;
+      }
+      const submit = shopForm.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      status.textContent = 'Publishing…';
+      try {
+        const {data,error} = await client.from('shop_settings').update(next).eq('id',rowId).select(tableFields.join(',')).single();
+        if (error || !data) { status.textContent = 'Publish failed. Confirm your admin access and try again.'; return; }
+        applyPublished(data);
+        status.textContent = 'Changes published.';
+      } catch {
+        status.textContent = 'Publish failed. Try again.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    for (let index=0;index<28;index++) {
+      const firefly = document.createElement('i');
+      firefly.style.cssText = `--x:${Math.random()*100}%;--y:${Math.random()*100}%;--dx:${Math.random()*24-12}vw;--dy:${Math.random()*22-11}vh;--duration:${6+Math.random()*9}s;--delay:${-Math.random()*12}s`;
+      $('#fireflies').append(firefly);
+    }
+    renderProduct();
+    void window.hourClanAccount.observe({
+      button:$('#account'), points:$('#points'), onSession:syncAdmin,
+      onReady(shopClient) {
+        client = shopClient;
+        void loadShopSettings();
+      }
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const cart = document.querySelector('.paypal-cart');
+      try {
+        cart.hidden = false;
+        await window.cartPaypal.Cart({id:"pp-view-cart"});
+      } catch {
+        cart.hidden = true;
+        document.querySelector('#shop-availability').hidden = true;
+        document.querySelector('#paypal-status').hidden = false;
+        return;
+      }
+
+      try {
+        await window.cartPaypal.AddToCart({id:"KTLQ3CHD777VW"});
+      } catch {
+        document.querySelector('#paypal-tactical').hidden = true;
+        document.querySelector('#paypal-status').hidden = false;
+      } finally {
+        document.querySelector('#shop-availability').hidden = true;
+      }
+    });
+  </script>
+</body>
+</html>

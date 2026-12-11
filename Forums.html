@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b15">
+  <title>Forums | H.O.U.R. Clan</title>
+  <style>
+    :root { color-scheme:dark; --ink:#100b15; --paper:#f6ecde; --muted:#b9abbe; --gold:#f4c382; --line:#77598566; --panel:#1b1324; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; background:radial-gradient(ellipse at 77% 0,#342043 0,transparent 55%),var(--ink); color:var(--paper); font:14px/1.5 system-ui,sans-serif; min-height:100vh; }
+    a,button { color:inherit; }
+    a { text-underline-offset:3px; }
+    button,input,select,textarea { font:inherit; }
+    button { cursor:pointer; }
+    :focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+    #fireflies { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
+    #fireflies i { position:absolute; top:var(--y); left:var(--x); width:3px; height:3px; border-radius:50%; background:#ffe0a1; box-shadow:0 0 11px 3px #edac626b; opacity:.52; animation:drift var(--duration) var(--delay) linear infinite alternate; }
+    @keyframes drift { from { transform:translate(0,0); } to { transform:translate(var(--dx),var(--dy)); } }
+    @media (prefers-reduced-motion:reduce) { #fireflies i { animation-timing-function:ease-in-out; opacity:.33; } }
+    .site { position:relative; width:min(100%,1410px); margin:auto; padding:0 clamp(14px,4vw,60px) 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:78px; border-bottom:1px solid var(--line); }
+    .brand { color:var(--gold); font-weight:800; font-size:13px; letter-spacing:.18em; text-decoration:none; white-space:nowrap; }
+    nav { display:flex; gap:clamp(10px,3vw,30px); }
+    nav a { color:var(--muted); padding:8px 0; text-decoration:none; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
+    nav a:hover, nav [aria-current] { color:var(--gold); }
+    nav [aria-current] { border-bottom:1px solid var(--gold); }
+    .account-controls { display:flex; flex-direction:column; align-items:stretch; gap:3px; text-align:center; }
+    .points { font-size:12px; color:var(--muted); white-space:nowrap; }
+    .points strong { font-size:14px; color:var(--gold); }
+    .button { min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:7px 13px; color:var(--gold); background:#1a1221; border:1px solid #a7805794; text-decoration:none; font-weight:750; }
+    .button:hover { border-color:var(--gold); }
+    .primary { background:var(--gold); color:#1b1020; }
+    .page-title { display:flex; align-items:end; justify-content:space-between; gap:12px; padding:clamp(26px,5vw,52px) 0 20px; }
+    h1 { margin:0; font:400 clamp(37px,7vw,69px)/.98 Georgia,serif; letter-spacing:-.045em; }
+    .page-title p { margin:8px 0 0; color:var(--muted); }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(205px,270px); gap:14px; align-items:start; }
+    .panel { background:var(--panel); border:1px solid var(--line); }
+    .panel-heading { margin:0; padding:12px 15px; background:linear-gradient(95deg,#3a2345,#271935); border-bottom:1px solid var(--line); color:var(--gold); font-size:13px; font-weight:800; letter-spacing:.045em; }
+    .panel-heading button { border:0; padding:0; background:none; color:inherit; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    th,td { border-bottom:1px solid var(--line); padding:10px 9px; text-align:left; overflow-wrap:anywhere; }
+    thead th { background:#140e1c; color:var(--muted); font-size:11px; font-weight:650; }
+    tbody tr:nth-child(even) { background:#17101f; }
+    tbody tr:last-child > * { border-bottom:0; }
+    .category { display:grid; grid-template-columns:24px 1fr; gap:10px; text-align:left; }
+    .category svg { width:24px; height:24px; margin-top:3px; color:#cc9e69; }
+    .stat { width:64px; text-align:center; font-variant-numeric:tabular-nums; }
+    .latest { width:27%; }
+    .category button,.topic-link { display:block; background:none; border:0; padding:0; text-align:left; font-weight:750; color:var(--paper); overflow-wrap:anywhere; }
+    .topic-link { color:var(--gold); }
+    .category button:hover,.topic-link:hover { text-decoration:underline; }
+    .meta { display:block; margin-top:3px; color:var(--muted); font-size:11px; font-weight:400; }
+    aside { display:grid; gap:14px; }
+    .recent { list-style:none; margin:0; padding:0; }
+    .recent li,.side-copy { margin:0; padding:11px 13px; }
+    .recent li+li { border-top:1px solid var(--line); }
+    .side-copy { color:var(--muted); font-size:13px; }
+    .side-copy a { color:var(--gold); }
+    .thread { padding:14px 15px; }
+    .thread+.thread { border-top:1px solid var(--line); }
+    .thread h3 { margin:0 0 5px; font-size:17px; overflow-wrap:anywhere; }
+    .thread p { margin:9px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+    dialog { width:min(480px,calc(100% - 28px)); padding:18px; color:var(--paper); background:var(--panel); border:1px solid var(--gold); }
+    dialog::backdrop { background:#08060bbd; }
+    .dialog-title { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .dialog-title h2 { margin:0; font:400 27px/1.1 Georgia,serif; }
+    form { display:grid; gap:10px; margin-top:16px; }
+    label { display:grid; gap:4px; }
+    input,textarea,select { width:100%; padding:8px; border:1px solid var(--line); background:var(--ink); color:var(--paper); }
+    textarea { resize:vertical; }
+    form .button { justify-self:start; }
+    output { color:var(--gold); }
+    @media(max-width:760px) {
+      .layout { grid-template-columns:1fr; }
+      aside { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+    }
+    @media(max-width:520px) {
+      header { display:grid; grid-template-columns:1fr auto; padding-top:9px; gap:0 7px; }
+      nav { grid-row:2; grid-column:1/-1; justify-content:space-between; }
+      .account-controls { grid-row:1; grid-column:2; }
+      .page-title { align-items:start; }
+      .category { grid-template-columns:1fr; }
+      .category svg { display:none; }
+      .stat { width:45px; }
+      .latest { width:29%; }
+      td,th { padding:8px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="fireflies" aria-hidden="true"></div>
+  <div class="site">
+    <header>
+      <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
+      <nav aria-label="Clan navigation">
+        <a href="index.html#home">Home</a><a href="Forums.html" aria-current="page">Forums</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+      </nav>
+      <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" class="points" hidden>Clan-Points <strong>0</strong></span></div>
+    </header>
+    <main>
+      <div class="page-title"><div><h1>Forums</h1><p>Welcome to the H.O.U.R. Clan community.</p></div><button type="button" class="button primary" id="new-topic" aria-haspopup="dialog">New thread</button></div>
+      <div class="layout">
+        <div>
+          <section id="directory" class="panel" aria-labelledby="directory-title">
+            <h2 id="directory-title" class="panel-heading">Community Headquarters</h2>
+            <table aria-labelledby="directory-title">
+              <thead><tr><th scope="col">Forum</th><th scope="col" class="stat">Threads</th><th scope="col" class="stat">Posts</th><th scope="col" class="latest">Latest post</th></tr></thead>
+              <tbody id="directory-rows"></tbody>
+            </table>
+          </section>
+          <section id="topics" class="panel" aria-labelledby="topic-title" hidden>
+            <h2 class="panel-heading"><button type="button" id="all-forums">All forums</button> <span aria-hidden="true">/</span> <span id="topic-title" tabindex="-1"></span></h2>
+            <div id="topic-list"></div>
+          </section>
+        </div>
+        <aside aria-label="Community activity">
+          <section class="panel" aria-labelledby="recent-title"><h2 id="recent-title" class="panel-heading">Recent posts</h2><ul class="recent" id="recent-posts"></ul></section>
+          <section class="panel" aria-labelledby="events-title"><h2 id="events-title" class="panel-heading">Events &amp; giveaways</h2><p class="side-copy"><a href="Events.html">Browse clan events</a></p></section>
+          <section class="panel" aria-labelledby="birthday-title"><h2 id="birthday-title" class="panel-heading">Clan birthdays</h2><p class="side-copy">Birthday shoutouts appear in News &amp; Announcements.</p></section>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <dialog id="post-dialog" aria-labelledby="post-title">
+    <div class="dialog-title"><h2 id="post-title">New thread</h2><button type="button" class="button" data-close>Close</button></div>
+    <p class="meta">Threads and replies are saved in this browser for the preview.</p>
+    <form id="post-form">
+      <label>Forum <select name="category"></select></label>
+      <label>Title <input name="title" maxlength="100" required></label>
+      <label>Message <textarea name="message" maxlength="1500" rows="5" required></textarea></label>
+      <button class="button primary">Publish thread</button><output id="post-status" role="status"></output>
+    </form>
+  </dialog>
+  <template id="folder-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3zM3 11h18"/></svg></template>
+  <script src="account.js"></script>
+  <script>
+    const boards = [
+      ['Clan update','News & Announcements','Official clan updates and announcements.'],
+      ['General','General Discussion','Talk games, share clips, and catch up with the squad.'],
+      ['Event','Community Events','Game nights, private matches, and tournaments.'],
+      ['Giveaway','Giveaways','Clan giveaways and contest announcements.'],
+      ['Suggestions','Website Suggestions','Share an idea or request for the website.'],
+      ['Recruitment','Recruitment','Learn about H.O.U.R. Clan and ask about joining.'],
+      ['Introductions','Introduce Yourself','Tell us your gamertag and what you play.'],
+      ['Other Games','Other Games We Play','Find clanmates for games outside our regular events.'],
+      ['Creations','Community Creations','Share artwork, videos, and clan designs.']
+    ];
+    const postsKey = 'hour-clan-preview-posts';
+    const directory = document.querySelector('#directory');
+    const topics = document.querySelector('#topics');
+    const topicTitle = document.querySelector('#topic-title');
+    const topicList = document.querySelector('#topic-list');
+    const account = document.querySelector('#account');
+    const postDialog = document.querySelector('#post-dialog');
+    const postForm = document.querySelector('#post-form');
+    const welcome = {category:'Clan update',author:'H.O.U.R. Clan',title:'Welcome to the forums',message:'This is the place for clan news, game night planning, and giveaway announcements.',replies:[]};
+    let profile;
+    let posts;
+    let activeBoard = null;
+
+    function readLocal(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+    }
+
+    function boardName(category) {
+      return boards.find(board => board[0] === category)?.[1] ?? 'General Discussion';
+    }
+
+    function readPreview() {
+      const storedPosts = readLocal(postsKey);
+      posts = Array.isArray(storedPosts) ? storedPosts.filter(post => post && typeof post.title === 'string') : [];
+      renderDirectory();
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function button(label, className, action) {
+      const node = element('button',className,label);
+      node.type = 'button';
+      node.addEventListener('click',action);
+      return node;
+    }
+
+    function postMeta(post) {
+      const date = post.createdAt ? new Date(post.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
+      return [post.author,date].filter(Boolean).join(' · ');
+    }
+
+    function latestActivity(post) {
+      return post.replies?.at(-1) ?? post;
+    }
+
+    function renderDirectory() {
+      const all = [...posts,welcome].sort((left,right) =>
+        (latestActivity(right).createdAt ?? '').localeCompare(latestActivity(left).createdAt ?? ''));
+      const rows = boards.map(([category,title,description]) => {
+        const boardPosts = all.filter(post => boardName(post.category) === title);
+        const latest = boardPosts[0];
+        const row = document.createElement('tr');
+        const name = document.createElement('th');
+        name.scope = 'row';
+        const categoryCell = element('div','category');
+        const label = document.createElement('div');
+        label.append(button(title,'',() => showBoard(category)),element('span','meta',description));
+        categoryCell.append(document.querySelector('#folder-icon').content.cloneNode(true),label);
+        name.append(categoryCell);
+        const latestCell = element('td','latest');
+        if (latest) latestCell.append(button(latest.title,'topic-link',() => showBoard(category,latest)),element('span','meta',postMeta(latestActivity(latest))));
+        else latestCell.append(element('span','meta','No posts yet'));
+        const count = boardPosts.reduce((total,post) => total+1+(post.replies?.length ?? 0),0);
+        row.append(name,element('td','stat',String(boardPosts.length)),element('td','stat',String(count)),latestCell);
+        return row;
+      });
+      document.querySelector('#directory-rows').replaceChildren(...rows);
+      document.querySelector('#recent-posts').replaceChildren(...all.slice(0,5).map(post => {
+        const item = document.createElement('li');
+        const category = boards.find(board => board[0] === post.category)?.[0] ?? 'General';
+        item.append(button(post.title,'topic-link',() => showBoard(category,post)),element('span','meta',`${boardName(category)} · ${postMeta(latestActivity(post))}`));
+        return item;
+      }));
+    }
+
+    function showBoard(category, selected) {
+      activeBoard = category;
+      const matches = [...posts,welcome].filter(post => boardName(post.category) === boardName(category));
+      topicTitle.textContent = boardName(category);
+      directory.hidden = true;
+      topics.hidden = false;
+      topicList.replaceChildren(...matches.map(post => threadCard(post,post === selected)));
+      if (!matches.length) topicList.append(element('p','thread','There are no threads in this forum yet.'));
+      (topicList.querySelector('[data-selected]') ?? topicTitle).focus();
+    }
+
+    function threadCard(post, selected) {
+      const article = element('article','thread');
+      if (selected) { article.tabIndex = -1; article.dataset.selected = ''; }
+      article.append(element('h3','',post.title),element('span','meta',postMeta(post)),element('p','',post.message));
+      for (const reply of post.replies ?? []) article.append(element('p','meta',postMeta(reply)),element('p','',reply.message));
+      if (post === welcome) return article;
+      const form = document.createElement('form');
+      form.hidden = true;
+      const label = element('label','','Reply');
+      const text = document.createElement('textarea');
+      text.required = true;
+      text.maxLength = 1500;
+      text.rows = 3;
+      label.append(text);
+      const status = document.createElement('output');
+      status.setAttribute('role','status');
+      form.append(label,element('button','button','Post reply'),status);
+      form.addEventListener('submit',event => {
+        event.preventDefault();
+        const message = text.value.trim();
+        if (!profile || !message) return;
+        const updated = {...post,replies:[...(post.replies ?? []),{author:profile,message,createdAt:new Date().toISOString()}]};
+        const next = posts.map(item => item === post ? updated : item);
+        if (!savePosts(next,status)) return;
+        showBoard(activeBoard,updated);
+      });
+      const replyButton = button('Reply','topic-link',() => requireProfile(() => { form.hidden = false; text.focus(); }));
+      article.append(form,replyButton);
+      return article;
+    }
+
+    function requireProfile(action) {
+      if (profile) { action(); return; }
+      location.href = 'Account.html?return=Forums.html';
+    }
+
+    function savePosts(next,status) {
+      try { localStorage.setItem(postsKey,JSON.stringify(next)); }
+      catch { status.textContent = 'Could not save in this browser.'; return false; }
+      posts = next;
+      renderDirectory();
+      return true;
+    }
+
+    document.querySelectorAll('[data-close]').forEach(control => {
+      control.addEventListener('click',() => control.closest('dialog').close());
+    });
+    void window.hourClanAccount.observe({
+      button:account, points:document.querySelector('#points'),
+      onSession(user) {
+        const name = user?.user_metadata?.gamertag;
+        profile = !user ? '' : (typeof name === 'string' && name.trim().slice(0,32)) || 'Clan member';
+        if (!profile && activeBoard) showBoard(activeBoard);
+      }
+    });
+    document.querySelector('#all-forums').addEventListener('click',() => {
+      activeBoard = null;
+      topics.hidden = true;
+      directory.hidden = false;
+      directory.querySelector('button').focus();
+    });
+    for (const [value,title] of boards) postForm.elements.category.add(new Option(title,value));
+    document.querySelector('#new-topic').addEventListener('click',() => requireProfile(() => {
+      postForm.elements.category.value = activeBoard ?? 'General';
+      postDialog.showModal();
+    }));
+    postForm.addEventListener('submit',event => {
+      event.preventDefault();
+      if (!profile) return;
+      const form = new FormData(postForm);
+      const title = form.get('title').trim();
+      const message = form.get('message').trim();
+      const status = document.querySelector('#post-status');
+      if (!title || !message) { status.textContent = 'Enter a title and message.'; return; }
+      const post = {title,message,category:form.get('category'),author:profile,createdAt:new Date().toISOString(),replies:[]};
+      if (!savePosts([post,...posts],status)) return;
+      postDialog.close();
+      postForm.reset();
+      status.textContent = '';
+      showBoard(post.category,post);
+    });
+    addEventListener('storage',event => {
+      if (event.key !== postsKey) return;
+      readPreview();
+      if (activeBoard) showBoard(activeBoard);
+    });
+    for (let index=0;index<28;index++) {
+      const firefly = document.createElement('i');
+      firefly.style.cssText = `--x:${Math.random()*100}%;--y:${Math.random()*100}%;--dx:${Math.random()*24-12}vw;--dy:${Math.random()*22-11}vh;--duration:${6+Math.random()*9}s;--delay:${-Math.random()*12}s`;
+      document.querySelector('#fireflies').append(firefly);
+    }
+    readPreview();
+  </script>
+</body>
+</html>

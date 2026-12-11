@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#100b15">
+  <title>Account | H.O.U.R. Clan</title>
+  <style>
+    :root { color-scheme:dark; --ink:#100b15; --panel:#1b1324; --gold:#f4c382; --paper:#f6ecde; --muted:#c2b2c6; --line:#77598577; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; min-height:100vh; color:var(--paper); background:radial-gradient(ellipse at 78% 0,#372344,transparent 58%),var(--ink); font:15px/1.55 system-ui,sans-serif; }
+    header { width:min(100% - 32px,1120px); min-height:76px; margin:auto; padding:10px 0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 24px; border-bottom:1px solid var(--line); }
+    a { text-decoration:none; color:var(--gold); }
+    .brand { font-weight:800; font-size:13px; letter-spacing:.18em; }
+    nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px clamp(12px,3vw,28px); }
+    nav a { color:var(--muted); padding:5px 0; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
+    nav a:hover,nav [aria-current] { color:var(--gold); }
+    nav [aria-current] { border-bottom:2px solid var(--gold); }
+    main { width:min(100% - 32px,520px); margin:clamp(28px,8vw,90px) auto; padding:clamp(18px,5vw,32px); background:var(--panel); border:1px solid var(--line); }
+    h1 { margin:0 0 18px; font:400 clamp(30px,6vw,44px)/1.08 Georgia,serif; }
+    h2 { margin:0 0 14px; font:400 25px/1.2 Georgia,serif; }
+    form,label { display:grid; gap:6px; }
+    form { gap:14px; }
+    label,output { color:var(--muted); }
+    input,button { font:inherit; }
+    input { width:100%; min-width:0; padding:9px 10px; color:var(--paper); background:var(--ink); border:1px solid var(--line); }
+    .button { display:inline-flex; align-items:center; justify-content:center; width:fit-content; min-height:42px; padding:7px 12px; color:var(--gold); background:#1a1221; border:1px solid #a7805794; font-weight:750; cursor:pointer; }
+    .button:hover { border-color:var(--gold); }
+    .primary { background:var(--gold); color:#211324; }
+    button:disabled { opacity:.65; cursor:wait; }
+    :focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+    .account-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    output:not(:empty) { display:block; margin:12px 0; }
+    #profile-name { margin:0 0 6px; overflow-wrap:anywhere; }
+    #points { color:var(--muted); margin:0 0 16px; }
+    #points strong { color:var(--gold); font-size:18px; }
+    #points-form { margin-top:22px; padding-top:22px; border-top:1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
+    <nav aria-label="Clan navigation">
+      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a><a href="Account.html" aria-current="page">Account</a>
+    </nav>
+  </header>
+  <main aria-labelledby="account-title">
+    <h1 id="account-title">Login</h1>
+    <div data-account-forms hidden></div>
+    <output id="login-status" role="status"></output>
+    <div id="profile" hidden>
+      <p id="profile-name"></p>
+      <p id="points" hidden>Clan-Points <strong>-</strong></p>
+      <div class="account-actions">
+        <a class="button primary" id="return-to-page" hidden></a>
+        <button class="button" id="sign-out" type="button">Sign out</button>
+      </div>
+      <form id="points-form" hidden aria-labelledby="award-title">
+        <h2 id="award-title">Award Clan-Points</h2>
+        <label>Member's account email <input name="member_email" type="email" maxlength="254" autocomplete="off" required></label>
+        <label>Clan-Points to award <input name="point_amount" type="number" min="1" max="2147483647" step="1" value="500" required></label>
+        <button class="button primary" type="submit">Award Clan-Points</button>
+        <output id="points-status" role="status"></output>
+      </form>
+    </div>
+  </main>
+  <script src="account.js"></script>
+  <script>
+    const $ = selector => document.querySelector(selector);
+    const pointsForm = $('#points-form');
+    let client;
+    let refreshPoints;
+    let user = null;
+    let isAdmin = false;
+    let authRevision = 0;
+    let pendingAward = null;
+
+    const returnPages = { 'Forums.html':'Forums', 'Events.html':'Events' };
+    const returnPage = new URLSearchParams(location.search).get('return');
+    if (Object.hasOwn(returnPages,returnPage)) {
+      const link = $('#return-to-page');
+      link.href = returnPage;
+      link.textContent = 'Return to ' + returnPages[returnPage];
+      link.hidden = false;
+    }
+
+    async function syncAdmin(sessionUser) {
+      const revision = ++authRevision;
+      if (user?.id !== sessionUser?.id) {
+        isAdmin = false;
+        pointsForm.hidden = true;
+        pointsForm.reset();
+        $('#points-status').textContent = '';
+      }
+      user = sessionUser;
+      if (!user) return;
+      const {data,error} = await client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+      if (revision !== authRevision) return;
+      isAdmin = !error && Boolean(data);
+      pointsForm.hidden = !isAdmin;
+    }
+
+    pointsForm.addEventListener('submit',async event => {
+      event.preventDefault();
+      if (!isAdmin || !user) return;
+      const submit = pointsForm.querySelector('button[type="submit"]');
+      if (submit.disabled) return;
+      const emailField = pointsForm.elements.member_email;
+      const amountField = pointsForm.elements.point_amount;
+      const email = emailField.value.trim().toLowerCase();
+      const amount = amountField.valueAsNumber;
+      const revision = authRevision;
+      const status = $('#points-status');
+      submit.disabled = emailField.disabled = amountField.disabled = true;
+      status.textContent = 'Awarding points…';
+      try {
+        const award = pendingAward?.admin === user.id && pendingAward.email === email && pendingAward.amount === amount
+          ? pendingAward
+          : {admin:user.id,email,amount,id:crypto.randomUUID()};
+        pendingAward = award;
+        const {error} = await client.rpc('award_shop_clan_points',{
+          member_email:email, point_amount:amount, award_request_id:award.id
+        });
+        if (!error) pendingAward = null;
+        if (revision !== authRevision) return;
+        if (error) {
+          const errors = {
+            P0002:'No member account found with that email.',
+            P0003:'More than one account matches that email.',
+            '42501':'Only shop admins can award points.',
+            PGRST202:'Run the latest shop setup SQL to enable points.',
+            '22023':'The award could not be saved. Check the amount and try again.'
+          };
+          status.textContent = errors[error.code] ?? 'Could not confirm the award. Retry with the same email and amount.';
+          return;
+        }
+        pointsForm.reset();
+        status.textContent = `${amount.toLocaleString()} Clan-Points awarded to ${email}.`;
+        void refreshPoints();
+      } catch {
+        if (revision === authRevision) status.textContent = 'Could not confirm the award. Retry with the same email and amount.';
+      } finally {
+        submit.disabled = emailField.disabled = amountField.disabled = false;
+      }
+    });
+
+    window.hourClanAccount.connect({
+      points:$('#points'), profile:$('#profile'), onSession:syncAdmin,
+      onReady(accountClient,refreshBalance) {
+        client = accountClient;
+        refreshPoints = refreshBalance;
+      }
+    });
+  </script>
+</body>
+</html>
