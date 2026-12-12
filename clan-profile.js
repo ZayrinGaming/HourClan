@@ -1,6 +1,7 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const section = $('#clan-profile');
+  const rsvpService = window.hourClanRsvps;
   const target = new URL(location.href).searchParams.get('member');
   const profileForm = $('#edit-clan-profile');
   const wallForm = $('#wall-form');
@@ -13,6 +14,7 @@
   let peopleOffset = 0;
   let peopleRequest = 0;
   let wallRequest = 0;
+  let eventsRequest = 0;
 
   function element(tag,value) {
     const node = document.createElement(tag);
@@ -118,30 +120,58 @@
       profileForm.elements.about.value = data.bio;
       profileForm.elements.birthday.value = data.birthdate ?? '';
       profileForm.elements.share.checked = data.share_birthday;
-      void loadEvents(request);
+      void loadEvents();
     }
     void loadWall();
   }
 
-  async function loadEvents(request) {
-    const {data,error} = await client.rpc('upcoming_clan_rsvps');
-    if (request !== revision) return;
+  function eventRow(event) {
+    const row = element('li','');
+    const title = element(event.local ? 'span' : 'a',event.title);
+    if (!event.local) title.href = 'Events.html?date='+encodeURIComponent(event.date)+'&event='+encodeURIComponent(event.id);
+    const instant = new Date(event.date+'T'+event.time+'Z');
+    if (!Number.isNaN(instant.getTime())) {
+      const date = instant.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+      const time = instant.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
+      row.append(title,element('small',' · '+date+' at '+time+' ET'+(event.sample ? ' · Preview' : event.local ? ' · This browser' : '')));
+    } else row.append(title);
+    return row;
+  }
+
+  async function loadEvents() {
+    const userId = signedIn?.id;
+    if (!userId || userId !== viewed || $('#profile-rsvps').hidden) return;
+    const request = ++eventsRequest;
+    const active = () => request === eventsRequest && signedIn?.id === userId && viewed === userId;
+    const published = new Map();
+    let unavailable = false;
+    try {
+      await rsvpService.syncLegacyJoins(client,userId,active);
+      for (let skip=0;active();skip+=250) {
+        const {data,error} = await client.from('clan_event_rsvps')
+          .select('event_id,site_events!inner(id,title,date,time)').eq('user_id',userId)
+          .order('event_id').range(skip,skip+249);
+        if (error) throw error;
+        for (const entry of data) published.set(entry.event_id,entry.site_events);
+        if (data.length < 250) break;
+      }
+    } catch { unavailable = true; }
+    if (!active()) return;
+    const local = rsvpService.localJoins(userId).filter(event => !published.has(event.id));
+    const sortKey = event => event.date+'T'+(event.time.length === 5 ? event.time+':00' : event.time);
+    const events = [...published.values(),...local].sort((one,two) => sortKey(one).localeCompare(sortKey(two)));
+    const now = rsvpService.easternNow();
+    const upcoming = events.filter(event => sortKey(event) >= now);
     const list = $('#profile-events');
-    list.replaceChildren();
-    if (error || !data.length) {
-      list.append(element('li',error ? 'Could not load your events.' : 'You haven’t joined any upcoming events.'));
-      return;
-    }
-    for (const item of data) {
-      const row = element('li','');
-      const link = element('a',item.title);
-      link.href = 'Events.html?date='+encodeURIComponent(item.event_date)+'&event='+encodeURIComponent(item.id);
-      const date = new Date(item.event_date+'T'+item.event_time);
-      const dateText = date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-      const time = date.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
-      row.append(link,element('small',' · '+dateText+' at '+time+' ET'));
-      list.append(row);
-    }
+    list.replaceChildren(...upcoming.map(eventRow));
+    if (!upcoming.length) list.append(element('li',unavailable ? 'Could not load your event signups.' : 'You haven’t joined any upcoming events.'));
+    else if (unavailable) list.append(element('li','Some event signups could not load.'));
+
+    const activity = $('#wall-rsvps');
+    const items = $('#wall-event-items');
+    activity.hidden = !events.length;
+    items.replaceChildren(...[...events].reverse().map(eventRow));
+    if (events.length) $('#wall-rsvp-title').textContent = 'Events you joined ('+events.length+')';
   }
 
   async function preparePhoto(file) {
@@ -224,9 +254,21 @@
     $(selector).addEventListener('click',() => { wallOffset += delta; void loadWall(); });
   }
 
+  addEventListener('pageshow',event => { if (event.persisted) void loadEvents(); });
+  addEventListener('storage',event => {
+    if (event.key === rsvpService.changeKey || event.key === rsvpService.storageKey) void loadEvents();
+  });
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) void loadEvents(); });
+
   window.hourClanProfile = {
     sync(accountClient,user) {
-      ++revision; ++wallRequest; ++peopleRequest;
+      ++revision; ++wallRequest; ++peopleRequest; ++eventsRequest;
+      $('#wall-rsvps').hidden = true;
+      $('#wall-rsvps').open = true;
+      $('#profile-rsvps').hidden = true;
+      $('#clan-wall').hidden = true;
+      $('#wall-items').replaceChildren();
+      $('#profile-events').replaceChildren();
       client = accountClient;
       signedIn = user;
       section.hidden = !user;

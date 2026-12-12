@@ -60,14 +60,17 @@
     <div data-account-forms hidden></div>
     <output id="login-status" role="status"></output>
     <div id="profile" hidden>
+      <div class="account-sidebar">
+        <div class="account-overview">
+        <div id="account-identity">
       <p id="profile-name"></p>
       <p id="points" hidden>Clan-Points <strong>-</strong></p>
       <div class="account-actions">
         <a class="button primary" id="return-to-page" hidden></a>
         <button class="button" id="sign-out" type="button">Sign out</button>
       </div>
-      <div id="clan-profile" hidden>
-        <section class="clan-section" aria-labelledby="profile-heading">
+      </div>
+        <section class="clan-section" id="clan-profile" aria-labelledby="profile-heading" hidden>
           <a id="own-profile-link" href="Account.html" hidden>Back to my profile</a>
           <h2 id="profile-heading">My profile</h2>
           <p id="profile-tag"></p>
@@ -91,21 +94,8 @@
           <ul id="profile-events"></ul>
           <a href="Events.html">Browse events</a>
         </section>
-        <section class="clan-section" id="clan-wall" aria-labelledby="wall-title" hidden>
-          <h2 id="wall-title">Profile wall</h2>
-          <form id="wall-form">
-            <label>Message <textarea name="message" rows="2" maxlength="600"></textarea></label>
-            <label>Sticker or emote <select name="reaction"><option value="">Choose an emote</option><option value="⏳">⏳ Hourglass</option><option value="🏆">🏆 Trophy</option><option value="🔥">🔥 Fire</option><option value="👏">👏 Applause</option><option value="💜">💜 Purple heart</option><option value="🎉">🎉 Celebrate</option><option value="🎂">🎂 Birthday cake</option></select></label>
-            <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-            <button class="button primary" type="submit">Post to wall</button>
-            <output id="wall-status" role="status"></output>
-          </form>
-          <div id="wall-items"></div>
-          <div class="account-actions">
-            <button class="button" type="button" id="wall-prev" hidden>Newer posts</button>
-            <button class="button" type="button" id="wall-next" hidden>Older posts</button>
-          </div>
-        </section>
+        </div>
+        <div class="account-tools">
         <section class="clan-section" aria-labelledby="profiles-title">
           <h2 id="profiles-title">Find clan members</h2>
           <form id="profile-search">
@@ -118,7 +108,6 @@
             <button class="button" id="profiles-next" type="button" hidden>Next</button>
           </div>
         </section>
-      </div>
       <form id="points-form" hidden aria-labelledby="award-title">
         <h2 id="award-title">Award Clan-Points</h2>
         <label>Member's account email <input name="member_email" type="email" maxlength="254" autocomplete="off" required></label>
@@ -140,9 +129,34 @@
           <button class="button" id="members-next" type="button" hidden>Next</button>
         </div>
       </section>
+        </div>
+      </div>
+        <section class="clan-section" id="clan-wall" aria-labelledby="wall-title" hidden>
+          <h2 id="wall-title">Profile wall</h2>
+          <form id="wall-form">
+            <label>Message <textarea name="message" rows="4" maxlength="600"></textarea></label>
+            <label>Sticker or emote <select name="reaction"><option value="">Choose an emote</option><option value="⏳">⏳ Hourglass</option><option value="🏆">🏆 Trophy</option><option value="🔥">🔥 Fire</option><option value="👏">👏 Applause</option><option value="💜">💜 Purple heart</option><option value="🎉">🎉 Celebrate</option><option value="🎂">🎂 Birthday cake</option></select></label>
+            <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+            <button class="button primary" type="submit">Post to wall</button>
+            <output id="wall-status" role="status"></output>
+          </form>
+          <section class="wall-feed" aria-labelledby="wall-feed-title">
+            <h3 id="wall-feed-title">Wall posts</h3>
+            <details class="wall-rsvps" id="wall-rsvps" open hidden>
+              <summary id="wall-rsvp-title">Events you joined</summary>
+              <ul id="wall-event-items"></ul>
+            </details>
+            <div id="wall-items" aria-live="polite"></div>
+          <div class="account-actions">
+            <button class="button" type="button" id="wall-prev" hidden>Newer posts</button>
+            <button class="button" type="button" id="wall-next" hidden>Older posts</button>
+          </div>
+          </section>
+        </section>
     </div>
   </main>
   <script src="account.js"></script>
+  <script src="event-rsvps.js"></script>
   <script src="clan-profile.js"></script>
   <script>
     const $ = selector => document.querySelector(selector);
@@ -347,7 +361,13 @@
     });
 
     window.hourClanAccount.connect({
-      points:$('#points'), profile:$('#profile'), onSession(user) { window.hourClanProfile.sync(client,user); void syncAdmin(user); },
+      points:$('#points'), profile:$('#profile'), onSession(user) {
+        const title = $('#account-title');
+        if (user) $('#account-identity').prepend(title);
+        else document.querySelector('main').prepend(title);
+        window.hourClanProfile.sync(client,user);
+        void syncAdmin(user);
+      },
       onReady(accountClient,refreshBalance) {
         client = accountClient;
         refreshPoints = refreshBalance;
