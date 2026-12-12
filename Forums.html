@@ -156,6 +156,9 @@
     const postForm = document.querySelector('#post-form');
     const welcome = {category:'Clan update',author:'H.O.U.R. Clan',title:'Welcome to the forums',message:'This is the place for clan news, game night planning, and giveaway announcements.',replies:[]};
     let profile;
+    let memberId;
+    let ownedThreads = new Set();
+    let ownedReplies = new Set();
     let client;
     let canModerate = false;
     let sessionRevision = 0;
@@ -195,21 +198,48 @@
         ...post, shared:true, createdAt:post.created_at,
         replies:post.site_forum_replies.map(reply => ({...reply,createdAt:reply.created_at}))
       }));
-      refreshForum(selectedId);
+      if (memberId) await loadOwnership(request,sessionRevision);
+      if (request === forumRequest) refreshForum(selectedId);
     }
 
-    async function removeForumEntry(table,id,button,status,label) {
-      if (!canModerate || !confirm('Remove this ' + label + ' for everyone?')) return;
+    async function loadOwnership(request,revision) {
+      const {data,error} = await client.rpc('forum_owned_entries',{
+        thread_ids:sharedPosts.map(post => post.id),
+        reply_ids:sharedPosts.flatMap(post => post.replies.map(reply => reply.id))
+      });
+      if (request !== forumRequest || revision !== sessionRevision) return;
+      ownedThreads = new Set(error ? [] : data.threads);
+      ownedReplies = new Set(error ? [] : data.replies);
+    }
+
+    async function removeForumEntry(kind,id,button,status,parentId) {
+      const thread = kind === 'thread';
+      const owned = thread ? ownedThreads : ownedReplies;
+      if (!memberId || (!canModerate && !owned.has(id))) return;
+      const confirmation = thread && canModerate ? 'Remove this thread and all of its replies for everyone?'
+        : 'Remove this ' + (thread ? 'post' : 'reply') + ' for everyone?';
+      if (!confirm(confirmation)) return;
       button.disabled = true;
       try {
-        const {data,error} = await client.from(table).delete().eq('id',id).select('id');
-        if (error || !data?.length) throw error ?? new Error('Permission denied');
-        await loadForum();
+        const {data,error} = thread
+          ? await client.rpc('remove_forum_thread',{thread_id:id})
+          : await client.from('site_forum_replies').delete().eq('id',id).select('id');
+        if (error || (!thread && !data?.length)) throw error ?? new Error('Permission denied');
+        await loadForum(thread && data === false ? id : parentId);
       } catch {
-        status.textContent = 'Could not remove the ' + label + '.';
+        status.textContent = 'Could not remove this ' + kind + '.';
       } finally {
         button.disabled = false;
       }
+    }
+
+    function removeLocalEntry(post,reply,status) {
+      const label = reply ? 'reply' : 'thread and its replies';
+      if (!confirm('Remove this ' + label + ' from this browser?')) return;
+      const updated = reply ? {...post,replies:post.replies.filter(item => item !== reply)} : null;
+      const next = updated ? localPosts.map(item => item === post ? updated : item)
+        : localPosts.filter(item => item !== post);
+      if (savePosts(next,status) && updated) showBoard(activeBoard,updated);
     }
 
     function element(tag, className, text) {
@@ -284,16 +314,24 @@
       moderationStatus.setAttribute('role','status');
       for (const reply of post.replies ?? []) {
         article.append(element('p','meta',postMeta(reply)),element('p','',reply.message));
-        if (post.shared && canModerate) {
-          const remove = button('Remove reply','button',() => void removeForumEntry('site_forum_replies',reply.id,remove,moderationStatus,'reply'));
+        const mayRemove = canModerate || Boolean(memberId && (post.shared ? ownedReplies.has(reply.id) : reply.memberId === memberId));
+        if (post !== welcome && mayRemove) {
+          const remove = button('Remove reply','button',() => {
+            if (post.shared) void removeForumEntry('reply',reply.id,remove,moderationStatus,post.id);
+            else removeLocalEntry(post,reply,moderationStatus);
+          });
           article.append(remove);
         }
       }
       if (post === welcome) return article;
-      if (post.shared && canModerate) {
-        const remove = button('Remove thread','button',() => void removeForumEntry('site_forum_threads',post.id,remove,moderationStatus,'thread and its replies'));
-        article.append(remove,moderationStatus);
+      if (canModerate || (post.shared && memberId && ownedThreads.has(post.id))) {
+        const remove = button('Remove thread','button',() => {
+          if (post.shared) void removeForumEntry('thread',post.id,remove,moderationStatus);
+          else removeLocalEntry(post,null,moderationStatus);
+        });
+        article.append(remove);
       }
+      article.append(moderationStatus);
       const form = document.createElement('form');
       form.hidden = true;
       const label = element('label','','Reply');
@@ -320,7 +358,7 @@
           finally { submit.disabled = false; }
           return;
         }
-        const updated = {...post,replies:[...(post.replies ?? []),{author:profile,message,createdAt:new Date().toISOString()}]};
+        const updated = {...post,replies:[...(post.replies ?? []),{author:profile,memberId,message,createdAt:new Date().toISOString()}]};
         const next = localPosts.map(item => item === post ? updated : item);
         if (!savePosts(next,status)) return;
         showBoard(activeBoard,updated);
@@ -367,13 +405,19 @@
       async onSession(user) {
         const revision = ++sessionRevision;
         const name = user?.user_metadata?.gamertag;
+        memberId = user?.id;
+        ownedThreads.clear();
+        ownedReplies.clear();
         profile = !user ? '' : (typeof name === 'string' && name.trim().slice(0,32)) || 'Clan member';
         canModerate = false;
         const announcement = postForm.elements.category.querySelector('option[value="Clan update"]');
         announcement.disabled = true;
         if (activeBoard) showBoard(activeBoard);
         if (!user) return;
-        const {data,error} = await client.rpc('can_admin_site_section',{section_name:'forums'});
+        const [{data,error}] = await Promise.all([
+          client.rpc('can_admin_site_section',{section_name:'forums'}),
+          loadOwnership(forumRequest,revision)
+        ]);
         if (revision !== sessionRevision) return;
         canModerate = !error && data === true;
         announcement.disabled = !canModerate;
