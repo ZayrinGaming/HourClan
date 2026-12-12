@@ -203,11 +203,12 @@
     }
 
     async function loadOwnership(request,revision) {
+      const visiblePosts = sharedPosts;
       const {data,error} = await client.rpc('forum_owned_entries',{
-        thread_ids:sharedPosts.map(post => post.id),
-        reply_ids:sharedPosts.flatMap(post => post.replies.map(reply => reply.id))
+        thread_ids:visiblePosts.map(post => post.id),
+        reply_ids:visiblePosts.flatMap(post => post.replies.map(reply => reply.id))
       });
-      if (request !== forumRequest || revision !== sessionRevision) return;
+      if (request !== forumRequest || revision !== sessionRevision || sharedPosts !== visiblePosts) return;
       ownedThreads = new Set(error ? [] : data.threads);
       ownedReplies = new Set(error ? [] : data.replies);
     }
