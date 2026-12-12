@@ -42,6 +42,9 @@
     .member-info { min-width:0; overflow-wrap:anywhere; }
     .member-info small { display:block; color:var(--muted); }
     .member-role { color:var(--gold); }
+    .section-access { display:flex; flex-wrap:wrap; gap:6px 13px; }
+    .section-access label { display:flex; align-items:center; gap:5px; }
+    .section-access input { width:auto; accent-color:var(--gold); }
   </style>
 </head>
 <body>
@@ -71,7 +74,7 @@
       </form>
       <section id="member-admin" aria-labelledby="member-admin-title" hidden>
         <h2 id="member-admin-title">Manage member permissions</h2>
-        <p class="admin-note">Shop admins can edit listings and payment links and award Clan-Points.</p>
+        <p class="admin-note">Choose which sections each member can manage. Shop permissions are separate.</p>
         <form id="member-search">
           <label>Search by gamertag or email <input name="query" type="search" maxlength="254"></label>
           <button class="button" type="submit">Find members</button>
@@ -105,6 +108,7 @@
     let memberRequest = 0;
     let memberQuery = '';
     let memberOffset = 0;
+    let adminSections = [];
 
     const returnPages = { 'Forums.html':'Forums', 'Events.html':'Events' };
     const returnPage = new URLSearchParams(location.search).get('return');
@@ -129,6 +133,7 @@
         memberStatus.textContent = '';
         memberQuery = '';
         memberOffset = 0;
+        adminSections = [];
       }
       user = sessionUser;
       if (!user) return;
@@ -140,7 +145,16 @@
       isAdmin = !admin.error && Boolean(admin.data);
       pointsForm.hidden = !isAdmin;
       memberAdmin.hidden = owner.error || owner.data !== true;
-      if (!memberAdmin.hidden) void loadMembers();
+      if (!memberAdmin.hidden) {
+        const {data,error} = await client.rpc('list_site_admin_sections');
+        if (revision !== authRevision) return;
+        if (error) {
+          memberStatus.textContent = 'Could not load section permissions. Reload the page to try again.';
+          return;
+        }
+        adminSections = data;
+        void loadMembers();
+      }
     }
 
     function memberRow(member) {
@@ -153,51 +167,55 @@
       name.textContent = member.gamertag || 'Clan member';
       email.textContent = member.email;
       role.className = 'member-role';
-      role.textContent = member.is_owner ? 'Site owner' : member.is_admin ? 'Shop admin' : 'Member';
+      const isOwner = member.member_id === user.id;
+      role.textContent = isOwner ? 'Site owner' : member.confirmed ? 'Email confirmed' : 'Awaiting email confirmation';
       info.append(name,email,role);
       row.append(info);
-      if (member.is_owner) return row;
-      const action = document.createElement('button');
-      action.type = 'button';
-      action.className = 'button';
-      action.textContent = member.is_admin ? 'Remove admin' : 'Make admin';
-      action.setAttribute('aria-label',action.textContent + ' for ' + member.email);
-      action.addEventListener('click',() => void changeMemberAccess(member,action,role));
-      row.append(action);
+      if (isOwner) return row;
+      const access = document.createElement('div');
+      access.className = 'section-access';
+      for (const section of adminSections) {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = member.sections.includes(section.key);
+        checkbox.setAttribute('aria-label',section.label + ' admin for ' + member.email);
+        checkbox.addEventListener('change',() => void changeMemberAccess(member,section,checkbox));
+        label.append(checkbox,document.createTextNode(section.label));
+        access.append(label);
+      }
+      row.append(access);
       return row;
     }
 
-    async function changeMemberAccess(member,action,role) {
+    async function changeMemberAccess(member,section,checkbox) {
       const revision = authRevision;
-      const grantAdmin = !member.is_admin;
-      action.disabled = true;
+      const enabled = checkbox.checked;
+      checkbox.disabled = true;
       try {
-        const {error} = await client.rpc('set_shop_member_admin',{
-          target_id:member.member_id, grant_admin:grantAdmin
+        const {error} = await client.rpc('set_site_section_admin',{
+          target_id:member.member_id, section_name:section.key, enabled
         });
-        if (revision !== authRevision || !action.isConnected) return;
+        if (revision !== authRevision || !checkbox.isConnected) return;
         if (error) throw error;
-        member.is_admin = grantAdmin;
-        role.textContent = grantAdmin ? 'Shop admin' : 'Member';
-        action.textContent = grantAdmin ? 'Remove admin' : 'Make admin';
-        action.setAttribute('aria-label',action.textContent + ' for ' + member.email);
-        memberStatus.textContent = grantAdmin
-          ? 'Admin access granted to ' + member.email + '.'
-          : 'Admin access removed from ' + member.email + '.';
+        memberStatus.textContent = section.label + (enabled ? ' admin access granted to ' : ' admin access removed from ') + member.email + '.';
       } catch {
-        if (revision === authRevision && action.isConnected) memberStatus.textContent = 'Could not change access. Try again.';
+        if (revision === authRevision && checkbox.isConnected) {
+          checkbox.checked = !enabled;
+          memberStatus.textContent = 'Could not change access. Try again.';
+        }
       } finally {
-        action.disabled = false;
+        checkbox.disabled = false;
       }
     }
 
     async function loadMembers() {
       const request = ++memberRequest;
       memberList.replaceChildren();
-      memberStatus.textContent = 'Loading members.';
+      memberStatus.textContent = 'Loading members…';
       previousMembers.hidden = nextMembers.hidden = true;
       try {
-        const {data,error} = await client.rpc('list_shop_members',{
+        const {data,error} = await client.rpc('list_site_members',{
           search_text:memberQuery, page_offset:memberOffset
         });
         if (request !== memberRequest || memberAdmin.hidden) return;
@@ -205,7 +223,7 @@
         memberList.replaceChildren(...data.slice(0,membersPerPage).map(memberRow));
         previousMembers.hidden = memberOffset === 0;
         nextMembers.hidden = data.length <= membersPerPage;
-        memberStatus.textContent = data.length ? '' : 'No confirmed members found.';
+        memberStatus.textContent = data.length ? '' : 'No members found.';
       } catch {
         if (request !== memberRequest) return;
         previousMembers.hidden = memberOffset === 0;
@@ -241,7 +259,7 @@
       const revision = authRevision;
       const status = $('#points-status');
       submit.disabled = emailField.disabled = amountField.disabled = true;
-      status.textContent = 'Awarding points.';
+      status.textContent = 'Awarding points…';
       try {
         const award = pendingAward?.admin === user.id && pendingAward.email === email && pendingAward.amount === amount
           ? pendingAward

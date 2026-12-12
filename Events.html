@@ -111,7 +111,7 @@
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>
     <main>
-      <div class="page-title"><div><h1>Events</h1><p>All times are Eastern Time.</p><p class="hint" id="calendar-note" aria-live="polite"></p></div><button class="button primary" id="add-event" type="button" aria-haspopup="dialog">Add event</button></div>
+      <div class="page-title"><div><h1>Events</h1><p>All times are Eastern Time.</p><p class="hint" id="calendar-note" aria-live="polite"></p></div><button class="button primary" id="add-event" type="button" aria-haspopup="dialog" hidden>Add event</button></div>
       <section class="calendar" aria-labelledby="month-title">
         <div class="month-bar"><h2 id="month-title" aria-live="polite"></h2><div class="month-actions"><button type="button" class="button" id="previous" aria-label="Previous month">‹</button><button type="button" class="button" id="today">Today</button><button type="button" class="button" id="next" aria-label="Next month">›</button></div></div>
         <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
@@ -124,6 +124,8 @@
   <dialog id="details-dialog" aria-labelledby="details-title">
     <div class="dialog-heading"><h2 id="details-title"></h2><button class="button" type="button" data-close>Close</button></div>
     <img id="details-photo" alt=""><p id="details-date" class="hint"></p><p id="details-body"></p><button class="button primary" id="details-join" type="button"></button>
+    <button class="button" id="remove-event" type="button" hidden>Remove event</button>
+    <output id="details-status" role="status"></output>
   </dialog>
   <dialog id="event-dialog" aria-labelledby="add-title">
     <div class="dialog-heading"><h2 id="add-title">Add event</h2><button class="button" type="button" data-close>Close</button></div>
@@ -151,7 +153,12 @@
     const details = $('#details-dialog');
     const eventForm = $('#event-form');
     let profile = '';
-    let events = readLocal(eventKey,[]);
+    let client;
+    let canManageEvents = false;
+    let eventSession = 0;
+    let monthRequest = 0;
+    const localEvents = readLocal(eventKey,[]);
+    let events = localEvents;
     let rsvps = readLocal(rsvpKey,[]);
     let activeDay = null;
     let pinned = false;
@@ -245,8 +252,28 @@
       while(cells.length%7) cells.push(node('div','day blank'));
       calendar.replaceChildren(...cells);
       $('#calendar-note').textContent = scheduled.some(event => event.sample)
-        ? 'Sample events use preview dates. Add an event to start your calendar.'
+        ? 'Sample events use preview dates.'
         : scheduled.length ? '' : 'No events scheduled this month.';
+    }
+
+    async function loadEvents() {
+      if (!client) return;
+      const request = ++monthRequest;
+      const start = dateKey(month);
+      const end = dateKey(new Date(month.getFullYear(),month.getMonth()+1,1,12));
+      const {data,error} = await client.from('site_events').select('id,title,description,date,time,artwork,photo')
+        .gte('date',start).lt('date',end).order('date').order('time');
+      if (request !== monthRequest) return;
+      if (error) { $('#calendar-note').textContent = 'Could not load the published calendar.'; return; }
+      events = [...localEvents,...data.map(item => ({...item,shared:true}))];
+      renderCalendar();
+    }
+
+    function changeMonth(date) {
+      month = date;
+      events = localEvents;
+      renderCalendar();
+      void loadEvents();
     }
 
     function refreshJoin(button,event) {
@@ -316,6 +343,8 @@
       $('#details-photo').alt = `${event.title} event artwork`;
       $('#details-date').textContent = `${dateFormatter.format(dateFromKey(event.date))} · ${timeLabel(event.time)}${event.sample ? ' · Sample event' : ''}`;
       $('#details-body').textContent = event.description;
+      $('#details-status').textContent = '';
+      $('#remove-event').hidden = !canManageEvents || !event.shared;
       refreshJoin($('#details-join'),event);
       details.showModal();
       details.addEventListener('close',() => trigger?.focus(),{once:true});
@@ -337,9 +366,9 @@
       return surface.toDataURL('image/jpeg',.82);
     }
 
-    $('#previous').addEventListener('click',() => { month = new Date(month.getFullYear(),month.getMonth()-1,1,12); renderCalendar(); });
-    $('#next').addEventListener('click',() => { month = new Date(month.getFullYear(),month.getMonth()+1,1,12); renderCalendar(); });
-    $('#today').addEventListener('click',() => { month = firstOfMonth(dateFromKey(todayKey)); renderCalendar(); });
+    $('#previous').addEventListener('click',() => changeMonth(new Date(month.getFullYear(),month.getMonth()-1,1,12)));
+    $('#next').addEventListener('click',() => changeMonth(new Date(month.getFullYear(),month.getMonth()+1,1,12)));
+    $('#today').addEventListener('click',() => changeMonth(firstOfMonth(dateFromKey(todayKey))));
     preview.addEventListener('pointerenter',() => clearTimeout(closeTimer));
     preview.addEventListener('pointerleave',delayHide);
     document.addEventListener('pointerdown',event => { if (!preview.hidden && !preview.contains(event.target) && !activeDay?.contains(event.target)) hidePreview(); });
@@ -352,19 +381,45 @@
     addEventListener('resize',hidePreview);
     document.querySelectorAll('[data-close]').forEach(control => control.addEventListener('click',() => control.closest('dialog').close()));
     $('#details-join').addEventListener('click',event => { if (detailEvent) joinEvent(detailEvent,event.currentTarget); });
+    $('#remove-event').addEventListener('click',async event => {
+      if (!canManageEvents || !detailEvent?.shared || !confirm('Remove this event from the public calendar?')) return;
+      const control = event.currentTarget;
+      control.disabled = true;
+      try {
+        const {data,error} = await client.from('site_events').delete().eq('id',detailEvent.id).select('id');
+        if (error || !data?.length) throw error ?? new Error('Permission denied');
+        details.close();
+        await loadEvents();
+      } catch { $('#details-status').textContent = 'Could not remove this event.'; }
+      finally { control.disabled = false; }
+    });
     void window.hourClanAccount.observe({
       button:$('#account'), points:$('#points'),
-      onSession(user) { profile = user?.id ?? ''; if (!profile) hidePreview(); }
+      onReady(supabase) { client = supabase; void loadEvents(); void loadAnnouncements(); },
+      async onSession(user) {
+        const revision = ++eventSession;
+        profile = user?.id ?? '';
+        canManageEvents = false;
+        $('#add-event').hidden = $('#remove-event').hidden = true;
+        $('#event-dialog').close();
+        if (!user) { hidePreview(); return; }
+        const {data,error} = await client.rpc('can_admin_site_section',{section_name:'events'});
+        if (revision !== eventSession) return;
+        canManageEvents = !error && data === true;
+        $('#add-event').hidden = !canManageEvents;
+        $('#remove-event').hidden = !canManageEvents || !detailEvent?.shared;
+      }
     });
     for (const [value,image] of Object.entries(artwork)) eventForm.elements.artwork.add(new Option(image.name,value));
-    $('#add-event').addEventListener('click',() => requireProfile(() => {
+    $('#add-event').addEventListener('click',() => {
+      if (!canManageEvents) return;
       const monthStart = dateKey(month);
       eventForm.elements.date.value = todayKey.startsWith(monthStart.slice(0,7)) ? todayKey : monthStart;
       $('#event-dialog').showModal();
-    }));
+    });
     eventForm.addEventListener('submit',async event => {
       event.preventDefault();
-      if (!profile || saving) return;
+      if (!canManageEvents || saving) return;
       const data = new FormData(eventForm);
       const title = data.get('title').trim();
       const description = data.get('description').trim();
@@ -372,27 +427,31 @@
       saving = true;
       try {
         const image = data.get('photo');
-        const item = {id:crypto.randomUUID(),title,description,date:data.get('date'),time:data.get('time'),artwork:data.get('artwork'),photo:image.size ? await resizePhoto(image) : ''};
-        const updated = [...events,item];
-        localStorage.setItem(eventKey,JSON.stringify(updated));
-        events = updated;
-        month = firstOfMonth(dateFromKey(item.date));
+        const item = {title,description,date:data.get('date'),time:data.get('time'),artwork:data.get('artwork'),photo:image.size ? await resizePhoto(image) : ''};
+        const {error} = await client.from('site_events').insert(item);
+        if (error) throw error;
         eventForm.reset();
         $('#event-status').textContent = '';
         $('#event-dialog').close();
-        renderCalendar();
+        changeMonth(firstOfMonth(dateFromKey(item.date)));
       } catch { $('#event-status').textContent = 'Could not save the event. Try a smaller photo or select an existing poster.'; }
       finally { saving = false; }
     });
-    const forumPosts = readLocal('hour-clan-preview-posts',[]).filter(post => post?.category === 'Event' || post?.category === 'Giveaway');
-    if (forumPosts.length) {
-      $('#announcements').hidden = false;
+    const localAnnouncements = readLocal('hour-clan-preview-posts',[]).filter(post => post?.category === 'Event' || post?.category === 'Giveaway');
+    function renderAnnouncements(forumPosts) {
+      $('#announcements').hidden = !forumPosts.length;
       $('#announcement-items').replaceChildren(...forumPosts.map(post => {
         const entry = node('p','announcement');
         entry.append(node('strong','',post.title),node('span','hint',post.message));
         return entry;
       }));
     }
+    async function loadAnnouncements() {
+      const {data,error} = await client.from('site_forum_threads').select('title,message')
+        .in('category',['Event','Giveaway']).order('created_at',{ascending:false}).limit(12);
+      if (!error) renderAnnouncements([...data,...localAnnouncements]);
+    }
+    renderAnnouncements(localAnnouncements);
     for (let index=0;index<28;index++) {
       const firefly = node('i');
       firefly.style.cssText = `--x:${Math.random()*100}%;--y:${Math.random()*100}%;--dx:${Math.random()*24-12}vw;--dy:${Math.random()*22-11}vh;--duration:${6+Math.random()*9}s;--delay:${-Math.random()*12}s`;

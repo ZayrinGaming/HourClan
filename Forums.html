@@ -125,7 +125,6 @@
   </div>
   <dialog id="post-dialog" aria-labelledby="post-title">
     <div class="dialog-title"><h2 id="post-title">New thread</h2><button type="button" class="button" data-close>Close</button></div>
-    <p class="meta">Threads and replies are saved in this browser for the preview.</p>
     <form id="post-form">
       <label>Forum <select name="category"></select></label>
       <label>Title <input name="title" maxlength="100" required></label>
@@ -157,7 +156,13 @@
     const postForm = document.querySelector('#post-form');
     const welcome = {category:'Clan update',author:'H.O.U.R. Clan',title:'Welcome to the forums',message:'This is the place for clan news, game night planning, and giveaway announcements.',replies:[]};
     let profile;
-    let posts;
+    let client;
+    let canModerate = false;
+    let sessionRevision = 0;
+    let forumRequest = 0;
+    let localPosts = [];
+    let sharedPosts = [];
+    let posts = [];
     let activeBoard = null;
 
     function readLocal(key) {
@@ -170,8 +175,41 @@
 
     function readPreview() {
       const storedPosts = readLocal(postsKey);
-      posts = Array.isArray(storedPosts) ? storedPosts.filter(post => post && typeof post.title === 'string') : [];
+      localPosts = Array.isArray(storedPosts) ? storedPosts.filter(post => post && typeof post.title === 'string') : [];
+      refreshForum();
+    }
+
+    function refreshForum(selectedId) {
+      posts = [...sharedPosts,...localPosts];
       renderDirectory();
+      if (activeBoard) showBoard(activeBoard,sharedPosts.find(post => post.id === selectedId));
+    }
+
+    async function loadForum(selectedId) {
+      const request = ++forumRequest;
+      const {data,error} = await client.from('site_forum_threads')
+        .select('id,category,title,message,author,created_at,site_forum_replies(id,message,author,created_at)')
+        .order('created_at',{ascending:false}).order('created_at',{referencedTable:'site_forum_replies'});
+      if (request !== forumRequest || error) return;
+      sharedPosts = data.map(post => ({
+        ...post, shared:true, createdAt:post.created_at,
+        replies:post.site_forum_replies.map(reply => ({...reply,createdAt:reply.created_at}))
+      }));
+      refreshForum(selectedId);
+    }
+
+    async function removeForumEntry(table,id,button,status,label) {
+      if (!canModerate || !confirm('Remove this ' + label + ' for everyone?')) return;
+      button.disabled = true;
+      try {
+        const {data,error} = await client.from(table).delete().eq('id',id).select('id');
+        if (error || !data?.length) throw error ?? new Error('Permission denied');
+        await loadForum();
+      } catch {
+        status.textContent = 'Could not remove the ' + label + '.';
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function element(tag, className, text) {
@@ -242,8 +280,20 @@
       const article = element('article','thread');
       if (selected) { article.tabIndex = -1; article.dataset.selected = ''; }
       article.append(element('h3','',post.title),element('span','meta',postMeta(post)),element('p','',post.message));
-      for (const reply of post.replies ?? []) article.append(element('p','meta',postMeta(reply)),element('p','',reply.message));
+      const moderationStatus = element('output');
+      moderationStatus.setAttribute('role','status');
+      for (const reply of post.replies ?? []) {
+        article.append(element('p','meta',postMeta(reply)),element('p','',reply.message));
+        if (post.shared && canModerate) {
+          const remove = button('Remove reply','button',() => void removeForumEntry('site_forum_replies',reply.id,remove,moderationStatus,'reply'));
+          article.append(remove);
+        }
+      }
       if (post === welcome) return article;
+      if (post.shared && canModerate) {
+        const remove = button('Remove thread','button',() => void removeForumEntry('site_forum_threads',post.id,remove,moderationStatus,'thread and its replies'));
+        article.append(remove,moderationStatus);
+      }
       const form = document.createElement('form');
       form.hidden = true;
       const label = element('label','','Reply');
@@ -255,12 +305,23 @@
       const status = document.createElement('output');
       status.setAttribute('role','status');
       form.append(label,element('button','button','Post reply'),status);
-      form.addEventListener('submit',event => {
+      form.addEventListener('submit',async event => {
         event.preventDefault();
         const message = text.value.trim();
         if (!profile || !message) return;
+        if (post.shared) {
+          const submit = form.querySelector('button');
+          submit.disabled = true;
+          try {
+            const {error} = await client.from('site_forum_replies').insert({thread_id:post.id,message});
+            if (error) throw error;
+            await loadForum(post.id);
+          } catch { status.textContent = 'Could not publish the reply. Try again.'; }
+          finally { submit.disabled = false; }
+          return;
+        }
         const updated = {...post,replies:[...(post.replies ?? []),{author:profile,message,createdAt:new Date().toISOString()}]};
-        const next = posts.map(item => item === post ? updated : item);
+        const next = localPosts.map(item => item === post ? updated : item);
         if (!savePosts(next,status)) return;
         showBoard(activeBoard,updated);
       });
@@ -277,8 +338,8 @@
     function savePosts(next,status) {
       try { localStorage.setItem(postsKey,JSON.stringify(next)); }
       catch { status.textContent = 'Could not save in this browser.'; return false; }
-      posts = next;
-      renderDirectory();
+      localPosts = next;
+      refreshForum();
       return true;
     }
 
@@ -287,10 +348,21 @@
     });
     void window.hourClanAccount.observe({
       button:account, points:document.querySelector('#points'),
-      onSession(user) {
+      onReady(supabase) { client = supabase; void loadForum(); },
+      async onSession(user) {
+        const revision = ++sessionRevision;
         const name = user?.user_metadata?.gamertag;
         profile = !user ? '' : (typeof name === 'string' && name.trim().slice(0,32)) || 'Clan member';
-        if (!profile && activeBoard) showBoard(activeBoard);
+        canModerate = false;
+        const announcement = postForm.elements.category.querySelector('option[value="Clan update"]');
+        announcement.disabled = true;
+        if (activeBoard) showBoard(activeBoard);
+        if (!user) return;
+        const {data,error} = await client.rpc('can_admin_site_section',{section_name:'forums'});
+        if (revision !== sessionRevision) return;
+        canModerate = !error && data === true;
+        announcement.disabled = !canModerate;
+        if (activeBoard) showBoard(activeBoard);
       }
     });
     document.querySelector('#all-forums').addEventListener('click',() => {
@@ -299,12 +371,16 @@
       directory.hidden = false;
       directory.querySelector('button').focus();
     });
-    for (const [value,title] of boards) postForm.elements.category.add(new Option(title,value));
+    for (const [value,title] of boards) {
+      const option = new Option(title,value);
+      option.disabled = value === 'Clan update';
+      postForm.elements.category.add(option);
+    }
     document.querySelector('#new-topic').addEventListener('click',() => requireProfile(() => {
-      postForm.elements.category.value = activeBoard ?? 'General';
+      postForm.elements.category.value = activeBoard === 'Clan update' && !canModerate ? 'General' : activeBoard ?? 'General';
       postDialog.showModal();
     }));
-    postForm.addEventListener('submit',event => {
+    postForm.addEventListener('submit',async event => {
       event.preventDefault();
       if (!profile) return;
       const form = new FormData(postForm);
@@ -312,12 +388,19 @@
       const message = form.get('message').trim();
       const status = document.querySelector('#post-status');
       if (!title || !message) { status.textContent = 'Enter a title and message.'; return; }
-      const post = {title,message,category:form.get('category'),author:profile,createdAt:new Date().toISOString(),replies:[]};
-      if (!savePosts([post,...posts],status)) return;
-      postDialog.close();
-      postForm.reset();
-      status.textContent = '';
-      showBoard(post.category,post);
+      const category = form.get('category');
+      const submit = postForm.querySelector('button[type="submit"], button.primary');
+      submit.disabled = true;
+      try {
+        const {data,error} = await client.from('site_forum_threads').insert({title,message,category}).select('id').single();
+        if (error) throw error;
+        postDialog.close();
+        postForm.reset();
+        status.textContent = '';
+        activeBoard = category;
+        await loadForum(data.id);
+      } catch { status.textContent = 'Could not publish the thread. Try again.'; }
+      finally { submit.disabled = false; }
     });
     addEventListener('storage',event => {
       if (event.key !== postsKey) return;
