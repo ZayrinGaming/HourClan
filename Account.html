@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#100b15">
   <title>Account | H.O.U.R. Clan</title>
+  <link rel="stylesheet" href="clan-profile.css">
   <style>
     :root { color-scheme:dark; --ink:#100b15; --panel:#1b1324; --gold:#f4c382; --paper:#f6ecde; --muted:#c2b2c6; --line:#77598577; }
     * { box-sizing:border-box; }
@@ -51,7 +52,7 @@
   <header>
     <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
     <nav aria-label="Clan navigation">
-      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a><a href="Account.html" aria-current="page">Account</a>
+      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a><a href="Account.html" aria-current="page">Account</a>
     </nav>
   </header>
   <main aria-labelledby="account-title">
@@ -64,6 +65,59 @@
       <div class="account-actions">
         <a class="button primary" id="return-to-page" hidden></a>
         <button class="button" id="sign-out" type="button">Sign out</button>
+      </div>
+      <div id="clan-profile" hidden>
+        <section class="clan-section" aria-labelledby="profile-heading">
+          <a id="own-profile-link" href="Account.html" hidden>Back to my profile</a>
+          <h2 id="profile-heading">My profile</h2>
+          <p id="profile-tag"></p>
+          <p id="profile-bio" class="bio"></p>
+          <p id="profile-feedback" role="status"></p>
+          <details id="profile-edit" hidden>
+            <summary>Edit profile</summary>
+            <form id="edit-clan-profile">
+              <label>Account name <input name="display" required maxlength="40" autocomplete="nickname"></label>
+              <label>Bio <textarea name="about" rows="3" maxlength="600"></textarea></label>
+              <label>Birthdate <input name="birthday" type="date" min="1900-01-01" autocomplete="bday"></label>
+              <label class="inline"><input name="share" type="checkbox"> Show my birthday on the Forums</label>
+              <p><small>Your birth year is private. If you opt in, the Forums show your account name and birthday month and day.</small></p>
+              <button class="button primary" type="submit">Save profile</button>
+              <output id="profile-save-status" role="status"></output>
+            </form>
+          </details>
+        </section>
+        <section class="clan-section" id="profile-rsvps" aria-labelledby="rsvp-title" hidden>
+          <h2 id="rsvp-title">Upcoming events you joined</h2>
+          <ul id="profile-events"></ul>
+          <a href="Events.html">Browse events</a>
+        </section>
+        <section class="clan-section" id="clan-wall" aria-labelledby="wall-title" hidden>
+          <h2 id="wall-title">Profile wall</h2>
+          <form id="wall-form">
+            <label>Message <textarea name="message" rows="2" maxlength="600"></textarea></label>
+            <label>Sticker or emote <select name="reaction"><option value="">Choose an emote</option><option value="⏳">⏳ Hourglass</option><option value="🏆">🏆 Trophy</option><option value="🔥">🔥 Fire</option><option value="👏">👏 Applause</option><option value="💜">💜 Purple heart</option><option value="🎉">🎉 Celebrate</option><option value="🎂">🎂 Birthday cake</option></select></label>
+            <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+            <button class="button primary" type="submit">Post to wall</button>
+            <output id="wall-status" role="status"></output>
+          </form>
+          <div id="wall-items"></div>
+          <div class="account-actions">
+            <button class="button" type="button" id="wall-prev" hidden>Newer posts</button>
+            <button class="button" type="button" id="wall-next" hidden>Older posts</button>
+          </div>
+        </section>
+        <section class="clan-section" aria-labelledby="profiles-title">
+          <h2 id="profiles-title">Find clan members</h2>
+          <form id="profile-search">
+            <label>Account name or gamertag <input name="query" type="search" maxlength="40"></label>
+            <button class="button" type="submit">Find profiles</button>
+          </form>
+          <ul id="profile-results"></ul>
+          <div class="account-actions">
+            <button class="button" id="profiles-prev" type="button" hidden>Previous</button>
+            <button class="button" id="profiles-next" type="button" hidden>Next</button>
+          </div>
+        </section>
       </div>
       <form id="points-form" hidden aria-labelledby="award-title">
         <h2 id="award-title">Award Clan-Points</h2>
@@ -89,6 +143,7 @@
     </div>
   </main>
   <script src="account.js"></script>
+  <script src="clan-profile.js"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
@@ -292,7 +347,7 @@
     });
 
     window.hourClanAccount.connect({
-      points:$('#points'), profile:$('#profile'), onSession:syncAdmin,
+      points:$('#points'), profile:$('#profile'), onSession(user) { window.hourClanProfile.sync(client,user); void syncAdmin(user); },
       onReady(accountClient,refreshBalance) {
         client = accountClient;
         refreshPoints = refreshBalance;

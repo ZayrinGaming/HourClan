@@ -95,7 +95,7 @@
     <header>
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
       <nav aria-label="Clan navigation">
-        <a href="index.html#home">Home</a><a href="Forums.html" aria-current="page">Forums</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+        <a href="index.html#home">Home</a><a href="Forums.html" aria-current="page">Forums</a><a href="Bounties.html">Bounties</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
       </nav>
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" class="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>
@@ -118,7 +118,7 @@
         <aside aria-label="Community activity">
           <section class="panel" aria-labelledby="recent-title"><h2 id="recent-title" class="panel-heading">Recent posts</h2><ul class="recent" id="recent-posts"></ul></section>
           <section class="panel" aria-labelledby="events-title"><h2 id="events-title" class="panel-heading">Events &amp; giveaways</h2><p class="side-copy"><a href="Events.html">Browse clan events</a></p></section>
-          <section class="panel" aria-labelledby="birthday-title"><h2 id="birthday-title" class="panel-heading">Clan birthdays</h2><p class="side-copy">Birthday shoutouts appear in News &amp; Announcements.</p></section>
+          <section class="panel" aria-labelledby="birthday-title"><h2 id="birthday-title" class="panel-heading">Clan birthdays</h2><ul class="side-copy" id="clan-birthdays">Loading birthdays…</ul></section>
         </aside>
       </div>
     </main>
@@ -346,9 +346,24 @@
     document.querySelectorAll('[data-close]').forEach(control => {
       control.addEventListener('click',() => control.closest('dialog').close());
     });
+    async function loadBirthdays() {
+      const list = document.querySelector('#clan-birthdays');
+      const {data,error} = await client.rpc('list_clan_birthdays');
+      if (error || !data.length) {
+        list.textContent = error ? 'Could not load birthdays.' : 'No shared birthdays in the next 30 days.';
+        return;
+      }
+      const format = new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',timeZone:'UTC'});
+      list.replaceChildren(...data.map(item => {
+        const row = document.createElement('li');
+        row.textContent = item.account_name+' · '+format.format(new Date(item.birthday+'T12:00:00Z'));
+        return row;
+      }));
+    }
+
     void window.hourClanAccount.observe({
       button:account, points:document.querySelector('#points'),
-      onReady(supabase) { client = supabase; void loadForum(); },
+      onReady(supabase) { client = supabase; void loadForum(); void loadBirthdays(); },
       async onSession(user) {
         const revision = ++sessionRevision;
         const name = user?.user_metadata?.gamertag;

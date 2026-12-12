@@ -1,0 +1,15 @@
+.clan-section { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+.clan-section h2 { margin-top:0; }
+.clan-section ul { padding:0; list-style:none; }
+.clan-section li { padding:10px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.clan-section a { color:var(--gold); }
+.clan-section textarea,.clan-section select { width:100%; background:#140f1b; border:1px solid var(--line); color:inherit; padding:10px; font:inherit; }
+.clan-section label.inline { display:flex; align-items:center; gap:8px; }
+.clan-section label.inline input { width:auto; margin:0; }
+.clan-section article { border-bottom:1px solid var(--line); padding:12px 0; overflow-wrap:anywhere; }
+.clan-section article p,.clan-section .bio { white-space:pre-wrap; overflow-wrap:anywhere; }
+.clan-section article img { display:block; max-width:100%; max-height:340px; margin:10px 0; border-radius:4px; }
+.clan-section article button { margin:6px 6px 0 0; }
+.clan-section small { color:var(--muted); }
+.clan-section .reaction { font-size:32px; margin:4px 0; }
+.clan-section details summary { cursor:pointer; color:var(--gold); padding:6px 0; }

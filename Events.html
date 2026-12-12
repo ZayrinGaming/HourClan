@@ -107,11 +107,11 @@
   <div class="site">
     <header>
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
-      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Events.html" aria-current="page">Events</a><a href="Shop.html">Shop</a></nav>
+      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Events.html" aria-current="page">Events</a><a href="Shop.html">Shop</a></nav>
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>
     <main>
-      <div class="page-title"><div><h1>Events</h1><p>All times are Eastern Time.</p><p class="hint" id="calendar-note" aria-live="polite"></p></div><button class="button primary" id="add-event" type="button" aria-haspopup="dialog" hidden>Add event</button></div>
+      <div class="page-title"><div><h1>Events</h1><p>All times are Eastern Time.</p><p class="hint" id="calendar-note" aria-live="polite"></p><p class="hint" id="rsvp-feedback" role="status"></p></div><button class="button primary" id="add-event" type="button" aria-haspopup="dialog" hidden>Add event</button></div>
       <section class="calendar" aria-labelledby="month-title">
         <div class="month-bar"><h2 id="month-title" aria-live="polite"></h2><div class="month-actions"><button type="button" class="button" id="previous" aria-label="Previous month">‹</button><button type="button" class="button" id="today">Today</button><button type="button" class="button" id="next" aria-label="Next month">›</button></div></div>
         <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
@@ -160,6 +160,9 @@
     const localEvents = readLocal(eventKey,[]);
     let events = localEvents;
     let rsvps = readLocal(rsvpKey,[]);
+    let sharedRsvps = new Set();
+    let rsvpsReady = false;
+    const sharedPending = new Set();
     let activeDay = null;
     let pinned = false;
     let closeTimer;
@@ -174,7 +177,11 @@
     const pad = number => String(number).padStart(2,'0');
     const dateKey = date => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
     const firstOfMonth = date => new Date(date.getFullYear(),date.getMonth(),1,12);
-    let month = firstOfMonth(dateFromKey(todayKey));
+    const selectedParams = new URL(location.href).searchParams;
+    const selectedDate = selectedParams.get('date');
+    let selectedId = selectedParams.get('event');
+    const validDate = selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) && dateKey(dateFromKey(selectedDate)) === selectedDate;
+    let month = firstOfMonth(dateFromKey(validDate ? selectedDate : todayKey));
     const samples = [
       ['rocket',8,'19:00','A private-match showdown built around rocket launchers.'],
       ['santa',17,'20:00','Pick a side for a festive H.O.U.R. Clan private match.'],
@@ -267,6 +274,9 @@
       if (error) { $('#calendar-note').textContent = 'Could not load the published calendar.'; return; }
       events = [...localEvents,...data.map(item => ({...item,shared:true}))];
       renderCalendar();
+      const selected = selectedId && events.find(item => item.id === selectedId);
+      selectedId = null;
+      if (selected) openDetails(selected);
     }
 
     function changeMonth(date) {
@@ -277,13 +287,78 @@
     }
 
     function refreshJoin(button,event) {
-      const joined = Boolean(profile) && rsvps.some(entry => entry.profile === profile && entry.id === event.id);
+      const joined = event.shared ? sharedRsvps.has(event.id)
+        : Boolean(profile) && rsvps.some(entry => entry.profile === profile && entry.id === event.id);
       button.textContent = joined ? 'Joined' : 'Join event';
       button.setAttribute('aria-pressed',String(joined));
+      button.disabled = event.shared && (sharedPending.has(event.id) || Boolean(profile) && !rsvpsReady);
+    }
+
+    function refreshRsvpButtons() {
+      for (const button of preview.querySelectorAll('[data-rsvp]')) {
+        const event = events.find(item => item.id === button.dataset.rsvp);
+        if (event) refreshJoin(button,event);
+      }
+      if (detailEvent) refreshJoin($('#details-join'),detailEvent);
+    }
+
+    async function loadRsvps(userId, revision) {
+      const oldIds = [...new Set(rsvps.filter(entry => entry.profile === userId &&
+        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.id)).map(entry => entry.id))];
+      for (const id of oldIds) {
+        if (revision !== eventSession) return;
+        const {error} = await client.from('clan_event_rsvps').upsert({event_id:id},{onConflict:'user_id,event_id',ignoreDuplicates:true});
+        if (revision !== eventSession) return;
+        if (!error || error.code === '23503') {
+          rsvps = rsvps.filter(entry => entry.profile !== userId || entry.id !== id);
+          try { localStorage.setItem(rsvpKey,JSON.stringify(rsvps)); } catch {}
+        }
+      }
+      const joined = [];
+      for (let skip=0;;skip+=250) {
+        const {data,error} = await client.from('clan_event_rsvps').select('event_id').order('event_id').range(skip,skip+249);
+        if (revision !== eventSession) return;
+        if (error) {
+          $('#rsvp-feedback').textContent = 'Could not load your event signups. Reload the page to try again.';
+          return;
+        }
+        joined.push(...data.map(item => item.event_id));
+        if (data.length < 250) break;
+      }
+      sharedRsvps = new Set(joined);
+      rsvpsReady = true;
+      refreshRsvpButtons();
     }
 
     function joinEvent(event,button) {
-      requireProfile(() => {
+      requireProfile(async () => {
+        if (event.shared) {
+          if (!rsvpsReady || sharedPending.has(event.id)) return;
+          const revision = eventSession;
+          const userId = profile;
+          sharedPending.add(event.id);
+          refreshRsvpButtons();
+          const joined = sharedRsvps.has(event.id);
+          try {
+            const {error} = joined
+              ? await client.from('clan_event_rsvps').delete().eq('user_id',userId).eq('event_id',event.id)
+              : await client.from('clan_event_rsvps').upsert({event_id:event.id},{onConflict:'user_id,event_id',ignoreDuplicates:true});
+            if (revision !== eventSession) return;
+            if (error) throw error;
+            if (joined) sharedRsvps.delete(event.id);
+            else sharedRsvps.add(event.id);
+            $('#rsvp-feedback').textContent = '';
+            if (details.open) $('#details-status').textContent = '';
+          } catch {
+            if (revision === eventSession) {
+              $('#rsvp-feedback').textContent = 'Could not save your signup. Try again.';
+              if (details.open) $('#details-status').textContent = 'Could not save your signup. Try again.';
+            }
+          } finally {
+            if (revision === eventSession) { sharedPending.delete(event.id); refreshRsvpButtons(); }
+          }
+          return;
+        }
         const filtered = rsvps.filter(entry => entry.profile !== profile || entry.id !== event.id);
         const updated = filtered.length === rsvps.length ? [...rsvps,{profile,id:event.id}] : filtered;
         try { localStorage.setItem(rsvpKey,JSON.stringify(updated)); }
@@ -308,6 +383,7 @@
         text.append(node('h3','',event.title),node('p','',`${timeLabel(event.time)}${event.sample ? ' · Sample event' : ''}`));
         const actions = node('div','preview-actions');
         const join = action('Join event',() => joinEvent(event,join),true);
+        join.dataset.rsvp = event.id;
         refreshJoin(join,event);
         actions.append(join,action('Details',() => openDetails(event)));
         card.append(image,text,actions);
@@ -399,6 +475,11 @@
       async onSession(user) {
         const revision = ++eventSession;
         profile = user?.id ?? '';
+        sharedRsvps = new Set();
+        sharedPending.clear();
+        rsvpsReady = false;
+        refreshRsvpButtons();
+        if (user) void loadRsvps(user.id,revision);
         canManageEvents = false;
         $('#add-event').hidden = $('#remove-event').hidden = true;
         $('#event-dialog').close();

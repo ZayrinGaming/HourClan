@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="H.O.U.R. Clan 1v1 records, active bounties, and bounty dog tags.">
+  <title>Bounties | H.O.U.R. Clan</title>
+  <link rel="stylesheet" href="war-room.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html#home">H.O.U.R. Clan</a>
+    <nav aria-label="Clan navigation">
+      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html" aria-current="page">Bounties</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+    </nav>
+    <div class="account"><a class="button" href="Account.html" id="account">Login</a><p id="points" hidden>Clan-Points <strong>–</strong></p></div>
+  </header>
+  <main>
+    <h1>Bounties</h1>
+    <p class="intro">Win five or more 1v1 matches in a row to become a featured bounty. One loss ends your streak and takes you off the board.</p>
+    <section class="panel" aria-labelledby="active-title">
+      <h2 id="active-title">Active bounties</h2>
+      <div class="bounties" id="bounties">Loading bounties…</div>
+    </section>
+    <section class="panel" id="war-admin" aria-labelledby="admin-title" hidden>
+      <h2 id="admin-title">Record a 1v1 result</h2>
+      <p>The winner gets 100 Clan-Points when their gamertag matches a confirmed account.</p>
+      <form id="record-match">
+        <label>Player one <input name="one" maxlength="32" required list="gamertags" autocomplete="off"></label>
+        <label>Player two <input name="two" maxlength="32" required list="gamertags" autocomplete="off"></label>
+        <label>Result <select name="outcome" required><option value="">Choose result</option><option value="one">Player one wins</option><option value="two">Player two wins</option><option value="draw">Draw</option></select></label>
+        <button class="button primary" type="submit">Record match</button>
+        <datalist id="gamertags"></datalist>
+      </form>
+      <p id="match-status" role="status"></p>
+    </section>
+    <section class="panel" aria-labelledby="match-title">
+      <h2 id="match-title">Recent 1v1 matches</h2>
+      <ol class="matches" id="recent-matches"></ol>
+      <p id="matches-status" role="status">Loading matches…</p>
+      <div class="pages"><button class="button" type="button" id="matches-back" hidden>Previous</button><button class="button" type="button" id="matches-more" hidden>Next</button></div>
+    </section>
+    <section class="panel" aria-labelledby="records-title">
+      <h2 id="records-title">Player records</h2>
+      <p>Draws preserve both streaks.</p>
+      <label class="search">Find a gamertag <input id="player-search" type="search" maxlength="32"></label>
+      <p id="players-status" role="status"></p>
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Gamertag</th><th scope="col">Win streak</th><th scope="col">Loss streak</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Draws</th></tr></thead>
+        <tbody id="records"></tbody>
+      </table></div>
+    </section>
+    <section class="panel" aria-labelledby="tags-title">
+      <h2 id="tags-title">Bounty Dog Tags</h2>
+      <p>Earn one dog tag by defeating a player on an active 1v1 win streak of five or more.</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Gamertag</th><th scope="col">Dog tags collected</th></tr></thead>
+        <tbody id="dog-tags"></tbody>
+      </table></div>
+    </section>
+  </main>
+  <script src="account.js"></script>
+  <script src="war-room.js"></script>
+</body>
+</html>
