@@ -1,5 +1,12 @@
 (() => {
   const $ = selector => document.querySelector(selector);
+  const fireflies = $('#fireflies');
+  for (let index=0;index<28;index++) {
+    const firefly = document.createElement('i');
+    firefly.style.cssText = `--x:${Math.random()*100}%;--y:${Math.random()*100}%;--dx:${Math.random()*24-12}vw;--dy:${Math.random()*22-11}vh;--duration:${6+Math.random()*9}s;--delay:${-Math.random()*12}s`;
+    fireflies.append(firefly);
+  }
+
   const form = $('#record-match');
   const matches = $('#recent-matches');
   const matchStatus = $('#match-status');

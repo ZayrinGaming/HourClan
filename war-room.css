@@ -2,6 +2,24 @@
 * { box-sizing:border-box; }
 [hidden] { display:none!important; }
 body { margin:0; min-height:100vh; color:var(--paper); background:radial-gradient(ellipse at top right,#392744,transparent 55%),#120e18; font:15px/1.5 system-ui,sans-serif; }
+#fireflies { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+#fireflies i {
+  position:absolute;
+  top:var(--y);
+  left:var(--x);
+  width:3px;
+  height:3px;
+  border-radius:50%;
+  background:#ffe0a1;
+  box-shadow:0 0 11px 3px #edac626b;
+  opacity:.44;
+  animation:firefly-drift var(--duration) var(--delay) ease-in-out infinite alternate;
+}
+@keyframes firefly-drift { to { transform:translate(var(--dx),var(--dy)); } }
+@media (prefers-reduced-motion:reduce) {
+  #fireflies i { animation:none; opacity:.32; }
+}
+.site-header,main { position:relative; z-index:1; }
 .site-header { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:13px max(4vw,18px); border-bottom:1px solid var(--line); background:#1a1323; }
 a { color:var(--gold); }
 .brand { font:700 20px Georgia,serif; color:var(--paper); text-decoration:none; }
