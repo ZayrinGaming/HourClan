@@ -46,7 +46,7 @@
     if (!response.ok) {
       if (method==='GET') return null;
       const failure = await response.json().catch(()=>null);
-      throw new Error(failure?.stage ?? 'connection');
+      throw new Error(failure?.detail ? failure.stage+': '+failure.detail : failure?.stage ?? 'connection');
     }
     const format = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
     if (!['image/jpeg','image/png','image/webp'].includes(format)) throw new Error('image-format');

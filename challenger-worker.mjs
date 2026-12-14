@@ -63,7 +63,8 @@ export default {
         const test = env.CHALLENGE_POSTERS.get(env.CHALLENGE_POSTERS.idFromName('artwork-preview-v2'));
         const matchup = {mode:'1v1',team_one_names:['Tiger'],team_two_names:['Phantom']};
         return await test.fetch('https://poster.internal/art',{
-          method:request.method,body:request.method==='POST' ? buildPosterPrompt('preview-v2',matchup) : undefined
+          method:request.method,headers:{'X-Artwork-Diagnostic':'1'},
+          body:request.method==='POST' ? buildPosterPrompt('preview-v2',matchup) : undefined
         });
       }
       const permission = await rpc('clan_challenge_art_visible',{challenge_id:id},authorization);
@@ -101,10 +102,15 @@ export class ChallengePoster {
     if (request.method!=='POST') return empty(404);
     const prompt = await request.text();
     if (!prompt || prompt.length>2048) return empty(400);
-    const seed = (crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff) || 1;
     let result;
-    try { result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4,seed}); }
-    catch { return artworkError('generation'); }
+    try { result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4}); }
+    catch (error) {
+      if (request.headers.get('X-Artwork-Diagnostic')==='1') {
+        const detail = String(error?.message ?? error).slice(0,260);
+        return Response.json({stage:'generation',detail},{status:502,headers:{'Cache-Control':'no-store'}});
+      }
+      return artworkError('generation');
+    }
     let bytes;
     try { bytes = await decodeImage(result); }
     catch { return artworkError('decode'); }
