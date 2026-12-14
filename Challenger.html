@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Challenger | H.O.U.R. Clan</title>
+  <link rel="stylesheet" href="war-room.css">
+  <link rel="stylesheet" href="challenger.css">
+</head>
+<body>
+  <div id="fireflies" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="index.html#home">H.O.U.R. Clan</a>
+    <nav aria-label="Clan navigation">
+      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html" aria-current="page">Challenger</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+    </nav>
+    <div class="account"><a class="button" href="Account.html?return=Challenger.html" id="account">Login</a><p id="points" hidden>Clan-Points <strong>–</strong></p></div>
+  </header>
+  <main>
+    <h1>Challenger</h1>
+    <p class="intro">Call out a clan member for a 1v1 or bring a teammate for a 2v2.</p>
+    <p id="challenge-session" role="status">Loading your account…</p>
+    <section class="panel" id="challenge-create" aria-labelledby="create-title" hidden>
+      <h2 id="create-title">Issue a challenge</h2>
+      <form id="challenge-form">
+        <label>Match format <select name="mode"><option>1v1</option><option>2v2</option></select></label>
+        <label id="partner-field" hidden>Your teammate <select name="partner"></select></label>
+        <label>Opponent <select name="opponent" required></select></label>
+        <label id="rival-field" hidden>Opponent’s teammate <select name="rival"></select></label>
+        <button class="button primary" type="submit">Post challenge</button>
+      </form>
+      <p id="challenge-status" role="status"></p>
+    </section>
+    <section class="challenge-board" id="challenge-board" aria-labelledby="board-title" hidden>
+      <h2 id="board-title">Active challenges</h2>
+      <p id="challenge-board-status" role="status"></p>
+      <div class="challenge-grid" id="challenge-list"></div>
+      <div class="pages"><button type="button" class="button" id="challenge-back" hidden>Previous</button><button type="button" class="button" id="challenge-more" hidden>Next</button></div>
+    </section>
+  </main>
+  <script src="account.js"></script>
+  <script src="challenger.js"></script>
+</body>
+</html>

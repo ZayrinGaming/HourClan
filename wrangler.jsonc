@@ -1,7 +1,17 @@
 {
   "name": "hourclan",
+  "main": "challenger-worker.mjs",
   "compatibility_date": "2026-12-10",
   "assets": {
-    "directory": "./"
-  }
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/challenger/*"]
+  },
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "CHALLENGE_POSTERS", "class_name": "ChallengePoster" }]
+  },
+  "migrations": [
+    { "tag": "challenger-v1", "new_sqlite_classes": ["ChallengePoster"] }
+  ]
 }

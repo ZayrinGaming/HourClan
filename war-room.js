@@ -8,6 +8,11 @@
   }
 
   const form = $('#record-match');
+  const challengeForm = $('#challenge-result-form');
+  const challengeResultStatus = $('#challenge-result-status');
+  const chosenChallenge = new URL(location.href).searchParams.get('challenge');
+  let challengeRequest = 0;
+  let pendingChallenge = null;
   const matches = $('#recent-matches');
   const matchStatus = $('#match-status');
   const pageSize = 12;
@@ -124,8 +129,67 @@
       await loadPlayers();
       void loadMatches();
       void refreshBalance();
+      void loadChallenges();
     } catch { if (revision === authRevision) matchStatus.textContent = 'Could not confirm the result. Retry with the same players and outcome.'; }
     finally { submit.disabled = false; }
+  });
+
+  async function loadChallenges() {
+    const request = ++challengeRequest;
+    const control = challengeForm.elements.challenge;
+    const selected = control.value || chosenChallenge;
+    const choices = [];
+    for (let skip=0;;skip+=24) {
+      const {data,error} = await client.rpc('list_clan_challenges',{page_offset:skip});
+      if (request!==challengeRequest) return;
+      if (error) { challengeResultStatus.textContent = 'Could not load challenges.'; return; }
+      choices.push(...data.slice(0,24).map(item=>new Option(
+        item.mode+' · '+item.team_one_names.join(' & ')+' vs '+item.team_two_names.join(' & '),item.id
+      )));
+      if (data.length<=24) break;
+    }
+    control.replaceChildren(new Option(choices.length ? 'Select a challenge' : 'No active challenges',''),...choices);
+    if (choices.some(option=>option.value===selected)) control.value=selected;
+    challengeForm.querySelector('button[type=submit]').disabled = !choices.length;
+  }
+
+  challengeForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (!session || $('#challenge-results').hidden) return;
+    const current=authRevision;
+    const challenge=challengeForm.elements.challenge.value;
+    const outcome=challengeForm.elements.outcome.value;
+    if (!challenge || !outcome) return;
+    const fingerprint=JSON.stringify([challenge,outcome]);
+    if (pendingChallenge?.fingerprint!==fingerprint) pendingChallenge={fingerprint,id:crypto.randomUUID()};
+    const submit=challengeForm.querySelector('button[type=submit]');
+    submit.disabled=true;
+    let recorded=false;
+    try {
+      const {data,error}=await client.rpc('submit_clan_challenge_result',{
+        challenge_id:challenge,request_id:pendingChallenge.id,result:outcome
+      });
+      if (error) throw error;
+      if (current!==authRevision) return;
+      recorded=true;
+      pendingChallenge=null;
+      challengeForm.reset();
+      challengeResultStatus.textContent=data==='missing-gamertag'
+        ? 'Challenge closed. Both players need linked gamertags to update the 1v1 records.'
+        : data==='awarded' ? 'Challenge closed. Winner earned 100 Clan-Points.'
+        : 'Result recorded. The challenge poster was removed.';
+      page=0;
+      await loadPlayers();
+      void loadMatches();
+      void refreshBalance();
+    } catch {
+      if (current===authRevision) challengeResultStatus.textContent='Could not confirm the challenge result. Try again.';
+    } finally {
+      if (current===authRevision) {
+        if (recorded) await loadChallenges();
+        else submit.disabled=false;
+      }
+    }
   });
 
   $('#player-search').addEventListener('input',renderPlayers);
@@ -141,10 +205,16 @@
     async onSession(user) {
       const revision = ++authRevision;
       session = user;
-      $('#war-admin').hidden = true;
-      if (!user) { matchStatus.textContent = ''; form.reset(); pending = null; return; }
+      $('#war-admin').hidden = $('#challenge-results').hidden = true;
+      ++challengeRequest;
+      if (!user) {
+        matchStatus.textContent = challengeResultStatus.textContent = '';
+        form.reset(); challengeForm.reset(); pending = pendingChallenge = null; return;
+      }
       const {data,error} = await client.rpc('can_admin_site_section',{section_name:'war-room'});
-      if (revision === authRevision) $('#war-admin').hidden = !!error || data !== true;
+      if (revision !== authRevision) return;
+      $('#war-admin').hidden = $('#challenge-results').hidden = !!error || data !== true;
+      if (!error && data===true) void loadChallenges();
     }
   });
 })();
