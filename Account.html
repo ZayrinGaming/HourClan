@@ -24,8 +24,8 @@
     form,label { display:grid; gap:6px; }
     form { gap:14px; }
     label,output { color:var(--muted); }
-    input,button { font:inherit; }
-    input { width:100%; min-width:0; padding:9px 10px; color:var(--paper); background:var(--ink); border:1px solid var(--line); }
+    input,select,button { font:inherit; }
+    input,select { width:100%; min-width:0; padding:9px 10px; color:var(--paper); background:var(--ink); border:1px solid var(--line); }
     .button { display:inline-flex; align-items:center; justify-content:center; width:fit-content; min-height:42px; padding:7px 12px; color:var(--gold); background:#1a1221; border:1px solid #a7805794; font-weight:750; cursor:pointer; }
     .button:hover { border-color:var(--gold); }
     .primary { background:var(--gold); color:#211324; }
@@ -110,9 +110,11 @@
         </section>
       <form id="points-form" hidden aria-labelledby="award-title">
         <h2 id="award-title">Award Clan-Points</h2>
-        <label>Member's account email <input name="member_email" type="email" maxlength="254" autocomplete="off" required></label>
+        <label>Member account
+          <select name="member_id" required disabled><option value="">Select a member</option></select>
+        </label>
         <label>Clan-Points to award <input name="point_amount" type="number" min="1" max="2147483647" step="1" value="500" required></label>
-        <button class="button primary" type="submit">Award Clan-Points</button>
+        <button class="button primary" type="submit" disabled>Award Clan-Points</button>
         <output id="points-status" role="status"></output>
       </form>
       <section id="member-admin" aria-labelledby="member-admin-title" hidden>
@@ -161,6 +163,10 @@
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
+    const pointRecipient = pointsForm.elements.member_id;
+    const pointAmount = pointsForm.elements.point_amount;
+    const pointSubmit = pointsForm.querySelector('button[type="submit"]');
+    const pointsStatus = $('#points-status');
     const memberAdmin = $('#member-admin');
     const memberSearch = $('#member-search');
     const memberList = $('#member-list');
@@ -174,6 +180,7 @@
     let isAdmin = false;
     let authRevision = 0;
     let pendingAward = null;
+    let awardingPoints = false;
     let memberRequest = 0;
     let memberQuery = '';
     let memberOffset = 0;
@@ -194,7 +201,11 @@
         isAdmin = false;
         pointsForm.hidden = true;
         pointsForm.reset();
-        $('#points-status').textContent = '';
+        pointRecipient.replaceChildren(new Option('Select a member',''));
+        pointRecipient.disabled = pointSubmit.disabled = true;
+        pointsStatus.textContent = '';
+        pendingAward = null;
+        awardingPoints = false;
         ++memberRequest;
         memberAdmin.hidden = true;
         memberSearch.reset();
@@ -207,12 +218,13 @@
       user = sessionUser;
       if (!user) return;
       const [admin,owner] = await Promise.all([
-        client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle(),
+        client.rpc('can_admin_site_section',{section_name:'clan-points'}),
         client.rpc('is_shop_owner')
       ]);
       if (revision !== authRevision) return;
-      isAdmin = !admin.error && Boolean(admin.data);
+      isAdmin = !admin.error && admin.data === true;
       pointsForm.hidden = !isAdmin;
+      if (isAdmin) void loadPointRecipients(revision);
       memberAdmin.hidden = owner.error || owner.data !== true;
       if (!memberAdmin.hidden) {
         const {data,error} = await client.rpc('list_site_admin_sections');
@@ -223,6 +235,35 @@
         }
         adminSections = data;
         void loadMembers();
+      }
+    }
+
+    async function loadPointRecipients(revision) {
+      const recipients = [];
+      try {
+        for (let offset=0;;offset+=100) {
+          const {data,error} = await client.rpc('list_clan_point_recipients',{page_offset:offset});
+          if (revision!==authRevision) return;
+          if (error) throw error;
+          recipients.push(...data.slice(0,100));
+          if (data.length<=100) break;
+        }
+        const selected = pointRecipient.value;
+        const choices = recipients.map(recipient=>{
+          const name = recipient.gamertag && recipient.gamertag!==recipient.account_name
+            ? recipient.account_name+' ('+recipient.gamertag+')' : recipient.account_name;
+          return {label:recipient.email ? name+' - '+recipient.email : name,id:recipient.member_id};
+        });
+        const counts = new Map();
+        for (const {label} of choices) counts.set(label,(counts.get(label) ?? 0)+1);
+        pointRecipient.replaceChildren(new Option('Select a member',''),...choices.map(({label,id})=>
+          new Option(counts.get(label)>1 ? label+' ('+id.slice(0,8)+')' : label,id)
+        ));
+        pointRecipient.value = choices.some(choice=>choice.id===selected) ? selected : '';
+        pointRecipient.disabled = pointSubmit.disabled = awardingPoints || !choices.length;
+        if (!choices.length) pointsStatus.textContent = 'No member accounts found.';
+      } catch {
+        if (revision===authRevision) pointsStatus.textContent = 'Could not load member accounts. Refresh the page to retry.';
       }
     }
 
@@ -237,17 +278,25 @@
       email.textContent = member.email;
       role.className = 'member-role';
       const isOwner = member.member_id === user.id;
-      role.textContent = isOwner ? 'Site owner' : member.confirmed ? 'Email confirmed' : 'Awaiting email confirmation';
+      const confirmed = member.confirmed ? 'Email confirmed' : 'Awaiting email confirmation';
+      role.textContent = isOwner ? 'Site owner | '+confirmed : confirmed;
       info.append(name,email,role);
+      if (member.clan_points!=null) {
+        const balance = document.createElement('small');
+        balance.textContent = Number(member.clan_points).toLocaleString()+' Clan-Points';
+        info.append(balance);
+      }
       row.append(info);
-      if (isOwner) return row;
       const access = document.createElement('div');
       access.className = 'section-access';
-      for (const section of adminSections) {
+      const order = ['events','forums','war-room','clan-points'];
+      const rank = key => order.includes(key) ? order.indexOf(key) : order.length;
+      for (const section of [...adminSections].sort((a,b)=>rank(a.key)-rank(b.key))) {
         const label = document.createElement('label');
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.checked = member.sections.includes(section.key);
+        checkbox.checked = isOwner || member.sections.includes(section.key);
+        checkbox.disabled = isOwner;
         checkbox.setAttribute('aria-label',section.label + ' admin for ' + member.email);
         checkbox.addEventListener('change',() => void changeMemberAccess(member,section,checkbox));
         label.append(checkbox,document.createTextNode(section.label));
@@ -284,9 +333,11 @@
       memberStatus.textContent = 'Loading members…';
       previousMembers.hidden = nextMembers.hidden = true;
       try {
-        const {data,error} = await client.rpc('list_site_members',{
-          search_text:memberQuery, page_offset:memberOffset
-        });
+        const args = {search_text:memberQuery,page_offset:memberOffset};
+        let {data,error} = await client.rpc('list_site_members_with_points',args);
+        if (error?.code==='PGRST202') {
+          ({data,error} = await client.rpc('list_site_members',args));
+        }
         if (request !== memberRequest || memberAdmin.hidden) return;
         if (error) throw error;
         memberList.replaceChildren(...data.slice(0,membersPerPage).map(memberRow));
@@ -318,45 +369,41 @@
 
     pointsForm.addEventListener('submit',async event => {
       event.preventDefault();
-      if (!isAdmin || !user) return;
-      const submit = pointsForm.querySelector('button[type="submit"]');
-      if (submit.disabled) return;
-      const emailField = pointsForm.elements.member_email;
-      const amountField = pointsForm.elements.point_amount;
-      const email = emailField.value.trim().toLowerCase();
-      const amount = amountField.valueAsNumber;
+      if (!isAdmin || !user || awardingPoints || !pointRecipient.value) return;
+      const target = pointRecipient.value;
+      const name = pointRecipient.selectedOptions[0].textContent;
+      const amount = pointAmount.valueAsNumber;
       const revision = authRevision;
-      const status = $('#points-status');
-      submit.disabled = emailField.disabled = amountField.disabled = true;
-      status.textContent = 'Awarding points…';
+      const admin = user.id;
+      awardingPoints = pointSubmit.disabled = pointRecipient.disabled = pointAmount.disabled = true;
+      pointsStatus.textContent = 'Awarding points.';
+      if (pendingAward?.admin!==admin || pendingAward.target!==target || pendingAward.amount!==amount) {
+        pendingAward = {admin,target,amount,id:crypto.randomUUID()};
+      }
       try {
-        const award = pendingAward?.admin === user.id && pendingAward.email === email && pendingAward.amount === amount
-          ? pendingAward
-          : {admin:user.id,email,amount,id:crypto.randomUUID()};
-        pendingAward = award;
-        const {error} = await client.rpc('award_shop_clan_points',{
-          member_email:email, point_amount:amount, award_request_id:award.id
+        const {error} = await client.rpc('award_clan_points',{
+          target_id:target,point_amount:amount,award_request_id:pendingAward.id
         });
-        if (!error) pendingAward = null;
-        if (revision !== authRevision) return;
-        if (error) {
-          const errors = {
-            P0002:'No member account found with that email.',
-            P0003:'More than one account matches that email.',
-            '42501':'Only shop admins can award points.',
-            PGRST202:'Run the latest shop setup SQL to enable points.',
-            '22023':'The award could not be saved. Check the amount and try again.'
-          };
-          status.textContent = errors[error.code] ?? 'Could not confirm the award. Retry with the same email and amount.';
-          return;
-        }
+        if (revision!==authRevision) return;
+        if (error) throw error;
+        pendingAward = null;
         pointsForm.reset();
-        status.textContent = `${amount.toLocaleString()} Clan-Points awarded to ${email}.`;
+        pointsStatus.textContent = amount.toLocaleString()+' Clan-Points awarded to '+name+'.';
         void refreshPoints();
-      } catch {
-        if (revision === authRevision) status.textContent = 'Could not confirm the award. Retry with the same email and amount.';
+        if (!memberAdmin.hidden) void loadMembers();
+      } catch (error) {
+        if (revision!==authRevision) return;
+        const errors = {
+          P0002:'That member account no longer exists. Refresh the member list.',
+          '42501':'You need Clan-Points access to award points.',
+          '22023':'Check the selected member and the points amount.'
+        };
+        pointsStatus.textContent = errors[error?.code] ?? 'Could not confirm the award. Retry with the same member and amount.';
       } finally {
-        submit.disabled = emailField.disabled = amountField.disabled = false;
+        if (user?.id===admin) {
+          awardingPoints = pointAmount.disabled = false;
+          pointSubmit.disabled = pointRecipient.disabled = !isAdmin || pointRecipient.options.length<2;
+        }
       }
     });
 

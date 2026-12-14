@@ -1,11 +1,18 @@
 #challenge-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end; margin-top:16px; }
 #challenge-form button { min-height:40px; }
+#challenge-artwork-field { grid-column:1 / -1; max-width:420px; }
+#challenge-artwork-field input { width:100%; }
+#challenge-artwork-field small { display:block; margin-top:4px; }
 .challenge-board { margin-top:32px; }
 .challenge-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr)); gap:16px; margin:14px 0; }
 .challenge-card { border:1px solid var(--line); background:var(--panel); min-width:0; }
 .challenge-poster { position:relative; display:grid; align-items:stretch; aspect-ratio:1; overflow:hidden; padding:clamp(15px,3vw,26px); text-align:center;
   background:radial-gradient(ellipse at 18% 40%,#9a5a24,transparent 62%),radial-gradient(ellipse at 84% 62%,#7c172b,transparent 58%),#160e1c; }
 .challenge-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.challenge-poster.custom-art { background:#100d18; }
+.challenge-poster.custom-art img { object-fit:contain; }
+.challenge-poster.custom-art::after { display:none; }
+.challenge-caption { margin:0; padding:12px 12px 0; overflow-wrap:anywhere; }
 .challenge-poster::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,#10070cd9,transparent 28%,transparent 50%,#10070ce8 95%); }
 .challenge-names { width:100%; position:relative; z-index:1; display:flex; flex-direction:column; justify-content:space-between; text-shadow:0 2px 8px #000,0 1px 2px #000; }
 .challenge-mode { color:#ffd495; font:800 clamp(14px,2.5vw,22px) Georgia,serif; letter-spacing:.12em; text-transform:uppercase; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Challenger | H.O.U.R. Clan</title>
   <link rel="stylesheet" href="war-room.css">
-  <link rel="stylesheet" href="challenger.css">
+  <link rel="stylesheet" href="challenger.css?v=artwork-choice">
 </head>
 <body>
   <div id="fireflies" aria-hidden="true"></div>
@@ -27,6 +27,16 @@
         <label id="partner-field" hidden>Your teammate <select name="partner"></select></label>
         <label>Opponent <select name="opponent" required></select></label>
         <label id="rival-field" hidden>Opponent’s teammate <select name="rival"></select></label>
+        <label>Artwork
+          <select name="artwork">
+            <option value="generate">Generate artwork</option>
+            <option value="upload">Upload my own artwork</option>
+          </select>
+        </label>
+        <label id="challenge-artwork-field" hidden>Poster image
+          <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" aria-describedby="challenge-artwork-help" disabled>
+          <small id="challenge-artwork-help">JPG, PNG, or WebP, up to 4 MB.</small>
+        </label>
         <button class="button primary" type="submit">Post challenge</button>
       </form>
       <p id="challenge-status" role="status"></p>
@@ -39,6 +49,6 @@
     </section>
   </main>
   <script src="account.js"></script>
-  <script src="challenger.js"></script>
+  <script src="challenger.js?v=artwork-choice"></script>
 </body>
 </html>

@@ -5,7 +5,9 @@
   const list = $('#challenge-list');
   const pageSize = 24;
   const artworkUrls = new Map();
-  const generating = new Set();
+  const savingArtwork = new Set();
+  const readingCards = new WeakSet();
+  const imageFormats = ['image/jpeg','image/png','image/webp'];
   let client;
   let member;
   let canRecord = false;
@@ -36,12 +38,24 @@
     return el;
   }
 
-  async function artwork(id,method='GET') {
-    const user = member?.id;
+  async function validatePoster(file) {
+    if (!file || !imageFormats.includes(file.type) || !file.size) return 'Choose a JPG, PNG, or WebP image.';
+    if (file.size>4000000) return 'Choose an image that is 4 MB or smaller.';
+    try {
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
+      return '';
+    } catch {
+      return 'This image could not be opened. Choose another file.';
+    }
+  }
+
+  async function artwork(id,method='GET',file) {
+    const current = revision;
     const {data:{session}} = await client.auth.getSession();
-    if (!session || session.user.id!==user || member?.id!==user) return null;
+    if (!session || session.user.id!==member?.id || current!==revision) return null;
     const response = await fetch('/api/challenger/art/'+id,{
-      method,headers:{Authorization:'Bearer '+session.access_token}
+      method,body:file,headers:{Authorization:'Bearer '+session.access_token}
     });
     if (!response.ok) {
       if (method==='GET') return null;
@@ -49,48 +63,74 @@
       throw new Error(failure?.stage ?? 'connection');
     }
     const format = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
-    if (!['image/jpeg','image/png','image/webp'].includes(format)) throw new Error('image-format');
-    if (member?.id!==user) return null;
+    if (!imageFormats.includes(format)) throw new Error('image-format');
     const blob = await response.blob();
-    if (member?.id!==user) return null;
-    if (artworkUrls.has(id)) URL.revokeObjectURL(artworkUrls.get(id));
-    const url = URL.createObjectURL(blob);
-    artworkUrls.set(id,url);
-    return url;
+    if (current!==revision) return null;
+    const saved = artworkUrls.get(id);
+    if (method==='GET' && (saved || savingArtwork.has(id))) return saved ?? null;
+    if (saved) URL.revokeObjectURL(saved.url);
+    const result = {url:URL.createObjectURL(blob),uploaded:response.headers.get('X-Artwork-Source')==='upload'};
+    artworkUrls.set(id,result);
+    return result;
   }
 
-  function showArt(poster,url) {
-    if (!url || !poster?.isConnected) return;
-    const existing = poster.querySelector('img');
-    if (existing) { existing.src = url; return; }
-    const image = new Image();
-    image.alt = '';
-    image.src = url;
-    poster.prepend(image);
+  function showArt(card,result) {
+    const poster = card.querySelector('.challenge-poster');
+    const image = poster.querySelector('img') ?? new Image();
+    image.alt = result.uploaded ? 'Custom challenge artwork' : '';
+    image.src = result.url;
+    if (!image.parentElement) poster.prepend(image);
+    poster.classList.toggle('custom-art',result.uploaded);
+    poster.querySelector('.challenge-names').hidden = result.uploaded;
+    card.querySelector('.challenge-caption').hidden = !result.uploaded;
+    card.querySelectorAll('.art-action').forEach(control=>{ control.hidden = true; });
   }
 
-  async function generateArt(id) {
-    if (generating.has(id)) return;
-    generating.add(id);
+  async function refreshCardArt(card) {
+    const id = card.dataset.challenge;
+    const saved = artworkUrls.get(id);
+    if (saved) { showArt(card,saved); return; }
+    if (readingCards.has(card) || savingArtwork.has(id)) return;
+    readingCards.add(card);
+    const result = await artwork(id).catch(()=>null);
+    readingCards.delete(card);
+    if (!card.isConnected || savingArtwork.has(id)) return;
+    const available = artworkUrls.get(id) ?? result;
+    if (available) showArt(card,available);
+    else card.querySelectorAll('.art-action').forEach(control=>{ control.hidden = false; });
+  }
+
+  async function saveArt(id,file) {
+    if (savingArtwork.has(id)) return;
+    savingArtwork.add(id);
     const current = revision;
-    const findCard = () => [...list.children].find(card => card.dataset.challenge === id);
-    const readButton = () => findCard()?.querySelector('.generate-art');
-    const control = readButton();
-    if (control) { control.disabled = true; control.textContent = 'Generating artwork…'; }
-    let url;
+    const findCard = () => [...list.children].find(card=>card.dataset.challenge===id);
+    findCard()?.querySelectorAll('.art-action').forEach(control=>{ control.disabled = true; });
+    status.textContent = file ? 'Uploading artwork...' : 'Generating artwork...';
+    let result;
     let error;
-    try { url = await artwork(id,'POST'); } catch (failure) { error=failure; }
+    try { result = await artwork(id,file ? 'PUT' : 'POST',file); }
+    catch (failure) { error = failure; }
     if (current!==revision) return;
-    generating.delete(id);
-    const updated = readButton();
-    if (url) {
-      showArt(findCard()?.querySelector('.challenge-poster'),url);
-      if (updated) updated.hidden = true;
-    } else {
-      if (updated) { updated.disabled = false; updated.textContent = 'Retry artwork'; updated.hidden = false; }
-      status.textContent = error?.message==='cooldown' ? 'Artwork is on cooldown. Try again later.'
-        : 'Your challenge is posted. Artwork could not load. Use Retry artwork to try again.';
+    savingArtwork.delete(id);
+    const card = findCard();
+    if (result) {
+      if (card) showArt(card,result);
+      status.textContent = 'Challenge posted with artwork.';
+      return;
     }
+    card?.querySelectorAll('.art-action').forEach(control=>{
+      control.disabled = false;
+      control.hidden = false;
+    });
+    const messages = {
+      cooldown:'Artwork is on cooldown. Try again later.',
+      'image-format':'The image format could not be read.',
+      'file-size':'Choose an image that is 4 MB or smaller.',
+      'artwork-exists':'This challenge already has artwork.'
+    };
+    status.textContent = 'Challenge posted. '+(messages[error?.message] ?? 'Artwork could not be saved. Try again from the challenge card.');
+    if (card && error?.message==='artwork-exists') void refreshCardArt(card);
   }
 
   async function respond(challenge,decision,control) {
@@ -152,24 +192,32 @@
       record.href = 'Bounties.html?challenge='+encodeURIComponent(challenge.id)+(challenge.mode === '2v2' ? '#challenge-results' : '#war-admin');
       controls.append(record);
     }
-    const generate = button('Generate artwork',()=>void generateArt(challenge.id));
-    generate.classList.add('generate-art');
-    generate.hidden = true;
-    if (challenge.can_generate) controls.append(generate);
-    card.append(poster,controls);
-    const existing = artworkUrls.get(challenge.id);
-    if (existing) {
-      const image = new Image();
-      image.alt = '';
-      image.src = existing;
-      poster.prepend(image);
-    } else if (!generating.has(challenge.id)) {
-      void artwork(challenge.id).then(url=>{
-        if (!card.isConnected) return;
-        if (url) showArt(poster,url);
-        else if (challenge.can_generate && !artworkUrls.has(challenge.id) && !generating.has(challenge.id)) generate.hidden = false;
-      }).catch(()=>{if (card.isConnected && challenge.can_generate && !artworkUrls.has(challenge.id) && !generating.has(challenge.id)) generate.hidden = false;});
+    if (challenge.can_generate) {
+      const generate = button('Generate artwork',()=>void saveArt(challenge.id));
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = imageFormats.join(',');
+      picker.hidden = true;
+      const upload = button('Upload artwork',()=>picker.click());
+      for (const control of [generate,upload]) {
+        control.classList.add('art-action');
+        control.hidden = true;
+      }
+      picker.addEventListener('change',async ()=>{
+        const current = revision;
+        const file = picker.files[0];
+        picker.value = '';
+        if (!file) return;
+        const issue = await validatePoster(file);
+        if (current!==revision || !card.isConnected) return;
+        if (issue) { status.textContent = issue; return; }
+        void saveArt(challenge.id,file);
+      });
+      controls.append(generate,upload,picker);
     }
+    const caption = node('h3',mode+' | '+challenge.team_one_names.join(' & ')+' vs '+challenge.team_two_names.join(' & '),'challenge-caption');
+    caption.hidden = true;
+    card.append(poster,caption,controls);
     return card;
   }
 
@@ -186,13 +234,17 @@
     }
     $('#challenge-board-status').textContent = data.length ? '' : 'No active challenges.';
     const fingerprint = JSON.stringify([data,canRecord]);
-    if (fingerprint===lastBoard) return;
-    lastBoard = fingerprint;
-    const shown = new Set(data.slice(0,pageSize).map(item=>item.id));
-    for (const [id,url] of artworkUrls) {
-      if (!shown.has(id)) { URL.revokeObjectURL(url); artworkUrls.delete(id); }
+    if (fingerprint!==lastBoard) {
+      lastBoard = fingerprint;
+      const shown = new Set(data.slice(0,pageSize).map(item=>item.id));
+      for (const [id,result] of artworkUrls) {
+        if (!shown.has(id)) { URL.revokeObjectURL(result.url); artworkUrls.delete(id); }
+      }
+      list.replaceChildren(...data.slice(0,pageSize).map(challengeCard));
     }
-    list.replaceChildren(...data.slice(0,pageSize).map(challengeCard));
+    for (const card of list.children) {
+      if (!card.querySelector('.challenge-poster img')) void refreshCardArt(card);
+    }
   }
 
   async function loadMembers(current) {
@@ -218,6 +270,16 @@
     $('#partner-field').hidden = $('#rival-field').hidden = !doubles;
     form.elements.partner.required = form.elements.rival.required = doubles;
   });
+  const uploadField = $('#challenge-artwork-field');
+  function syncArtworkChoice() {
+    const upload = form.elements.artwork.value==='upload';
+    uploadField.hidden = !upload;
+    form.elements.poster.disabled = !upload;
+    form.elements.poster.required = upload;
+  }
+  form.elements.artwork.addEventListener('change',syncArtworkChoice);
+  syncArtworkChoice();
+
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if (!member || posting) return;
@@ -232,23 +294,28 @@
     if (new Set(chosen).size!==chosen.length || chosen.some(id=>!id)) {
       status.textContent = 'Choose a different member for each slot.'; return;
     }
+    const useUpload = fields.artwork.value==='upload';
+    const file = useUpload ? fields.poster.files[0] : undefined;
     const fingerprint=JSON.stringify(args);
     if (pending?.fingerprint!==fingerprint) pending={fingerprint,id:crypto.randomUUID()};
     const submit=form.querySelector('button[type=submit]');
     posting = submit.disabled = true;
     status.textContent = '';
     try {
+      if (useUpload) {
+        const issue = await validatePoster(file);
+        if (current!==revision) return;
+        if (issue) { status.textContent = issue; return; }
+      }
       const {data,error} = await client.rpc('create_clan_challenge',{request_id:pending.id,...args});
       if (error) throw error;
       if (current!==revision) return;
       pending=null;
       page=0;
-      status.textContent = 'Challenge posted. Generating artwork…';
-      await loadBoard();
-      if (current===revision) {
-        status.textContent = 'Challenge posted.';
-        void generateArt(data);
-      }
+      fields.poster.value = '';
+      void saveArt(data,file);
+      try { await loadBoard(); }
+      catch { $('#challenge-board-status').textContent = 'Could not refresh challenges.'; }
     } catch (error) {
       if (current===revision) status.textContent = error.code==='22023'
         ? error.message : 'Could not post the challenge. Try again.';
@@ -271,8 +338,9 @@
       pending=null;
       lastBoard='';
       page=0;
-      generating.clear();
-      for (const url of artworkUrls.values()) URL.revokeObjectURL(url);
+      savingArtwork.clear();
+      form.elements.poster.value = '';
+      for (const result of artworkUrls.values()) URL.revokeObjectURL(result.url);
       artworkUrls.clear();
       list.replaceChildren();
       $('#challenge-create').hidden = $('#challenge-board').hidden = !user;

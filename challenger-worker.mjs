@@ -1,5 +1,6 @@
 const project = 'https://ozebgrshnucrjodqnely.supabase.co';
 const key = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
+const maxImageBytes = 4000000;
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function empty(status) {
@@ -17,6 +18,29 @@ function imageType(bytes) {
   if (bytes[0]===82 && bytes[1]===73 && bytes[2]===70 && bytes[3]===70 &&
       bytes[8]===87 && bytes[9]===69 && bytes[10]===66 && bytes[11]===80) return 'image/webp';
   return null;
+}
+
+async function readUpload(request) {
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const {value,done} = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size>maxImageBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk,offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 async function decodeImage(result) {
@@ -51,9 +75,9 @@ export default {
     const url = new URL(request.url);
     const prefix = '/api/challenger/art/';
     if (!url.pathname.startsWith(prefix)) return env.ASSETS.fetch(request);
-    const id = url.pathname.slice(prefix.length);
+    const id = url.pathname.slice(prefix.length).toLowerCase();
     if (!idPattern.test(id)) return empty(404);
-    if (request.method!=='GET' && request.method!=='POST') return empty(405);
+    if (!['GET','POST','PUT'].includes(request.method)) return empty(405);
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return empty(401);
     try {
@@ -61,6 +85,17 @@ export default {
       if (permission.status!==200) return empty(permission.status);
       if (!permission.data) return empty(404);
       const object = env.CHALLENGE_POSTERS.get(env.CHALLENGE_POSTERS.idFromName(id));
+      if (request.method==='PUT') {
+        const challenge = await rpc('list_clan_challenges',{chosen_id:id},authorization);
+        if (challenge.status!==200) return empty(challenge.status);
+        if (challenge.data?.[0]?.can_generate!==true) return artworkError('permission',403);
+        if (Number(request.headers.get('Content-Length'))>maxImageBytes) return artworkError('file-size',413);
+        if (!request.body) return artworkError('image-format',415);
+        const bytes = await readUpload(request);
+        if (!bytes) return artworkError('file-size',413);
+        if (!imageType(bytes)) return artworkError('image-format',415);
+        return await object.fetch('https://poster.internal/art',{method:'PUT',body:bytes});
+      }
       const existing = await object.fetch('https://poster.internal/art');
       if (request.method==='GET' || existing.ok) return existing;
       const claim = await rpc('claim_clan_challenge_art',{challenge_id:id},authorization);
@@ -85,10 +120,18 @@ export class ChallengePoster {
   }
 
   async fetch(request) {
+    if (request.method==='PUT') {
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (bytes.byteLength>maxImageBytes) return artworkError('file-size',413);
+      if (!imageType(bytes)) return artworkError('image-format',415);
+      return this.saveImage(bytes,'upload');
+    }
     let existing;
-    try { existing = await this.storage.get('image'); }
+    try { existing = await this.storage.get(['image','artwork-source']); }
     catch { return artworkError('storage-read'); }
-    if (existing) return this.imageResponse(new Uint8Array(existing));
+    if (existing.has('image')) {
+      return this.imageResponse(new Uint8Array(existing.get('image')),existing.get('artwork-source'));
+    }
     if (request.method!=='POST') return empty(404);
     const prompt = await request.text();
     if (!prompt || prompt.length>2048) return empty(400);
@@ -98,16 +141,31 @@ export class ChallengePoster {
     let bytes;
     try { bytes = await decodeImage(result); }
     catch { return artworkError('decode'); }
-    if (!bytes || bytes.byteLength>4000000 || !imageType(bytes)) return artworkError('image-format');
-    try { await this.storage.put('image',bytes.buffer); }
-    catch { return artworkError('storage-write'); }
-    return this.imageResponse(bytes);
+    if (!bytes || bytes.byteLength>maxImageBytes || !imageType(bytes)) return artworkError('image-format');
+    return this.saveImage(bytes,'generate');
   }
 
-  imageResponse(bytes) {
+  async saveImage(bytes,source) {
+    try {
+      const existing = await this.storage.transaction(async txn=>{
+        const saved = await txn.get(['image','artwork-source']);
+        if (!saved.has('image')) await txn.put({image:bytes.buffer,'artwork-source':source});
+        return saved;
+      });
+      if (!existing.has('image')) return this.imageResponse(bytes,source);
+      const savedSource = existing.get('artwork-source');
+      if (source==='upload' && savedSource!=='upload') return artworkError('artwork-exists',409);
+      return this.imageResponse(new Uint8Array(existing.get('image')),savedSource);
+    } catch { return artworkError('storage-write'); }
+  }
+
+  imageResponse(bytes,source) {
     const contentType = imageType(bytes);
     if (!contentType) return artworkError('image-format');
-    return new Response(bytes,{headers:{'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    return new Response(bytes,{headers:{
+      'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+      'X-Artwork-Source':source==='upload' ? 'upload' : 'generate'
+    }});
   }
 }
 
