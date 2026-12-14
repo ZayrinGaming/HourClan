@@ -26,21 +26,24 @@
     <section class="panel" id="war-admin" aria-labelledby="admin-title" hidden>
       <h2 id="admin-title">Record a 1v1 result</h2>
       <p>The winner gets 100 Clan-Points when their gamertag matches a confirmed account.</p>
-      <form id="record-match">
-        <label>Player one <input name="one" maxlength="32" required list="gamertags" autocomplete="off"></label>
-        <label>Player two <input name="two" maxlength="32" required list="gamertags" autocomplete="off"></label>
+      <form id="record-match" class="result-form">
+        <label>Challenge <select name="challenge"><option value="">Enter gamertags manually</option></select></label>
+        <div class="manual-players">
+          <label>Player one <input name="one" maxlength="32" required list="gamertags" autocomplete="off"></label>
+          <label>Player two <input name="two" maxlength="32" required list="gamertags" autocomplete="off"></label>
+        </div>
         <label>Result <select name="outcome" required><option value="">Choose result</option><option value="one">Player one wins</option><option value="two">Player two wins</option><option value="draw">Draw</option></select></label>
-        <button class="button primary" type="submit">Record match</button>
+        <button class="button primary" type="submit">Record 1v1 result</button>
         <datalist id="gamertags"></datalist>
       </form>
       <p id="match-status" role="status"></p>
     </section>
     <section class="panel" id="challenge-results" aria-labelledby="challenge-results-title" hidden>
-      <h2 id="challenge-results-title">Record a challenge result</h2>
-      <form id="challenge-result-form">
+      <h2 id="challenge-results-title">Record a 2v2 result</h2>
+      <form id="challenge-result-form" class="result-form">
         <label>Challenge <select name="challenge" required><option value="">Select a challenge</option></select></label>
         <label>Result <select name="outcome" required><option value="">Choose result</option><option value="one">First team wins</option><option value="two">Second team wins</option><option value="draw">Draw</option></select></label>
-        <button class="button primary" type="submit">Record challenge result</button>
+        <button class="button primary" type="submit">Record 2v2 result</button>
       </form>
       <p id="challenge-result-status" role="status"></p>
     </section>

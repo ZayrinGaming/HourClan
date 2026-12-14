@@ -125,7 +125,7 @@
     }
     if (canRecord) {
       const record = node('a','Record result','button');
-      record.href = 'Bounties.html?challenge='+encodeURIComponent(challenge.id)+'#challenge-results';
+      record.href = 'Bounties.html?challenge='+encodeURIComponent(challenge.id)+(challenge.mode === '2v2' ? '#challenge-results' : '#war-admin');
       controls.append(record);
     }
     const generate = button('Generate artwork',()=>void generateArt(challenge.id));

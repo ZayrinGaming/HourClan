@@ -45,8 +45,11 @@ p { color:var(--muted); }
 button:disabled { opacity:.5; cursor:wait; }
 label { display:grid; gap:4px; color:var(--muted); font-size:13px; }
 input,select { min-width:0; width:100%; color:var(--paper); background:#120e18; border:1px solid var(--line); padding:9px; font:inherit; }
-#challenge-result-form { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; align-items:end; gap:10px; margin-top:14px; }
-#record-match { display:grid; grid-template-columns:1fr 1fr 1fr auto; align-items:end; gap:10px; }
+.result-form { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; align-items:end; gap:10px; margin-top:14px; }
+.manual-players { grid-column:1/-1; grid-row:2; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#record-match:has(.manual-players:not([hidden])) > label:first-child { grid-column:1/-1; }
+#record-match:has(.manual-players:not([hidden])) > label:last-of-type { grid-column:1; grid-row:3; }
+#record-match:has(.manual-players:not([hidden])) > button { grid-column:2/-1; grid-row:3; justify-self:start; }
 .search { max-width:290px; margin:12px 0; }
 .table-scroll { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; text-align:left; }
@@ -59,5 +62,6 @@ th { color:var(--gold); }
   .site-header { display:grid; grid-template-columns:1fr auto; }
   nav { grid-column:1/-1; grid-row:2; justify-content:space-between; }
   .account { grid-column:2; grid-row:1; }
-  #record-match,#challenge-result-form { grid-template-columns:1fr; }
+  .result-form,.manual-players { grid-template-columns:1fr; }
+  #record-match:has(.manual-players:not([hidden])) > button { grid-column:1; grid-row:4; }
 }

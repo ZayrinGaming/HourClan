@@ -10,9 +10,10 @@
   const form = $('#record-match');
   const challengeForm = $('#challenge-result-form');
   const challengeResultStatus = $('#challenge-result-status');
-  const chosenChallenge = new URL(location.href).searchParams.get('challenge');
+  let chosenChallenge = new URL(location.href).searchParams.get('challenge');
+  const pendingResults = new Map();
+  const submitting = new Set();
   let challengeRequest = 0;
-  let pendingChallenge = null;
   const matches = $('#recent-matches');
   const matchStatus = $('#match-status');
   const pageSize = 12;
@@ -25,7 +26,6 @@
   let matchesRevision = 0;
   let boardRevision = 0;
   let page = 0;
-  let pending = null;
 
   function node(tag,text) {
     const value = document.createElement(tag);
@@ -101,96 +101,111 @@
     }
   }
 
-  form.addEventListener('submit',async event => {
-    event.preventDefault();
-    if (!session || $('#war-admin').hidden) return;
-    const revision = authRevision;
-    const first = form.elements.one.value.trim();
-    const second = form.elements.two.value.trim();
-    const outcome = form.elements.outcome.value;
-    if (!first || !second || first.toLowerCase() === second.toLowerCase()) {
-      matchStatus.textContent = 'Enter two different gamertags.'; return;
+  function syncOneOnOneFields() {
+    const manual = !form.elements.challenge.value;
+    form.querySelector('.manual-players').hidden = !manual;
+    for (const player of [form.elements.one,form.elements.two]) {
+      player.disabled = !manual;
+      player.required = manual;
     }
-    const fingerprint = JSON.stringify([first,second,outcome]);
-    if (pending?.fingerprint !== fingerprint) pending = {fingerprint,id:crypto.randomUUID()};
-    const submit = form.querySelector('button[type=submit]');
-    submit.disabled = true;
-    try {
-      const {data,error} = await client.rpc('record_war_room_match',{
-        request_id:pending.id,first_tag:first,second_tag:second,result:outcome
-      });
-      if (error) throw error;
-      if (revision !== authRevision) return;
-      pending = null;
-      form.reset();
-      matchStatus.textContent = data === 'awarded' ? 'Match recorded. Winner earned 100 Clan-Points.'
-        : data === 'unlinked' ? 'Match recorded. The winner has no confirmed account linked to that gamertag.' : 'Draw recorded. Both streaks were preserved.';
-      page = 0;
-      await loadPlayers();
-      void loadMatches();
-      void refreshBalance();
-      void loadChallenges();
-    } catch { if (revision === authRevision) matchStatus.textContent = 'Could not confirm the result. Retry with the same players and outcome.'; }
-    finally { submit.disabled = false; }
-  });
+  }
+
+  function renderChallengeOptions(target,items,manual) {
+    const control = target.elements.challenge;
+    const selected = control.value || chosenChallenge;
+    const empty = manual ? 'Enter gamertags manually' : items.length ? 'Select a 2v2 challenge' : 'No active 2v2 challenges';
+    control.replaceChildren(new Option(empty,''),...items.map(item=>new Option(
+      item.team_one_names.join(' & ')+' vs '+item.team_two_names.join(' & '),item.id
+    )));
+    const hasSelection = items.some(item=>item.id===selected);
+    if (hasSelection) control.value = selected;
+    control.disabled = !manual && !items.length;
+    target.querySelector('button[type=submit]').disabled = submitting.has(target) || (!manual && !items.length);
+    return hasSelection && selected===chosenChallenge;
+  }
 
   async function loadChallenges() {
     const request = ++challengeRequest;
-    const control = challengeForm.elements.challenge;
-    const selected = control.value || chosenChallenge;
     const choices = [];
     for (let skip=0;;skip+=24) {
       const {data,error} = await client.rpc('list_clan_challenges',{page_offset:skip});
       if (request!==challengeRequest) return;
       if (error) { challengeResultStatus.textContent = 'Could not load challenges.'; return; }
-      choices.push(...data.slice(0,24).map(item=>new Option(
-        item.mode+' · '+item.team_one_names.join(' & ')+' vs '+item.team_two_names.join(' & '),item.id
-      )));
+      choices.push(...data.slice(0,24));
       if (data.length<=24) break;
     }
-    control.replaceChildren(new Option(choices.length ? 'Select a challenge' : 'No active challenges',''),...choices);
-    if (choices.some(option=>option.value===selected)) control.value=selected;
-    challengeForm.querySelector('button[type=submit]').disabled = !choices.length;
+    const oneSelected = renderChallengeOptions(form,choices.filter(item=>item.mode==='1v1'),true);
+    const twoSelected = renderChallengeOptions(challengeForm,choices.filter(item=>item.mode==='2v2'),false);
+    syncOneOnOneFields();
+    if (oneSelected || twoSelected) {
+      (oneSelected ? form : challengeForm).closest('section').scrollIntoView({block:'start'});
+    }
+    chosenChallenge = null;
   }
 
-  challengeForm.addEventListener('submit',async event=>{
-    event.preventDefault();
-    if (!session || $('#challenge-results').hidden) return;
-    const current=authRevision;
-    const challenge=challengeForm.elements.challenge.value;
-    const outcome=challengeForm.elements.outcome.value;
-    if (!challenge || !outcome) return;
-    const fingerprint=JSON.stringify([challenge,outcome]);
-    if (pendingChallenge?.fingerprint!==fingerprint) pendingChallenge={fingerprint,id:crypto.randomUUID()};
-    const submit=challengeForm.querySelector('button[type=submit]');
-    submit.disabled=true;
-    let recorded=false;
-    try {
-      const {data,error}=await client.rpc('submit_clan_challenge_result',{
-        challenge_id:challenge,request_id:pendingChallenge.id,result:outcome
-      });
-      if (error) throw error;
-      if (current!==authRevision) return;
-      recorded=true;
-      pendingChallenge=null;
-      challengeForm.reset();
-      challengeResultStatus.textContent=data==='missing-gamertag'
-        ? 'Challenge closed. Both players need linked gamertags to update the 1v1 records.'
-        : data==='awarded' ? 'Challenge closed. Winner earned 100 Clan-Points.'
-        : 'Result recorded. The challenge poster was removed.';
-      page=0;
-      await loadPlayers();
-      void loadMatches();
-      void refreshBalance();
-    } catch {
-      if (current===authRevision) challengeResultStatus.textContent='Could not confirm the challenge result. Try again.';
-    } finally {
-      if (current===authRevision) {
-        if (recorded) await loadChallenges();
-        else submit.disabled=false;
+  function resultMessage(data,challenge) {
+    if (data==='missing-gamertag') return 'Challenge closed. Both players need linked gamertags to update the 1v1 records.';
+    if (data==='awarded') return (challenge ? 'Challenge closed.' : 'Match recorded.')+' Winner earned 100 Clan-Points.';
+    if (data==='unlinked') return 'Match recorded. The winner has no confirmed account linked to that gamertag.';
+    if (challenge) return 'Result recorded. The challenge poster was removed.';
+    return 'Draw recorded. Both streaks were preserved.';
+  }
+
+  form.elements.challenge.addEventListener('change',syncOneOnOneFields);
+  for (const [target,status] of [[form,matchStatus],[challengeForm,challengeResultStatus]]) {
+    target.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if (!session || target.closest('section').hidden || submitting.has(target)) return;
+      const current=authRevision;
+      const challenge=target.elements.challenge.value;
+      const result=target.elements.outcome.value;
+      if (!result || (target===challengeForm && !challenge)) return;
+      let args={challenge_id:challenge,result};
+      if (!challenge) {
+        const first = target.elements.one.value.trim();
+        const second = target.elements.two.value.trim();
+        if (!first || !second || first.toLowerCase()===second.toLowerCase()) {
+          status.textContent='Enter two different gamertags.'; return;
+        }
+        args={first_tag:first,second_tag:second,result};
       }
-    }
-  });
+      const fingerprint=JSON.stringify(args);
+      if (pendingResults.get(target)?.fingerprint!==fingerprint) {
+        pendingResults.set(target,{fingerprint,id:crypto.randomUUID()});
+      }
+      const submit=target.querySelector('button[type=submit]');
+      submitting.add(target);
+      submit.disabled=true;
+      try {
+        const {data,error}=await client.rpc(challenge ? 'submit_clan_challenge_result' : 'record_war_room_match',{
+          request_id:pendingResults.get(target).id,...args
+        });
+        if (error) throw error;
+        if (current!==authRevision) return;
+        pendingResults.delete(target);
+        if (challenge) target.elements.challenge.querySelectorAll('option').forEach(option=>{
+          if (option.value===challenge) option.remove();
+        });
+        target.reset();
+        syncOneOnOneFields();
+        status.textContent=resultMessage(data,challenge);
+        if (target===form) {
+          page=0;
+          await loadPlayers();
+          void loadMatches();
+          void refreshBalance();
+        }
+      } catch {
+        if (current===authRevision) status.textContent='Could not confirm the result. Retry with the same match and outcome.';
+      } finally {
+        submitting.delete(target);
+        if (current===authRevision) {
+          submit.disabled=target===challengeForm && target.elements.challenge.options.length<=1;
+          void loadChallenges();
+        }
+      }
+    });
+  }
 
   $('#player-search').addEventListener('input',renderPlayers);
   $('#matches-back').addEventListener('click',() => { page--; void loadMatches(); });
@@ -209,7 +224,7 @@
       ++challengeRequest;
       if (!user) {
         matchStatus.textContent = challengeResultStatus.textContent = '';
-        form.reset(); challengeForm.reset(); pending = pendingChallenge = null; return;
+        form.reset(); challengeForm.reset(); pendingResults.clear(); syncOneOnOneFields(); return;
       }
       const {data,error} = await client.rpc('can_admin_site_section',{section_name:'war-room'});
       if (revision !== authRevision) return;
