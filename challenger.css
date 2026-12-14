@@ -10,10 +10,21 @@
 .challenge-names { width:100%; position:relative; z-index:1; display:flex; flex-direction:column; justify-content:space-between; text-shadow:0 2px 8px #000,0 1px 2px #000; }
 .challenge-mode { color:#ffd495; font:800 clamp(14px,2.5vw,22px) Georgia,serif; letter-spacing:.12em; text-transform:uppercase; }
 .challenge-names h3 { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; font:italic 800 clamp(16px,2.5vw,27px)/1.12 Georgia,serif; margin:0; overflow-wrap:anywhere; }
-.challenge-names h3 span:first-child { color:#ffd28a; }
-.challenge-names h3 span:last-child { color:#ffc2bc; }
 .challenge-versus { color:#fff3df; font:900 20px system-ui,sans-serif; }
 .challenge-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px; }
 .challenge-actions p { width:100%; margin:0; }
 .challenge-actions .challenge-reply { margin-top:4px; }
 #challenge-status:empty,#challenge-board-status:empty { display:none; }
+
+.challenge-title { display:grid; justify-items:center; gap:1px; padding-inline:18%; }
+.challenge-game,.challenge-series { color:#fff3d2; font:800 clamp(8px,1.45vw,13px) system-ui,sans-serif; letter-spacing:.1em; }
+.challenge-clan { color:#ffd17b; font:italic 900 clamp(20px,4vw,46px)/.92 Georgia,serif; letter-spacing:-.055em; }
+.challenge-mode { color:#fff3df; font:800 clamp(9px,1.65vw,16px)/1.1 system-ui,sans-serif; }
+.challenge-logo { position:absolute; right:0; top:0; max-width:24%; color:#fff3df; }
+.challenge-mark { display:flex; align-items:center; justify-content:center; font:800 clamp(13px,2.2vw,23px)/1 Georgia,serif; }
+.challenge-hourglass { display:inline-block; width:.66em; height:.86em; margin-inline:1px; background:#e53a42; clip-path:polygon(0 0,100% 0,100% 15%,60% 50%,100% 85%,100% 100%,0 100%,0 85%,40% 50%,0 15%); }
+.challenge-logo small { display:block; margin-top:3px; font:700 clamp(6px,.8vw,8px)/1.1 system-ui,sans-serif; letter-spacing:.02em; }
+.challenge-series { display:block; margin-top:10px; font-size:clamp(8px,1.35vw,13px); }
+.challenge-matchup h3 { text-wrap:balance; }
+.challenge-matchup .challenge-team { color:#fdf2de; display:grid; gap:3px; }
+.challenge-matchup .challenge-team span { color:inherit; }

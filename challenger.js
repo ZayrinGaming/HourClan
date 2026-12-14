@@ -105,11 +105,27 @@
     card.dataset.challenge = challenge.id;
     const poster = node('div','','challenge-poster');
     const names = node('div','','challenge-names');
-    names.append(node('div','H.O.U.R. '+challenge.mode+' Challenge','challenge-mode'));
+    const title = node('div','','challenge-title');
+    const mode = challenge.mode.toUpperCase();
+    title.append(node('span','CALL OF DUTY','challenge-game'),node('strong','HOUR CLAN','challenge-clan'),
+      node('span',mode+' CHALLENGE','challenge-mode'));
+    const logo = node('div','','challenge-logo');
+    const mark = node('span','','challenge-mark');
+    mark.setAttribute('aria-label','HOUR');
+    const hourglass = node('i','','challenge-hourglass');
+    hourglass.setAttribute('aria-hidden','true');
+    mark.append(node('span','H'),hourglass,node('span','UR'));
+    logo.append(mark,node('small','YOUR TIME IS TICKING'));
+    const matchup = node('div','','challenge-matchup');
     const heading = node('h3','');
-    heading.append(node('span',challenge.team_one_names.join(' & ')),
-      node('span','VS','challenge-versus'),node('span',challenge.team_two_names.join(' & ')));
-    names.append(heading);
+    const namesFor = players => {
+      const team = node('span','','challenge-team');
+      team.append(...players.map(player=>node('span',player)));
+      return team;
+    };
+    heading.append(namesFor(challenge.team_one_names),node('span','VS','challenge-versus'),namesFor(challenge.team_two_names));
+    matchup.append(heading,node('div','THE HOUR '+mode+' SERIES','challenge-series'));
+    names.append(title,logo,matchup);
     poster.append(names);
     const controls = node('div','','challenge-actions');
     controls.append(node('p',challenge.status==='accepted' ? 'Accepted' : 'Awaiting responses'));

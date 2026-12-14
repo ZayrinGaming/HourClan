@@ -6,10 +6,10 @@ function empty(status) {
   return new Response(null,{status,headers:{'Cache-Control':'no-store'}});
 }
 
-async function rpc(name,id,authorization) {
+async function rpc(name,input,authorization) {
   const response = await fetch(project+'/rest/v1/rpc/'+name,{
     method:'POST',headers:{apikey:key,Authorization:authorization,'Content-Type':'application/json'},
-    body:JSON.stringify({challenge_id:id})
+    body:JSON.stringify(input)
   });
   if (!response.ok) {
     return {status:response.status===401||response.status===403 ? 403 : 502};
@@ -28,17 +28,22 @@ export default {
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return empty(401);
     try {
-      const permission = await rpc('clan_challenge_art_visible',id,authorization);
+      const permission = await rpc('clan_challenge_art_visible',{challenge_id:id},authorization);
       if (permission.status!==200) return empty(permission.status);
       if (!permission.data) return empty(404);
       const object = env.CHALLENGE_POSTERS.get(env.CHALLENGE_POSTERS.idFromName(id));
       const existing = await object.fetch('https://poster.internal/art');
       if (request.method==='GET' || existing.ok) return existing;
-      const claim = await rpc('claim_clan_challenge_art',id,authorization);
+      const claim = await rpc('claim_clan_challenge_art',{challenge_id:id},authorization);
       if (claim.status!==200) return empty(claim.status);
       if (!claim.data) return empty(429);
+      const challenge = await rpc('list_clan_challenges',{chosen_id:id},authorization);
+      if (challenge.status!==200) return empty(challenge.status);
+      const matchup = challenge.data?.[0];
+      if (!matchup || matchup.mode!==claim.data) return empty(404);
+      const prompt = buildPosterPrompt(id,matchup);
       return await object.fetch('https://poster.internal/art',{
-        method:'POST',headers:{'X-Challenge-Mode':claim.data}
+        method:'POST',body:prompt
       });
     } catch { return empty(502); }
   }
@@ -54,15 +59,10 @@ export class ChallengePoster {
     const existing = await this.storage.get('image');
     if (existing) return this.imageResponse(existing);
     if (request.method!=='POST') return empty(404);
-    const mode = request.headers.get('X-Challenge-Mode');
-    if (mode!=='1v1' && mode!=='2v2') return empty(400);
-    const sides = mode==='2v2' ? 'two silhouettes on each side' : 'one silhouette on each side';
-    const prompt = 'Square esports matchup poster artwork, composed as a dramatic split face-off with '+sides+
-      ', facing inward. Left side fiery molten gold, powerful animal-mascot inspired competitors, a rocky waterfall and gold sparks. '+
-      'Right side crimson lightning, original armored fantasy champions, a red moon and distant stepped rooftops. '+
-      'Dense cinematic detail, dramatic rim lighting, torn textures and deep black shadows. '+
-      'Leave clear dark areas at the top for the title and at the bottom for player names. No text, no letters, no real logos.';
-    const result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4});
+    const prompt = await request.text();
+    if (!prompt || prompt.length>2048) return empty(400);
+    const seed = (crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff) || 1;
+    const result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4,seed});
     if (typeof result?.image!=='string') return empty(502);
     const bytes = Uint8Array.from(atob(result.image),char=>char.charCodeAt(0));
     if (bytes[0]!==255 || bytes[1]!==216 || bytes[2]!==255 || bytes.byteLength>1900000) return empty(502);
@@ -74,3 +74,103 @@ export class ChallengePoster {
     return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   }
 }
+
+const motifs = [
+  [/tiger|lion|panther|leopard/i,'an armored big-cat operator with a feline visor'],
+  [/wolf|fox|coyote/i,'a lupine tracker with a fur-lined recon suit'],
+  [/dragon|drake|serpent|cobra|snake/i,'a reptilian warlord in scaled plate'],
+  [/bear|panda|grizzly/i,'a heavy ursine guardian in reinforced armor'],
+  [/hawk|eagle|raven|crow|owl|falcon/i,'an avian scout in a feathered flight helmet'],
+  [/shark|orca|kraken|squid/i,'an abyssal diver with marine armor and a glowing respirator'],
+  [/samurai|ronin|ninja|shogun/i,'a masked ronin in futuristic samurai armor'],
+  [/ghost|phantom|reaper|demise|wraith/i,'a spectral warrior with a shredded mantle'],
+  [/robot|cyber|android|mech/i,'a cybernetic operator built from segmented alloys'],
+  [/flame|blaze|inferno|ember|fire/i,'a heat-scarred fire guardian in blackened ceramic armor'],
+  [/frost|glacier|winter|snow|frozen/i,'a frostborne sentinel with a crystal visor'],
+  [/storm|thunder|lightning|volt/i,'a storm ranger wearing a charged exoskeleton'],
+  [/shadow|void|night|eclipse/i,'a shadow operative in layered stealth gear'],
+  [/viking|odin|thor/i,'a Nordic chieftain in battle-worn plate'],
+  [/cowboy|outlaw|sheriff/i,'a frontier gunslinger in a dust-coated duster'],
+  [/knight|paladin|king|queen/i,'a royal knight in engraved tournament armor'],
+  [/bigfoot|yeti|sasquatch/i,'a towering cryptid wearing wilderness expedition gear'],
+  [/moon|solar|star|cosmic|nebula/i,'a zero-gravity marine in a sealed astronaut helmet'],
+  [/steel|metal|iron|blade/i,'a forged-steel mercenary with industrial plate armor'],
+  [/skull|bone|undead|zombie/i,'an undead sentinel with a skeletal faceplate']
+];
+const archetypes = [
+  'a tactical scout in modular body armor','a desert mercenary with a battered flight helmet',
+  'an armored robot with a faceted metal face','a mythic guardian with runic plate',
+  'a futuristic bounty hunter in layered ceramic armor','a wasteland survivor in salvaged armor',
+  'a cosmic knight in a mirrored faceplate','a spectral recon operative in a weathered cloak',
+  'a volcanic sentinel in sculpted obsidian armor','a techno-samurai in woven carbon armor',
+  'a space marine in a vintage pressure suit','a forest ranger in leaf-patterned field armor',
+  'a clockwork warrior in brass exoskeleton armor','a nomadic ice sentinel in a rugged expedition suit'
+];
+const environments = [
+  'misty jungle ruins','a snow-covered mountain pass','a shattered city skyline','a moonlit temple',
+  'a frozen harbor','a rust-colored desert canyon','a volcanic caldera','a neon industrial district',
+  'a haunted forest','a storm-battered fortress','a derelict orbital station','a flooded subway',
+  'a cavernous shipyard','an abandoned coastal compound','a broken glass greenhouse','a mountain citadel'
+];
+const palettes = [
+  ['molten gold','crimson red'],['electric cyan','burnt orange'],['violet','acid green'],
+  ['glacial blue','ember red'],['rose magenta','jade green'],['bright amber','deep indigo'],
+  ['slate blue','coral red'],['silver white','ultraviolet'],['copper','emerald']
+];
+const effects = ['arcing lightning','orange embers','razor-thin ice crystals','volumetric smoke',
+  'supernatural wisps','blowing sand','swirling shadows','metallic shrapnel','cosmic dust','scattering rain'];
+const stances = ['in a low ready stance','in a defiant three-quarter stance','with a braced forward lean',
+  'striding into frame','turning sharply toward the center','standing tall with shoulders squared'];
+const accents = ['a scratched shoulder emblem','a red hourglass shoulder patch','a brushed-metal hourglass badge',
+  'a crimson hourglass etched into the chest plate','a small red hourglass on the helmet'];
+const equipment = ['an angular helmet and climbing harness','layered gauntlets and a weathered utility belt',
+  'an illuminated visor and armored shoulder pads','a face guard and asymmetrical elbow armor',
+  'a sealed respirator and reinforced field gloves','high-collared armor and a compact shoulder rig'];
+
+function randomSource(value) {
+  let state = 2166136261;
+  for (const char of value) state = Math.imul(state ^ char.codePointAt(0),16777619) >>> 0;
+  return () => {
+    state = (Math.imul(state,1664525)+1013904223) >>> 0;
+    return state/4294967296;
+  };
+}
+
+function pick(items,next,excluded) {
+  const available = excluded ? items.filter(item=>!excluded.has(item)) : items;
+  return available[Math.floor(next()*available.length)];
+}
+
+export function buildPosterPrompt(id,match) {
+  const next = randomSource(id);
+  const colors = pick(palettes,next).slice();
+  if (next()<.5) colors.reverse();
+  const usedOperators = new Set();
+  const usedPoses = new Set();
+  const usedScenes = new Set();
+  const usedEffects = new Set();
+  const describeSide = (names,index) => {
+    const scene = pick(environments,next,usedScenes);
+    const effect = pick(effects,next,usedEffects);
+    usedScenes.add(scene);
+    usedEffects.add(effect);
+    const players = names.map((name,slot)=>{
+      const variant = randomSource([id,index,slot,name].join(':'));
+      const motif = motifs.find(([pattern])=>pattern.test(name))?.[1];
+      const operator = motif && !usedOperators.has(motif) ? motif : pick(archetypes,variant,usedOperators);
+      const stance = pick(stances,variant,usedPoses);
+      usedOperators.add(operator);
+      usedPoses.add(stance);
+      return operator+' '+stance+', '+pick(equipment,variant)+', '+pick(accents,variant);
+    });
+    return (index===0 ? 'LEFT' : 'RIGHT')+': '+colors[index]+' light, '+scene+', '+effect+'. '+players.join('; ')+'.';
+  };
+  const count = match.mode==='2v2' ? 'Exactly two distinct operators on each side (four total)' : 'Exactly one distinct operator on each side';
+  return [
+    'Square edge-to-edge cinematic HOUR Clan esports matchup artwork. '+count+', balanced in scale and facing inward.',
+    describeSide(match.team_one_names,0),describeSide(match.team_two_names,1),
+    'Colliding contrasting energy divides the center. Sparks, debris, hard rim light, volumetric atmosphere, realistic textures, dense AAA promotional illustration.',
+    'Keep the top, upper-right corner and lower fifth dark for overlay typography. No text, numbers, extra people, watermarks, or borders.'
+  ].join(' ');
+}
+
