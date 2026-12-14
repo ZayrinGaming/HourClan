@@ -186,7 +186,7 @@
     let memberOffset = 0;
     let adminSections = [];
 
-    const returnPages = { 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger' };
+    const returnPages = { 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop' };
     const returnPage = new URLSearchParams(location.search).get('return');
     if (Object.hasOwn(returnPages,returnPage)) {
       const link = $('#return-to-page');

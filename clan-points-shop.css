@@ -1,0 +1,28 @@
+.shop-sections { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:18px 0; }
+.shop-sections a { color:var(--gold); text-decoration:underline; text-underline-offset:4px; }
+.points-shop { margin-top:clamp(28px,6vw,64px); padding-top:26px; border-top:1px solid var(--line); scroll-margin-top:20px; }
+.points-shop h2 { margin:0; font:400 clamp(29px,4vw,42px)/1.12 Georgia,serif; }
+.points-shop h3 { margin:0 0 10px; font:400 23px/1.16 Georgia,serif; }
+.points-copy { color:var(--muted); margin:6px 0 14px; }
+.reward-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:16px; }
+.reward-card,.reward-list li { min-width:0; padding:16px; background:var(--panel); border:1px solid var(--line); overflow-wrap:anywhere; }
+.reward-card { display:flex; align-items:flex-start; flex-direction:column; gap:8px; }
+.reward-card h3,.reward-card p { margin:0; }
+.reward-card img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#160f1d; }
+.reward-cost { color:var(--gold); font-weight:700; }
+.reward-card .button { margin-top:auto; }
+.reward-list { list-style:none; padding:0; margin:12px 0; display:grid; gap:10px; }
+.reward-list li p { margin:4px 0; white-space:pre-wrap; }
+.reward-status { color:var(--gold); }
+.reward-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.points-shop section,.points-shop details { margin-top:24px; }
+.points-shop details { padding:14px 16px; border:1px solid var(--line); }
+.points-shop summary { color:var(--gold); cursor:pointer; margin-bottom:12px; }
+#reward-edit { margin-bottom:24px; }
+#reward-edit,#reward-confirm,.reward-list form { display:grid; gap:10px; }
+#reward-edit button,#reward-confirm button { justify-self:start; }
+#reward-edit select { width:100%; padding:8px 10px; background:#160f1d; color:inherit; border:1px solid var(--line); font:inherit; }
+#reward-edit .reward-active { display:flex; gap:8px; align-items:center; }
+.reward-active input { width:auto; accent-color:var(--gold); }
+.points-shop [role="status"]:empty,#reward-dialog-status:empty { display:none; }
+

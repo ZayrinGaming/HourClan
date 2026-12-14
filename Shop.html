@@ -102,6 +102,7 @@
       .fields { grid-template-columns:1fr; }
     }
   </style>
+  <link rel="stylesheet" href="clan-points-shop.css">
   <script defer src="https://www.paypalobjects.com/ncp/cart/cart.js" data-merchant-id="WH9MCCS7SSNXE"></script>
 </head>
 <body>
@@ -122,10 +123,14 @@
         <h1 id="shop-title">Clan shop</h1>
         <p class="subhead" id="shop-intro">H.O.U.R. Clan apparel and member gear.</p>
       </div>
+      <nav class="shop-sections" aria-label="Shop sections">
+        <a href="#merch-shop">Merch Shop</a>
+        <a href="#clan-points-shop">Clan-Points Shop</a>
+      </nav>
       <button class="button" id="edit-shop" type="button" aria-haspopup="dialog" hidden>Edit shop</button>
     </aside>
     <main aria-labelledby="shop-title">
-      <div class="catalog">
+      <div class="catalog" id="merch-shop">
         <article class="product product-paypal" aria-label="Tactical Edition Tee checkout">
           <paypal-add-to-cart-button id="paypal-tactical" data-id="KTLQ3CHD777VW"></paypal-add-to-cart-button>
           <p id="shop-availability" class="checkout-status" role="status">Loading PayPal checkout…</p>
@@ -145,6 +150,47 @@
           </div>
         </article>
       </div>
+      <section class="points-shop" id="clan-points-shop" aria-labelledby="points-shop-title">
+        <h2 id="points-shop-title">Clan-Points Shop</h2>
+        <p class="points-copy">Redeem Clan-Points for gear and merch coupons.</p>
+        <a class="button" id="points-shop-login" href="Account.html?return=Shop.html" hidden>Sign in to redeem</a>
+        <p id="reward-catalog-status" role="status">Loading rewards.</p>
+        <div class="reward-grid" id="reward-grid"></div>
+        <p id="reward-action-status" role="status"></p>
+        <section id="reward-history" hidden>
+          <h3>Your redemptions</h3>
+          <ul class="reward-list" id="reward-history-list"></ul>
+          <div class="reward-actions">
+            <button class="button" type="button" id="reward-history-prev" hidden>Newer</button>
+            <button class="button" type="button" id="reward-history-next" hidden>Older</button>
+          </div>
+        </section>
+        <details id="reward-admin" hidden>
+          <summary>Manage Clan-Points Shop</summary>
+          <h3>Reward catalog</h3>
+          <form id="reward-edit">
+            <label>Edit a reward
+              <select name="reward"><option value="">New reward</option></select>
+            </label>
+            <div class="fields">
+              <label>Reward name <input name="title" maxlength="90" required></label>
+              <label>Type <select name="kind"><option value="gear">Gear</option><option value="coupon">Merch coupon</option></select></label>
+            </div>
+            <label>Description and terms <textarea name="description" rows="3" maxlength="500"></textarea></label>
+            <label>Photo URL <input name="photo_url" type="url" maxlength="500" placeholder="https://"></label>
+            <div class="fields">
+              <label>Clan-Points price <input name="points" type="number" min="1" max="1000000" step="1" required></label>
+              <label>Quantity available <input name="stock" type="number" min="0" max="1000000" step="1" required></label>
+            </div>
+            <label class="reward-active"><input name="active" type="checkbox"> Visible in the shop</label>
+            <button class="button primary" type="submit">Save reward</button>
+          </form>
+          <h3>Pending redemptions</h3>
+          <p class="points-copy">For coupons, enter checkout instructions or a discounted payment link. Members see the message in Your redemptions.</p>
+          <p id="reward-admin-status" role="status"></p>
+          <ul class="reward-list" id="reward-queue"></ul>
+        </details>
+      </section>
     </main>
   </div>
   <dialog id="product-dialog" aria-labelledby="product-title">
@@ -175,7 +221,19 @@
       <button class="button primary" type="submit">Publish changes</button><output id="edit-status" role="status"></output>
     </form>
   </dialog>
+  <dialog id="reward-dialog" aria-labelledby="reward-dialog-title">
+    <div class="dialog-heading"><h2 id="reward-dialog-title">Redeem reward</h2><button class="button" type="button" data-close>Close</button></div>
+    <form id="reward-confirm">
+      <p id="reward-price"></p>
+      <label id="reward-note-label">Size or color preference (optional)
+        <input name="note" maxlength="160" autocomplete="off">
+      </label>
+      <p id="reward-dialog-status" role="status"></p>
+      <button class="button primary" type="submit">Redeem with Clan-Points</button>
+    </form>
+  </dialog>
   <script src="account.js"></script>
+  <script src="clan-points-shop.js"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const productDialog = $('#product-dialog');
@@ -374,9 +432,14 @@
     }
     renderProduct();
     void window.hourClanAccount.observe({
-      button:$('#account'), points:$('#points'), onSession:syncAdmin,
-      onReady(shopClient) {
+      button:$('#account'), points:$('#points'),
+      onSession(user) {
+        void syncAdmin(user);
+        void window.hourClanRewards.session(user);
+      },
+      onReady(shopClient,refreshPoints) {
         client = shopClient;
+        window.hourClanRewards.connect(shopClient,refreshPoints);
         void loadShopSettings();
       }
     });
