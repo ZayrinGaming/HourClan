@@ -52,21 +52,11 @@ export default {
     const prefix = '/api/challenger/art/';
     if (!url.pathname.startsWith(prefix)) return env.ASSETS.fetch(request);
     const id = url.pathname.slice(prefix.length);
-    if (id!=='preview' && !idPattern.test(id)) return empty(404);
+    if (!idPattern.test(id)) return empty(404);
     if (request.method!=='GET' && request.method!=='POST') return empty(405);
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return empty(401);
     try {
-      if (id==='preview') {
-        const owner = await rpc('is_shop_owner',{},authorization);
-        if (owner.status!==200 || owner.data!==true) return empty(403);
-        const test = env.CHALLENGE_POSTERS.get(env.CHALLENGE_POSTERS.idFromName('artwork-preview-v2'));
-        const matchup = {mode:'1v1',team_one_names:['Tiger'],team_two_names:['Phantom']};
-        return await test.fetch('https://poster.internal/art',{
-          method:request.method,headers:{'X-Artwork-Diagnostic':'1'},
-          body:request.method==='POST' ? buildPosterPrompt('preview-v2',matchup) : undefined
-        });
-      }
       const permission = await rpc('clan_challenge_art_visible',{challenge_id:id},authorization);
       if (permission.status!==200) return empty(permission.status);
       if (!permission.data) return empty(404);
@@ -104,13 +94,7 @@ export class ChallengePoster {
     if (!prompt || prompt.length>2048) return empty(400);
     let result;
     try { result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4}); }
-    catch (error) {
-      if (request.headers.get('X-Artwork-Diagnostic')==='1') {
-        const detail = String(error?.message ?? error).slice(0,260);
-        return Response.json({stage:'generation',detail},{status:502,headers:{'Cache-Control':'no-store'}});
-      }
-      return artworkError('generation');
-    }
+    catch { return artworkError('generation'); }
     let bytes;
     try { bytes = await decodeImage(result); }
     catch { return artworkError('decode'); }

@@ -46,7 +46,7 @@
     if (!response.ok) {
       if (method==='GET') return null;
       const failure = await response.json().catch(()=>null);
-      throw new Error(failure?.detail ? failure.stage+': '+failure.detail : failure?.stage ?? 'connection');
+      throw new Error(failure?.stage ?? 'connection');
     }
     const format = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
     if (!['image/jpeg','image/png','image/webp'].includes(format)) throw new Error('image-format');
@@ -57,34 +57,6 @@
     const url = URL.createObjectURL(blob);
     artworkUrls.set(id,url);
     return url;
-  }
-
-  async function renderArtworkPreview(current) {
-    if (!new URLSearchParams(location.search).has('art-preview')) return;
-    const {data:owner} = await client.rpc('is_shop_owner');
-    if (!owner || current!==revision) return;
-    const panel = node('section','','panel');
-    panel.id = 'artwork-preview';
-    const output = node('p','');
-    output.setAttribute('role','status');
-    const preview = node('div','','challenge-poster');
-    preview.hidden = true;
-    const control = button('Generate private artwork preview',async()=>{
-      control.disabled = true;
-      output.textContent = 'Generating preview…';
-      try {
-        const url = await artwork('preview','POST');
-        if (!url) throw new Error('connection');
-        showArt(preview,url);
-        await preview.querySelector('img').decode();
-        preview.hidden = false;
-        output.textContent = 'Artwork preview loaded.';
-      } catch (error) {
-        output.textContent = 'Artwork preview failed: '+error.message;
-      } finally { control.disabled = false; }
-    });
-    panel.append(control,output,preview);
-    document.querySelector('main').append(panel);
   }
 
   function showArt(poster,url) {
@@ -303,13 +275,11 @@
       for (const url of artworkUrls.values()) URL.revokeObjectURL(url);
       artworkUrls.clear();
       list.replaceChildren();
-      $('#artwork-preview')?.remove();
       $('#challenge-create').hidden = $('#challenge-board').hidden = !user;
       $('#challenge-session').textContent = user ? '' : 'Sign in to challenge clan members and see active posters.';
       status.textContent='';
       if (!user) return;
       void loadMembers(current);
-      void renderArtworkPreview(current);
       const {data}=await client.rpc('can_admin_site_section',{section_name:'war-room'});
       if (current!==revision) return;
       canRecord=data===true;
