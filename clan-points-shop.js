@@ -11,6 +11,9 @@
   const adminStatus = $('reward-admin-status');
   const edit = $('reward-edit');
   const rewardMenu = edit.elements.reward;
+  const photoFile = edit.elements.photo_file;
+  const photoExtensions = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+  let uploadedPhoto;
   const queue = $('reward-queue');
   const dialog = $('reward-dialog');
   const confirm = $('reward-confirm');
@@ -203,6 +206,8 @@
   }
 
   rewardMenu.addEventListener('change',()=>{
+    photoFile.value = '';
+    uploadedPhoto = null;
     const item = editable.find(reward=>reward.id===rewardMenu.value);
     if (!item) { edit.reset(); return; }
     for (const key of ['title','kind','description','photo_url','points','stock']) edit.elements[key].value = item[key];
@@ -210,13 +215,37 @@
     edit.elements.stock.dataset.initial = String(item.stock);
   });
 
+  photoFile.addEventListener('change',()=>{ uploadedPhoto = null; });
+
+  async function uploadRewardPhoto(file) {
+    if (uploadedPhoto?.file===file) return uploadedPhoto.url;
+    const extension = photoExtensions[file.type];
+    if (!extension || !file.size || file.size>5000000) {
+      throw new Error('Choose a JPG, PNG, or WebP photo up to 5 MB.');
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
+    } catch {
+      throw new Error('This photo could not be opened. Choose another file.');
+    }
+    const bucket = client.storage.from('clan-reward-photos');
+    const path = crypto.randomUUID()+'.'+extension;
+    const {error} = await bucket.upload(path,file,{contentType:file.type,cacheControl:'3600'});
+    if (error) throw new Error('Could not upload the photo. Please try again.');
+    const url = bucket.getPublicUrl(path).data.publicUrl;
+    uploadedPhoto = {file,url};
+    return url;
+  }
+
   edit.addEventListener('submit',async event=>{
     event.preventDefault();
     if (!owner) return;
     const current = revision;
     const values = new FormData(edit);
+    const file = photoFile.files[0];
     const data = Object.fromEntries(['title','kind','description','photo_url'].map(key=>[key,values.get(key).trim()]));
-    if (!data.title || (data.photo_url && !https(data.photo_url))) {
+    if (!data.title || (!file && data.photo_url && !https(data.photo_url))) {
       adminStatus.textContent = 'Enter a reward name and use an HTTPS photo URL.';
       return;
     }
@@ -225,8 +254,18 @@
     data.active = values.has('active');
     const id = rewardMenu.value;
     const submit = edit.querySelector('button[type=submit]');
-    submit.disabled = true;
+    submit.disabled = rewardMenu.disabled = photoFile.disabled = true;
     try {
+      if (file) {
+        adminStatus.textContent = 'Uploading photo.';
+        try { data.photo_url = await uploadRewardPhoto(file); }
+        catch (error) {
+          if (current===revision) adminStatus.textContent = error.message;
+          return;
+        }
+        if (current!==revision) return;
+      }
+      adminStatus.textContent = 'Saving reward.';
       const table = client.from('clan_rewards');
       const result = id ? await table.update(data).eq('id',id).eq('stock',edit.elements.stock.dataset.initial).select('id')
         : await table.insert(data).select('id');
@@ -239,12 +278,13 @@
         return;
       }
       adminStatus.textContent = 'Reward saved.';
+      uploadedPhoto = null;
       edit.reset();
       await loadEditable();
       void loadCatalog();
     } catch {
       if (current===revision) adminStatus.textContent = 'Could not save this reward.';
-    } finally { submit.disabled = false; }
+    } finally { submit.disabled = rewardMenu.disabled = photoFile.disabled = false; }
   });
 
   function queueItem(claim) {
@@ -326,6 +366,7 @@
       actionStatus.textContent = adminStatus.textContent = '';
       historyList.replaceChildren();
       queue.replaceChildren();
+      uploadedPhoto = null;
       edit.reset();
       rewardMenu.replaceChildren(new Option('New reward',''));
       previous.hidden = next.hidden = true;

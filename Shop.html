@@ -177,7 +177,11 @@
               <label>Type <select name="kind"><option value="gear">Gear</option><option value="coupon">Merch coupon</option></select></label>
             </div>
             <label>Description and terms <textarea name="description" rows="3" maxlength="500"></textarea></label>
-            <label>Photo URL <input name="photo_url" type="url" maxlength="500" placeholder="https://"></label>
+            <label>Upload reward photo
+              <input name="photo_file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="reward-photo-hint">
+              <small id="reward-photo-hint">Choose a JPG, PNG, or WebP up to 5 MB. The photo uploads when you save.</small>
+            </label>
+            <label>Photo URL (optional) <input name="photo_url" type="url" maxlength="500" placeholder="https://"></label>
             <div class="fields">
               <label>Clan-Points price <input name="points" type="number" min="1" max="1000000" step="1" required></label>
               <label>Quantity available <input name="stock" type="number" min="0" max="1000000" step="1" required></label>
@@ -233,7 +237,7 @@
     </form>
   </dialog>
   <script src="account.js"></script>
-  <script src="clan-points-shop.js"></script>
+  <script src="clan-points-shop.js?v=reward-photo"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const productDialog = $('#product-dialog');
