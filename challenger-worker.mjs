@@ -6,6 +6,35 @@ function empty(status) {
   return new Response(null,{status,headers:{'Cache-Control':'no-store'}});
 }
 
+function artworkError(stage,status=502) {
+  return Response.json({stage},{status,headers:{'Cache-Control':'no-store'}});
+}
+
+function imageType(bytes) {
+  if (bytes[0]===255 && bytes[1]===216 && bytes[2]===255) return 'image/jpeg';
+  if (bytes[0]===137 && bytes[1]===80 && bytes[2]===78 && bytes[3]===71 &&
+      bytes[4]===13 && bytes[5]===10 && bytes[6]===26 && bytes[7]===10) return 'image/png';
+  if (bytes[0]===82 && bytes[1]===73 && bytes[2]===70 && bytes[3]===70 &&
+      bytes[8]===87 && bytes[9]===69 && bytes[10]===66 && bytes[11]===80) return 'image/webp';
+  return null;
+}
+
+async function decodeImage(result) {
+  if (result instanceof Response) {
+    if (!result.ok) return null;
+    if (result.headers.get('Content-Type')?.startsWith('image/')) return new Uint8Array(await result.arrayBuffer());
+    result = await result.json();
+  }
+  const image = result?.image ?? result?.result?.image;
+  if (typeof image!=='string' || image.length>5600000) return null;
+  const encoded = image.replace(/^data:image\/(?:jpeg|png|webp);base64,/i,'');
+  if (typeof Uint8Array.fromBase64==='function') return Uint8Array.fromBase64(encoded);
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 async function rpc(name,input,authorization) {
   const response = await fetch(project+'/rest/v1/rpc/'+name,{
     method:'POST',headers:{apikey:key,Authorization:authorization,'Content-Type':'application/json'},
@@ -23,11 +52,20 @@ export default {
     const prefix = '/api/challenger/art/';
     if (!url.pathname.startsWith(prefix)) return env.ASSETS.fetch(request);
     const id = url.pathname.slice(prefix.length);
-    if (!idPattern.test(id)) return empty(404);
+    if (id!=='preview' && !idPattern.test(id)) return empty(404);
     if (request.method!=='GET' && request.method!=='POST') return empty(405);
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return empty(401);
     try {
+      if (id==='preview') {
+        const owner = await rpc('is_shop_owner',{},authorization);
+        if (owner.status!==200 || owner.data!==true) return empty(403);
+        const test = env.CHALLENGE_POSTERS.get(env.CHALLENGE_POSTERS.idFromName('artwork-preview-v2'));
+        const matchup = {mode:'1v1',team_one_names:['Tiger'],team_two_names:['Phantom']};
+        return await test.fetch('https://poster.internal/art',{
+          method:request.method,body:request.method==='POST' ? buildPosterPrompt('preview-v2',matchup) : undefined
+        });
+      }
       const permission = await rpc('clan_challenge_art_visible',{challenge_id:id},authorization);
       if (permission.status!==200) return empty(permission.status);
       if (!permission.data) return empty(404);
@@ -36,16 +74,16 @@ export default {
       if (request.method==='GET' || existing.ok) return existing;
       const claim = await rpc('claim_clan_challenge_art',{challenge_id:id},authorization);
       if (claim.status!==200) return empty(claim.status);
-      if (!claim.data) return empty(429);
+      if (!claim.data) return artworkError('cooldown',429);
       const challenge = await rpc('list_clan_challenges',{chosen_id:id},authorization);
-      if (challenge.status!==200) return empty(challenge.status);
+      if (challenge.status!==200) return artworkError('matchup',challenge.status);
       const matchup = challenge.data?.[0];
-      if (!matchup || matchup.mode!==claim.data) return empty(404);
+      if (!matchup || matchup.mode!==claim.data) return artworkError('matchup',404);
       const prompt = buildPosterPrompt(id,matchup);
       return await object.fetch('https://poster.internal/art',{
         method:'POST',body:prompt
       });
-    } catch { return empty(502); }
+    } catch { return artworkError('connection'); }
   }
 };
 
@@ -56,22 +94,30 @@ export class ChallengePoster {
   }
 
   async fetch(request) {
-    const existing = await this.storage.get('image');
-    if (existing) return this.imageResponse(existing);
+    let existing;
+    try { existing = await this.storage.get('image'); }
+    catch { return artworkError('storage-read'); }
+    if (existing) return this.imageResponse(new Uint8Array(existing));
     if (request.method!=='POST') return empty(404);
     const prompt = await request.text();
     if (!prompt || prompt.length>2048) return empty(400);
     const seed = (crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff) || 1;
-    const result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4,seed});
-    if (typeof result?.image!=='string') return empty(502);
-    const bytes = Uint8Array.from(atob(result.image),char=>char.charCodeAt(0));
-    if (bytes[0]!==255 || bytes[1]!==216 || bytes[2]!==255 || bytes.byteLength>1900000) return empty(502);
-    await this.storage.put('image',bytes);
+    let result;
+    try { result = await this.ai.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4,seed}); }
+    catch { return artworkError('generation'); }
+    let bytes;
+    try { bytes = await decodeImage(result); }
+    catch { return artworkError('decode'); }
+    if (!bytes || bytes.byteLength>4000000 || !imageType(bytes)) return artworkError('image-format');
+    try { await this.storage.put('image',bytes.buffer); }
+    catch { return artworkError('storage-write'); }
     return this.imageResponse(bytes);
   }
 
   imageResponse(bytes) {
-    return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    const contentType = imageType(bytes);
+    if (!contentType) return artworkError('image-format');
+    return new Response(bytes,{headers:{'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   }
 }
 
