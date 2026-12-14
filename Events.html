@@ -58,6 +58,13 @@
     .panel { margin-top:18px; border:1px solid var(--line); background:var(--panel); padding:14px; }
     .panel h2 { font-size:15px; color:var(--gold); margin:0 0 5px; }
     .panel a { color:var(--gold); text-underline-offset:3px; }
+    .event-admin-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    #manage-events { scroll-margin-top:16px; }
+    #managed-events { list-style:none; padding:0; margin:8px 0 0; }
+    #managed-events li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; border-top:1px solid var(--line); padding:10px 0; }
+    #managed-events strong { display:block; overflow-wrap:anywhere; }
+    #managed-events .hint { margin:2px 0 0; }
+    #event-management-status:empty { display:none; }
     .announcement { margin:9px 0 0; }
     .announcement strong { display:block; }
     #calendar-note { color:var(--gold); font-size:12px; }
@@ -111,11 +118,18 @@
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>
     <main>
-      <div class="page-title"><div><h1>Events</h1><p>All times are Eastern Time.</p><p class="hint" id="calendar-note" aria-live="polite"></p><p class="hint" id="rsvp-feedback" role="status"></p></div><button class="button primary" id="add-event" type="button" aria-haspopup="dialog" hidden>Add event</button></div>
+      <div class="page-title"><div><h1>Events</h1><p>Times are shown in your local time.</p><p class="hint" id="calendar-note" aria-live="polite"></p><p class="hint" id="rsvp-feedback" role="status"></p></div><div class="event-admin-actions" id="event-admin-actions" hidden><button class="button primary" id="add-event" type="button" aria-haspopup="dialog">Add event</button><a class="button" href="#manage-events">Manage events</a></div></div>
       <section class="calendar" aria-labelledby="month-title">
         <div class="month-bar"><h2 id="month-title" aria-live="polite"></h2><div class="month-actions"><button type="button" class="button" id="previous" aria-label="Previous month">‹</button><button type="button" class="button" id="today">Today</button><button type="button" class="button" id="next" aria-label="Next month">›</button></div></div>
         <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
         <div class="days" id="calendar-days"></div>
+      </section>
+      <section class="panel" id="manage-events" aria-labelledby="manage-events-title" hidden>
+        <h2 id="manage-events-title">Manage events</h2>
+        <p class="hint" id="managed-event-month"></p>
+        <p id="empty-managed-events" class="hint" hidden>No published events this month.</p>
+        <ul id="managed-events"></ul>
+        <p id="event-management-status" role="status"></p>
       </section>
       <section class="panel" id="announcements" aria-labelledby="announcements-title" hidden><h2 id="announcements-title">Forum announcements</h2><div id="announcement-items"></div><p class="hint">Visit <a href="Forums.html">Forums</a> for the discussion.</p></section>
     </main>
@@ -131,7 +145,7 @@
     <div class="dialog-heading"><h2 id="add-title">Add event</h2><button class="button" type="button" data-close>Close</button></div>
     <form id="event-form">
       <label>Event title <input name="title" required maxlength="100"></label>
-      <div class="when"><label>Date <input name="date" type="date" required></label><label>Start time (ET) <input name="time" type="time" required></label></div>
+      <div class="when"><label>Date <input name="date" type="date" required></label><label>Start time (Eastern Time) <input name="time" type="time" required></label></div>
       <label>Event photo <select name="artwork" required></select></label>
       <label>Or choose a photo <input name="photo" type="file" accept="image/*"></label>
       <label>Details <textarea name="description" required maxlength="1500" rows="3"></textarea></label>
@@ -160,7 +174,7 @@
     let eventSession = 0;
     let monthRequest = 0;
     const localEvents = readLocal(eventKey,[]);
-    let events = localEvents;
+    let events = [];
     let rsvps = readLocal(rsvpKey,[]);
     let sharedRsvps = new Set();
     let rsvpsReady = false;
@@ -173,7 +187,7 @@
 
     const dateFormatter = new Intl.DateTimeFormat('en-US',{dateStyle:'full'});
     const monthFormatter = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'});
-    const todayKey = rsvpService.easternNow().slice(0,10);
+    const todayKey = rsvpService.localToday();
     const dateFromKey = key => new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,Number(key.slice(8,10)),12);
     const pad = number => String(number).padStart(2,'0');
     const dateKey = date => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
@@ -183,8 +197,9 @@
     let selectedId = selectedParams.get('event');
     const validDate = selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) && dateKey(dateFromKey(selectedDate)) === selectedDate;
     let month = firstOfMonth(dateFromKey(validDate ? selectedDate : todayKey));
-    const samples = rsvpService.samples();
     let calendarLoaded = false;
+    let calendarFailed = false;
+    let removingEventId;
 
     function readLocal(key,fallback) {
       try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -206,19 +221,23 @@
 
     function timeLabel(time) {
       const [hour,minute] = time.split(':').map(Number);
-      return `${hour%12 || 12}:${pad(minute)} ${hour<12 ? 'AM' : 'PM'} ET`;
+      return `${hour%12 || 12}:${pad(minute)} ${hour<12 ? 'AM' : 'PM'}`;
     }
 
     function photo(event) {
       return event.photo || artwork[event.artwork]?.src || artwork.rocket.src;
     }
 
+    function displayEvent(event) {
+      const {date,time} = rsvpService.localSchedule(event);
+      return {...event,date,time,easternDate:event.date,easternTime:event.time};
+    }
+
     function renderCalendar() {
       hidePreview();
       $('#month-title').textContent = monthFormatter.format(month);
       const prefix = dateKey(month).slice(0,7);
-      const monthEvents = events.filter(event => event.date.startsWith(prefix));
-      const scheduled = calendarLoaded && !monthEvents.length ? samples.filter(event => event.date.startsWith(prefix)) : monthEvents;
+      const scheduled = events.filter(event => event.date.startsWith(prefix));
       const daysInMonth = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
       const cells = [];
       for (let column=0;column<month.getDay();column++) cells.push(node('div','day blank'));
@@ -237,7 +256,7 @@
           image.alt = '';
           image.src = photo(items[0]);
           cell.append(image,node('span','day-label',items[0].title),node('span','day-time',timeLabel(items[0].time)));
-          const shortTime = timeLabel(items[0].time).replace(/:00 /,' ').replace(/ (A|P)M ET$/,(_,period) => period.toLowerCase());
+          const shortTime = timeLabel(items[0].time).replace(/:00 /,' ').replace(/ (A|P)M$/,(_,period) => period.toLowerCase());
           cell.append(node('span','short-time',shortTime));
           if (items.length>1) cell.append(node('span','more',`+${items.length-1}`));
           cell.addEventListener('pointerenter',event => {
@@ -257,23 +276,47 @@
       }
       while(cells.length%7) cells.push(node('div','day blank'));
       calendar.replaceChildren(...cells);
-      $('#calendar-note').textContent = scheduled.some(event => event.sample)
-        ? 'Sample events use preview dates.'
-        : scheduled.length ? '' : 'No events scheduled this month.';
+      $('#calendar-note').textContent = calendarFailed ? 'Could not load the published calendar.'
+        : !calendarLoaded ? 'Loading events…' : scheduled.length ? '' : 'No events scheduled this month.';
+      renderManagedEvents();
+    }
+
+    function renderManagedEvents() {
+      $('#event-admin-actions').hidden = $('#manage-events').hidden = !canManageEvents;
+      if (!canManageEvents) return;
+      const monthName = monthFormatter.format(month);
+      $('#managed-event-month').textContent = monthName;
+      const prefix = dateKey(month).slice(0,7);
+      const published = events.filter(event => event.shared && event.date.startsWith(prefix))
+        .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+      $('#empty-managed-events').hidden = !calendarLoaded || !!published.length;
+      $('#managed-events').replaceChildren(...published.map(event => {
+        const row = node('li');
+        const description = node('div');
+        description.append(node('strong','',event.title),
+          node('p','hint',dateFormatter.format(dateFromKey(event.date))+' · '+timeLabel(event.time)));
+        const remove = action('Remove',() => void removePublishedEvent(event,remove,$('#event-management-status')));
+        remove.setAttribute('aria-label','Remove '+event.title);
+        remove.disabled = removingEventId === event.id;
+        row.append(description,remove);
+        return row;
+      }));
     }
 
     async function loadEvents() {
       if (!client) return;
       const request = ++monthRequest;
       calendarLoaded = false;
-      const start = dateKey(month);
-      const end = dateKey(new Date(month.getFullYear(),month.getMonth()+1,1,12));
+      calendarFailed = false;
+      // Eastern dates can fall on a neighboring day in a player's time zone.
+      const start = dateKey(new Date(month.getFullYear(),month.getMonth(),0,12));
+      const end = dateKey(new Date(month.getFullYear(),month.getMonth()+1,2,12));
       const {data,error} = await client.from('site_events').select('id,title,description,date,time,artwork,photo')
         .gte('date',start).lt('date',end).order('date').order('time');
       if (request !== monthRequest) return;
-      if (error) { $('#calendar-note').textContent = 'Could not load the published calendar.'; return; }
+      if (error) { calendarFailed = true; renderCalendar(); return; }
       calendarLoaded = true;
-      events = [...localEvents,...data.map(item => ({...item,shared:true}))];
+      events = [...localEvents,...data.map(item => ({...item,shared:true}))].map(displayEvent);
       renderCalendar();
       const selected = selectedId && events.find(item => item.id === selectedId);
       selectedId = null;
@@ -283,13 +326,14 @@
     function changeMonth(date) {
       month = date;
       calendarLoaded = false;
-      events = localEvents;
+      calendarFailed = false;
+      events = localEvents.map(displayEvent);
       renderCalendar();
       void loadEvents();
     }
 
     function sameLocalJoin(entry,event) {
-      return entry.profile === profile && entry.id === event.id && (!event.sample || !entry.event || entry.event.date === event.date);
+      return entry.profile === profile && entry.id === event.id && (!event.sample || !entry.event || entry.event.date === event.easternDate);
     }
 
     function refreshJoin(button,event) {
@@ -302,7 +346,7 @@
 
     function refreshRsvpButtons() {
       for (const button of preview.querySelectorAll('[data-rsvp]')) {
-        const event = events.find(item => item.id === button.dataset.rsvp) ?? samples.find(item => item.id === button.dataset.rsvp);
+        const event = events.find(item => item.id === button.dataset.rsvp);
         if (event) refreshJoin(button,event);
       }
       if (detailEvent) refreshJoin($('#details-join'),detailEvent);
@@ -361,7 +405,7 @@
         }
         rsvps = readLocal(rsvpKey,[]);
         const filtered = rsvps.filter(entry => !sameLocalJoin(entry,event));
-        const {id,title,date,time,sample} = event;
+        const {id,title,easternDate:date,easternTime:time,sample} = event;
         const updated = filtered.length === rsvps.length
           ? [...rsvps,{profile,id,event:{id,title,date,time,sample}}] : filtered;
         try { localStorage.setItem(rsvpKey,JSON.stringify(updated)); }
@@ -461,17 +505,33 @@
     addEventListener('resize',hidePreview);
     document.querySelectorAll('[data-close]').forEach(control => control.addEventListener('click',() => control.closest('dialog').close()));
     $('#details-join').addEventListener('click',event => { if (detailEvent) joinEvent(detailEvent,event.currentTarget); });
-    $('#remove-event').addEventListener('click',async event => {
-      if (!canManageEvents || !detailEvent?.shared || !confirm('Remove this event from the public calendar?')) return;
-      const control = event.currentTarget;
+    async function removePublishedEvent(item,control,status) {
+      if (!canManageEvents || !item?.shared || removingEventId) return;
+      if (!confirm('Remove “'+item.title+'” and its signups from the public calendar?')) return;
+      const revision = eventSession;
+      removingEventId = item.id;
       control.disabled = true;
+      status.textContent = '';
       try {
-        const {data,error} = await client.from('site_events').delete().eq('id',detailEvent.id).select('id');
+        const {data,error} = await client.from('site_events').delete().eq('id',item.id).select('id');
         if (error || !data?.length) throw error ?? new Error('Permission denied');
-        details.close();
+        if (detailEvent?.id === item.id && details.open) details.close();
+        events = events.filter(event => event.id !== item.id);
+        sharedRsvps.delete(item.id);
+        rsvpService.notifyChange();
+        if (revision === eventSession) $('#event-management-status').textContent = 'Removed '+item.title+'.';
         await loadEvents();
-      } catch { $('#details-status').textContent = 'Could not remove this event.'; }
-      finally { control.disabled = false; }
+      } catch {
+        if (revision === eventSession) status.textContent = 'Could not remove this event.';
+      } finally {
+        removingEventId = undefined;
+        control.disabled = false;
+        if (canManageEvents) renderManagedEvents();
+      }
+    }
+
+    $('#remove-event').addEventListener('click',event => {
+      void removePublishedEvent(detailEvent,event.currentTarget,$('#details-status'));
     });
     void window.hourClanAccount.observe({
       button:$('#account'), points:$('#points'),
@@ -485,13 +545,15 @@
         refreshRsvpButtons();
         if (user) void loadRsvps(user.id,revision);
         canManageEvents = false;
-        $('#add-event').hidden = $('#remove-event').hidden = true;
+        $('#remove-event').hidden = true;
+        $('#event-management-status').textContent = '';
+        renderManagedEvents();
         $('#event-dialog').close();
         if (!user) { hidePreview(); return; }
         const {data,error} = await client.rpc('can_admin_site_section',{section_name:'events'});
         if (revision !== eventSession) return;
         canManageEvents = !error && data === true;
-        $('#add-event').hidden = !canManageEvents;
+        renderManagedEvents();
         $('#remove-event').hidden = !canManageEvents || !detailEvent?.shared;
       }
     });
@@ -500,6 +562,7 @@
       if (!canManageEvents) return;
       const monthStart = dateKey(month);
       eventForm.elements.date.value = todayKey.startsWith(monthStart.slice(0,7)) ? todayKey : monthStart;
+      $('#event-status').textContent = '';
       $('#event-dialog').showModal();
     });
     eventForm.addEventListener('submit',async event => {
@@ -510,17 +573,23 @@
       const description = data.get('description').trim();
       if (!title || !description) { $('#event-status').textContent = 'Enter a title and event details.'; return; }
       saving = true;
+      const revision = eventSession;
+      const submit = eventForm.querySelector('button[type=submit]');
+      submit.disabled = true;
       try {
         const image = data.get('photo');
         const item = {title,description,date:data.get('date'),time:data.get('time'),artwork:data.get('artwork'),photo:image.size ? await resizePhoto(image) : ''};
+        if (revision !== eventSession || !canManageEvents) return;
         const {error} = await client.from('site_events').insert(item);
         if (error) throw error;
+        if (revision !== eventSession) return;
         eventForm.reset();
         $('#event-status').textContent = '';
         $('#event-dialog').close();
-        changeMonth(firstOfMonth(dateFromKey(item.date)));
-      } catch { $('#event-status').textContent = 'Could not save the event. Try a smaller photo or select an existing poster.'; }
-      finally { saving = false; }
+        $('#event-management-status').textContent = 'Added '+item.title+'.';
+        changeMonth(firstOfMonth(dateFromKey(rsvpService.localSchedule(item).date)));
+      } catch { if (revision === eventSession) $('#event-status').textContent = 'Could not save the event. Try again or choose a smaller photo.'; }
+      finally { saving = false; submit.disabled = false; }
     });
     const localAnnouncements = readLocal('hour-clan-preview-posts',[]).filter(post => post?.category === 'Event' || post?.category === 'Giveaway');
     function renderAnnouncements(forumPosts) {

@@ -2,21 +2,42 @@
   const storageKey = 'hour-clan-preview-rsvps';
   const calendarKey = 'hour-clan-preview-calendar';
   const changeKey = 'hour-clan-rsvps-changed';
-  const eastern = new Intl.DateTimeFormat('en-CA',{
-    timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',
-    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
-  });
+  const dateOptions = {year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'};
+  const eastern = new Intl.DateTimeFormat('en-CA',{...dateOptions,timeZone:'America/New_York'});
+  const local = new Intl.DateTimeFormat('en-CA',dateOptions);
   const templates = [
     ['rocket','Rocket Rumble','08','19:00','A private-match showdown built around rocket launchers.'],
     ['santa','Santa vs. The Grinch','17','20:00','Pick a side for a festive H.O.U.R. Clan private match.'],
     ['wwii','World War II','24','19:30','A private match featuring World War II-inspired loadouts.']
   ];
 
-  function easternNow() {
+  function dateTimeKey(formatter,instant) {
     const {year,month,day,hour,minute,second} = Object.fromEntries(
-      eastern.formatToParts().map(part => [part.type,part.value])
+      formatter.formatToParts(instant).map(part => [part.type,part.value])
     );
     return year+'-'+month+'-'+day+'T'+hour+':'+minute+':'+second;
+  }
+
+  function easternNow() {
+    return dateTimeKey(eastern,new Date());
+  }
+
+  function localToday() {
+    return dateTimeKey(local,new Date()).slice(0,10);
+  }
+
+  function localSchedule(event) {
+    const wallTime = event.date+'T'+event.time.slice(0,8);
+    const expected = wallTime.length === 16 ? wallTime+':00' : wallTime;
+    const wall = Date.parse(expected+'Z');
+    const offsetAt = stamp => Date.parse(dateTimeKey(eastern,new Date(stamp))+'Z')-stamp;
+    // Use the earlier occurrence in a repeated hour. Advance across a spring gap.
+    const candidates = [wall-offsetAt(wall-86400000),wall-offsetAt(wall+86400000)].sort((a,b)=>a-b);
+    const stamp = candidates.find(value => dateTimeKey(eastern,new Date(value)) === expected) ?? candidates[1];
+    const instant = new Date(stamp);
+    const [date,time] = dateTimeKey(local,instant).split('T');
+    return {date,time,instant};
   }
 
   function samples() {
@@ -65,5 +86,5 @@
     try { localStorage.setItem(changeKey,crypto.randomUUID()); } catch {}
   }
 
-  window.hourClanRsvps = {storageKey,changeKey,easternNow,samples,localJoins,syncLegacyJoins,notifyChange};
+  window.hourClanRsvps = {storageKey,changeKey,localToday,localSchedule,localJoins,syncLegacyJoins,notifyChange};
 })();

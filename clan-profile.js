@@ -128,12 +128,12 @@
   function eventRow(event) {
     const row = element('li','');
     const title = element(event.local ? 'span' : 'a',event.title);
-    if (!event.local) title.href = 'Events.html?date='+encodeURIComponent(event.date)+'&event='+encodeURIComponent(event.id);
-    const instant = new Date(event.date+'T'+event.time+'Z');
+    if (!event.local) title.href = 'Events.html?date='+encodeURIComponent(event.localDate)+'&event='+encodeURIComponent(event.id);
+    const instant = event.instant;
     if (!Number.isNaN(instant.getTime())) {
-      const date = instant.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
-      const time = instant.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
-      row.append(title,element('small',' · '+date+' at '+time+' ET'+(event.sample ? ' · Preview' : event.local ? ' · This browser' : '')));
+      const date = instant.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+      const time = instant.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+      row.append(title,element('small',' · '+date+' at '+time+(event.sample ? ' · Preview' : event.local ? ' · This browser' : '')));
     } else row.append(title);
     return row;
   }
@@ -158,10 +158,12 @@
     } catch { unavailable = true; }
     if (!active()) return;
     const local = rsvpService.localJoins(userId).filter(event => !published.has(event.id));
-    const sortKey = event => event.date+'T'+(event.time.length === 5 ? event.time+':00' : event.time);
-    const events = [...published.values(),...local].sort((one,two) => sortKey(one).localeCompare(sortKey(two)));
-    const now = rsvpService.easternNow();
-    const upcoming = events.filter(event => sortKey(event) >= now);
+    const events = [...published.values(),...local].map(event => {
+      const {date:localDate,instant} = rsvpService.localSchedule(event);
+      return {...event,localDate,instant};
+    }).sort((one,two) => one.instant-two.instant);
+    const now = Date.now();
+    const upcoming = events.filter(event => event.instant.getTime() >= now);
     const list = $('#profile-events');
     list.replaceChildren(...upcoming.map(eventRow));
     if (!upcoming.length) list.append(element('li',unavailable ? 'Could not load your event signups.' : 'You haven’t joined any upcoming events.'));
