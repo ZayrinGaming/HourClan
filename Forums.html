@@ -60,6 +60,7 @@
     .side-copy a { color:var(--gold); }
     .thread { padding:14px 15px; }
     .thread+.thread { border-top:1px solid var(--line); }
+    .forum-edit-action { margin:8px 6px 0 0; }
     .thread h3 { margin:0 0 5px; font-size:17px; overflow-wrap:anywhere; }
     .thread p { margin:9px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
     dialog { width:min(480px,calc(100% - 28px)); padding:18px; color:var(--paper); background:var(--panel); border:1px solid var(--gold); }
@@ -132,6 +133,16 @@
       <button class="button primary">Publish thread</button><output id="post-status" role="status"></output>
     </form>
   </dialog>
+  <dialog id="forum-edit-dialog" aria-labelledby="forum-edit-title">
+    <div class="dialog-title"><h2 id="forum-edit-title">Edit post</h2><button type="button" class="button" data-close>Close</button></div>
+    <form id="forum-edit-form">
+      <label data-thread-field>Forum <select name="category"></select></label>
+      <label data-thread-field>Title <input name="title" maxlength="100"></label>
+      <label>Message <textarea name="message" maxlength="1500" rows="5" required></textarea></label>
+      <button type="submit" class="button primary">Save changes</button>
+      <output id="forum-edit-status" role="status"></output>
+    </form>
+  </dialog>
   <template id="folder-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3zM3 11h18"/></svg></template>
   <script src="account.js"></script>
   <script>
@@ -154,6 +165,11 @@
     const account = document.querySelector('#account');
     const postDialog = document.querySelector('#post-dialog');
     const postForm = document.querySelector('#post-form');
+    const editDialog = document.querySelector('#forum-edit-dialog');
+    const editForm = document.querySelector('#forum-edit-form');
+    const editStatus = document.querySelector('#forum-edit-status');
+    const editSubmit = editForm.querySelector('button[type="submit"]');
+    let editTarget;
     const welcome = {category:'Clan update',author:'H.O.U.R. Clan',title:'Welcome to the forums',message:'This is the place for clan news, game night planning, and giveaway announcements.',replies:[]};
     let profile;
     let memberId;
@@ -307,14 +323,71 @@
       (topicList.querySelector('[data-selected]') ?? topicTitle).focus();
     }
 
+    function openForumEdit(post,reply) {
+      if (!canModerate || !post.shared || editSubmit.disabled) return;
+      editTarget = {post,reply};
+      document.querySelector('#forum-edit-title').textContent = reply ? 'Edit reply' : 'Edit thread';
+      for (const label of editForm.querySelectorAll('[data-thread-field]')) {
+        label.hidden = Boolean(reply);
+        label.firstElementChild.disabled = Boolean(reply);
+      }
+      editForm.elements.title.required = !reply;
+      editForm.elements.title.value = reply ? '' : post.title;
+      editForm.elements.category.value = post.category;
+      editForm.elements.message.value = (reply ?? post).message;
+      editStatus.textContent = '';
+      editDialog.showModal();
+    }
+
+    editForm.addEventListener('submit',async event => {
+      event.preventDefault();
+      if (!canModerate || !editTarget || editSubmit.disabled) return;
+      const {post,reply} = editTarget;
+      const revision = sessionRevision;
+      const active = activeBoard;
+      const message = editForm.elements.message.value.trim();
+      const changes = reply ? {message} : {
+        message,
+        title:editForm.elements.title.value.trim(),
+        category:editForm.elements.category.value
+      };
+      if (!message || (!reply && !changes.title)) {
+        editStatus.textContent = reply ? 'Enter a reply.' : 'Enter a title and message.';
+        return;
+      }
+      editSubmit.disabled = true;
+      editStatus.textContent = 'Saving changes.';
+      try {
+        const current = reply ?? post;
+        let query = client.from(reply ? 'site_forum_replies' : 'site_forum_threads')
+          .update(changes).eq('id',current.id).eq('message',current.message);
+        if (!reply) query = query.eq('title',post.title).eq('category',post.category);
+        const {data,error} = await query.select('id');
+        if (revision!==sessionRevision) return;
+        if (error) throw error;
+        if (!data.length) {
+          editStatus.textContent = 'This post changed or is no longer available. Close the editor and reopen the post.';
+          void loadForum(post.id);
+          return;
+        }
+        if (editDialog.open) editDialog.close();
+        if (!reply && activeBoard===active) activeBoard = changes.category;
+        await loadForum(post.id);
+      } catch {
+        if (revision===sessionRevision) editStatus.textContent = 'Could not save changes. Try again.';
+      } finally { editSubmit.disabled = false; }
+    });
+
     function threadCard(post, selected) {
       const article = element('article','thread');
       if (selected) { article.tabIndex = -1; article.dataset.selected = ''; }
       article.append(element('h3','',post.title),element('span','meta',postMeta(post)),element('p','',post.message));
+      if (canModerate && post.shared) article.append(button('Edit thread','button forum-edit-action',() => openForumEdit(post)));
       const moderationStatus = element('output');
       moderationStatus.setAttribute('role','status');
       for (const reply of post.replies ?? []) {
         article.append(element('p','meta',postMeta(reply)),element('p','',reply.message));
+        if (canModerate && post.shared) article.append(button('Edit reply','button forum-edit-action',() => openForumEdit(post,reply)));
         const mayRemove = canModerate || Boolean(memberId && (post.shared ? ownedReplies.has(reply.id) : reply.memberId === memberId));
         if (post !== welcome && mayRemove) {
           const remove = button('Remove reply','button',() => {
@@ -411,6 +484,7 @@
         ownedReplies.clear();
         profile = !user ? '' : (typeof name === 'string' && name.trim().slice(0,32)) || 'Clan member';
         canModerate = false;
+        if (editDialog.open) editDialog.close();
         const announcement = postForm.elements.category.querySelector('option[value="Clan update"]');
         announcement.disabled = true;
         if (activeBoard) showBoard(activeBoard);
@@ -435,6 +509,7 @@
       const option = new Option(title,value);
       option.disabled = value === 'Clan update';
       postForm.elements.category.add(option);
+      editForm.elements.category.add(new Option(title,value));
     }
     document.querySelector('#new-topic').addEventListener('click',() => requireProfile(() => {
       postForm.elements.category.value = activeBoard === 'Clan update' && !canModerate ? 'General' : activeBoard ?? 'General';
