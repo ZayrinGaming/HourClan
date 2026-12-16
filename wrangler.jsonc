@@ -5,13 +5,17 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/challenger/*"]
+    "run_worker_first": ["/api/challenger/*", "/api/account/gaming", "/api/account/gaming/*"]
   },
   "ai": { "binding": "AI" },
   "durable_objects": {
-    "bindings": [{ "name": "CHALLENGE_POSTERS", "class_name": "ChallengePoster" }]
+    "bindings": [
+      { "name": "CHALLENGE_POSTERS", "class_name": "ChallengePoster" },
+      { "name": "GAMING_ACCOUNTS", "class_name": "GamingAccounts" }
+    ]
   },
   "migrations": [
-    { "tag": "challenger-v1", "new_sqlite_classes": ["ChallengePoster"] }
+    { "tag": "challenger-v1", "new_sqlite_classes": ["ChallengePoster"] },
+    { "tag": "gaming-accounts-v1", "new_sqlite_classes": ["GamingAccounts"] }
   ]
 }

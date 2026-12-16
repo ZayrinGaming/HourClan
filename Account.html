@@ -89,6 +89,22 @@
             </form>
           </details>
         </section>
+        <section class="clan-section" id="gaming-accounts" aria-labelledby="gaming-accounts-title" hidden>
+          <h2 id="gaming-accounts-title">Gaming accounts</h2>
+          <div class="account-actions">
+            <button class="button" id="link-steam" type="button">Link Steam</button>
+            <a class="button" id="linked-steam-profile" target="_blank" rel="noopener noreferrer" hidden>View linked Steam profile</a>
+            <button class="button" id="unlink-steam" type="button" hidden>Disconnect Steam</button>
+          </div>
+          <form id="activision-form" style="margin-top:14px">
+            <label>Activision ID (Call of Duty)
+              <input name="activision" maxlength="40" autocomplete="off" placeholder="Gamertag#1234567" aria-describedby="activision-help">
+            </label>
+            <small id="activision-help">Self-reported and visible only to you. Clear the field and save to remove it.</small>
+            <button class="button" type="submit">Save Activision ID</button>
+          </form>
+          <p id="gaming-accounts-status" role="status"></p>
+        </section>
         <section class="clan-section" id="profile-rsvps" aria-labelledby="rsvp-title" hidden>
           <h2 id="rsvp-title">Upcoming events you joined</h2>
           <ul id="profile-events"></ul>
@@ -158,6 +174,7 @@
     </div>
   </main>
   <script src="account.js"></script>
+  <script src="gaming-accounts.js"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js"></script>
   <script>
@@ -413,6 +430,7 @@
         if (user) $('#account-identity').prepend(title);
         else document.querySelector('main').prepend(title);
         window.hourClanProfile.sync(client,user);
+        void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);
       },
       onReady(accountClient,refreshBalance) {

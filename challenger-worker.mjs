@@ -1,3 +1,5 @@
+export { GamingAccounts } from './gaming-accounts-worker.mjs';
+
 const project = 'https://ozebgrshnucrjodqnely.supabase.co';
 const key = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 const maxImageBytes = 4000000;
@@ -20,7 +22,7 @@ function imageType(bytes) {
   return null;
 }
 
-async function readUpload(request) {
+async function readUpload(request,limit=maxImageBytes) {
   const reader = request.body.getReader();
   const chunks = [];
   let size = 0;
@@ -28,7 +30,7 @@ async function readUpload(request) {
     const {value,done} = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size>maxImageBytes) {
+    if (size>limit) {
       await reader.cancel();
       return null;
     }
@@ -73,6 +75,23 @@ async function rpc(name,input,authorization) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname==='/api/account/gaming' || url.pathname.startsWith('/api/account/gaming/')) {
+      const authorization = request.headers.get('Authorization');
+      if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return empty(401);
+      try {
+        const profile = await fetch(project+'/auth/v1/user',{
+          headers:{apikey:key,Authorization:authorization},signal:AbortSignal.timeout(8000)
+        });
+        if (!profile.ok) return empty(profile.status>=500 ? 502 : 401);
+        const {id} = await profile.json();
+        if (typeof id!=='string' || !idPattern.test(id)) return empty(401);
+        const route = url.pathname.slice('/api/account/gaming'.length) || '/';
+        const body = request.body ? await readUpload(request,8192) : undefined;
+        if (body===null) return empty(413);
+        const object = env.GAMING_ACCOUNTS.get(env.GAMING_ACCOUNTS.idFromName(id));
+        return await object.fetch('https://gaming.internal'+route,{method:request.method,body});
+      } catch { return empty(502); }
+    }
     const prefix = '/api/challenger/art/';
     if (!url.pathname.startsWith(prefix)) return env.ASSETS.fetch(request);
     const id = url.pathname.slice(prefix.length).toLowerCase();
