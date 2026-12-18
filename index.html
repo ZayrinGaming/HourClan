@@ -138,9 +138,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 3h14M5 21h14M7 3v3c0 3 3 4 5 6-2 2-5 3-5 6v3M17 3v3c0 3-3 4-5 6 2 2 5 3 5 6v3M8 18h8"/></svg>
         H.O.U.R. CLAN
       </a>
-      <nav class="clan-nav" aria-label="Clan navigation" hidden>
-        <a href="#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html">Shop</a>
-      </nav>
+      <nav class="clan-nav" aria-label="Clan navigation">
+        <a href="#home">Home</a><a hidden data-member-link href="Forums.html">Forums</a><a hidden data-member-link href="Bounties.html">Bounties</a><a hidden data-member-link href="Challenger.html">Challenger</a><a hidden data-member-link href="Events.html">Events</a><a href="Sponsors.html">Partners</a><a hidden data-member-link href="Shop.html">Shop</a>
+      <a data-guest-link href="#aboutus">About Us</a></nav>
       <div class="header-tools">
       <button class="audio" id="audio-toggle" type="button" aria-label="Soundtrack: This Is Our Hour" aria-pressed="false">
         <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i></span><span id="audio-label">Sound off</span>
@@ -158,8 +158,8 @@
         <h1 id="title" tabindex="-1"><span class="fall" style="--tilt:-28deg">Every</span> <span class="fall" style="--delay:60ms">second</span> <em><span class="fall" style="--delay:130ms;--tilt:-21deg">counts.</span></em></h1>
         <p class="motto"><span class="fall" style="--delay:110ms;--tilt:12deg">Honor. Overcome. Unity. Respect.</span></p>
         <nav class="actions" aria-label="Clan links">
-          <span class="fall" style="--delay:90ms"><a class="enter" id="enter-clan" href="#clan">Enter the clan <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></span>
-          <a class="shop fall" href="Shop.html" style="--delay:160ms">Clan shop</a>
+          <span class="fall" style="--delay:90ms"><a class="enter" id="enter-clan" href="#aboutus"><span id="enter-clan-label">More Info</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></span>
+          <a class="shop fall" id="landing-login" href="Account.html?return=index.html" style="--delay:160ms">Login</a>
         </nav>
       </section>
       <figure class="scene" aria-label="A gold hourglass with sand pouring through its neck">
@@ -179,6 +179,11 @@
       </figure>
     </main>
     <main id="clan-content" class="clan-content" hidden>
+      <section data-clan-page="aboutus" hidden>
+        <h1 tabindex="-1">About Us</h1>
+        <p class="section-description">H.O.U.R. Clan brings players together for game nights, competitive matches, and a community built on Honor, Overcome, Unity, and Respect.</p>
+        <a class="enter" href="Discord">Meet us on Discord</a>
+      </section>
       <section data-clan-page="clan" hidden>
         <p class="eyebrow">H.O.U.R. Clan</p>
         <h1 tabindex="-1">Welcome to the clan.</h1>
@@ -191,9 +196,9 @@
         </div>
       </section>
     </main>
-    <footer><span>H.O.U.R. Clan</span><a href="#home">Home</a></footer>
+    <footer><span>H.O.U.R. Clan</span><a href="#aboutus">About Us</a><a href="#home">Home</a></footer>
   </div>
-  <script src="account.js"></script>
+  <script src="account.js?v=monthly-membership"></script>
   <script>
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const fireflyCanvas = document.querySelector('#fireflies');
@@ -212,7 +217,7 @@
     const spinLength = 840;
     const entryLength = 1650;
     let entry = null;
-    let insideClan = false;
+    let member = null;
     const runLength = 60000;
     const flipLength = 700;
     const zeroPause = 450;
@@ -527,16 +532,15 @@
 
     function showRoute(focus = false) {
       const route = location.hash.slice(1);
+
       const standalone = {forums:'Forums.html',events:'Events.html',sponsors:'Sponsors.html',shop:'Shop.html'};
       if (Object.hasOwn(standalone,route)) {
         location.replace(standalone[route]);
         return;
       }
-      const section = clanPages.find(page => page.dataset.clanPage === route);
-      if (section || route === 'home') insideClan = true;
+      const section = clanPages.find(page => page.dataset.clanPage === route && (route !== 'clan' || member));
       landing.hidden = Boolean(section);
       clanContent.hidden = !section;
-      clanNav.hidden = !insideClan;
       for (const page of clanPages) page.hidden = page !== section;
       for (const link of clanNav.querySelectorAll('a')) {
         const active = link.hash === (section && route !== 'clan' ? location.hash : '#home');
@@ -645,7 +649,7 @@
       const link = event.target.closest('a[href^="#"]');
       if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (link === enterClan) startEntry();
+      if (link === enterClan && member) startEntry();
       else {
         clearEntry();
         navigateTo(link.hash);
@@ -656,7 +660,23 @@
 
     const accountButton = document.querySelector('#account-toggle');
     const clanPoints = document.querySelector('#clan-points');
-    void window.hourClanAccount.observe({button:accountButton, points:clanPoints});
+    void window.hourClanAccount.observe({
+      button:accountButton, points:clanPoints, verifyMember:true,
+      onSession(user) {
+        member = user;
+        if (!member && location.hash === '#clan') {
+          location.replace('Account.html?return=index.html');
+          return;
+        }
+        if (!member) clearEntry();
+        enterClan.href = member ? '#clan' : '#aboutus';
+        document.querySelector('#enter-clan-label').textContent = member ? 'Enter the clan' : 'More Info';
+        const login = document.querySelector('#landing-login');
+        login.textContent = member ? 'Account' : 'Login';
+        login.href = member ? 'Account.html' : 'Account.html?return=index.html';
+        showRoute();
+      }
+    });
     showRoute();
     addEventListener('resize',resize);
     motion.addEventListener('change',updateMotion);

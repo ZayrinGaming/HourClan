@@ -108,13 +108,14 @@
     }
     @media(prefers-reduced-motion:reduce) { #fireflies i { opacity:.32; } }
   </style>
+  <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
-<body>
+<body data-members-only="Events.html">
   <div id="fireflies" aria-hidden="true"></div>
   <div class="site">
     <header>
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
-      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html" aria-current="page">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html">Shop</a></nav>
+      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html" aria-current="page">Events</a><a href="Sponsors.html">Partners</a><a href="Shop.html">Shop</a></nav>
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>
     <main>
@@ -152,7 +153,7 @@
       <button class="button primary" type="submit">Save to calendar</button><output id="event-status" role="status"></output>
     </form>
   </dialog>
-  <script src="account.js"></script>
+  <script src="account.js?v=monthly-membership"></script>
   <script src="event-rsvps.js"></script>
   <script>
     const artwork = {

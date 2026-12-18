@@ -52,8 +52,8 @@
   <header>
     <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
     <nav aria-label="Clan navigation">
-      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html">Shop</a><a href="Account.html" aria-current="page">Account</a>
-    </nav>
+      <a href="index.html#home">Home</a><a hidden data-member-link href="Forums.html">Forums</a><a hidden data-member-link href="Bounties.html">Bounties</a><a hidden data-member-link href="Challenger.html">Challenger</a><a hidden data-member-link href="Events.html">Events</a><a href="Sponsors.html">Partners</a><a hidden data-member-link href="Shop.html">Shop</a>
+    <a data-guest-link href="index.html#aboutus">About Us</a></nav>
   </header>
   <main aria-labelledby="account-title">
     <h1 id="account-title">Login</h1>
@@ -133,6 +133,23 @@
         <button class="button primary" type="submit" disabled>Award Clan-Points</button>
         <output id="points-status" role="status"></output>
       </form>
+      <section id="signup-admin" aria-labelledby="signup-admin-title" hidden>
+        <h2 id="signup-admin-title">Monthly signup code</h2>
+        <p>Share this code with new clan members. It changes at midnight Eastern Time on the first day of each month.</p>
+        <button class="button" type="button" id="reveal-signup-code">Show current code</button>
+        <button class="button" type="button" id="copy-signup-code" hidden>Copy code</button>
+        <p><code id="monthly-signup-code"></code></p>
+        <output id="signup-code-status" role="status"></output>
+        <details>
+          <summary>Discord delivery</summary>
+          <p>Use a webhook from your private founders and admins channel. Saving it queues the current code and enables monthly delivery.</p>
+          <form id="signup-discord-form">
+            <label>Private Discord webhook URL <input name="webhook" type="password" required maxlength="240" autocomplete="off"></label>
+            <button class="button" type="submit">Connect Discord channel</button>
+            <output id="signup-discord-status" role="status"></output>
+          </form>
+        </details>
+      </section>
       <section id="member-admin" aria-labelledby="member-admin-title" hidden>
         <h2 id="member-admin-title">Manage member permissions</h2>
         <p class="admin-note">Choose which sections each member can manage. Shop permissions are separate.</p>
@@ -173,7 +190,7 @@
         </section>
     </div>
   </main>
-  <script src="account.js"></script>
+  <script src="account.js?v=monthly-membership"></script>
   <script src="gaming-accounts.js"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js"></script>
@@ -203,11 +220,13 @@
     let memberOffset = 0;
     let adminSections = [];
 
-    const returnPages = { 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
-    const returnPage = new URLSearchParams(location.search).get('return');
+    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
+    const returnTarget = new URLSearchParams(location.search).get('return');
+    const returnPage = returnTarget?.split(/[?#]/,1)[0];
+    const returnSuffix = returnTarget?.slice(returnPage.length) ?? '';
     if (Object.hasOwn(returnPages,returnPage)) {
       const link = $('#return-to-page');
-      link.href = returnPage;
+      link.href = returnPage + returnSuffix;
       link.textContent = 'Return to ' + returnPages[returnPage];
       link.hidden = false;
     }
@@ -225,6 +244,12 @@
         awardingPoints = false;
         ++memberRequest;
         memberAdmin.hidden = true;
+        $('#signup-admin').hidden = true;
+        $('#monthly-signup-code').textContent = '';
+        $('#signup-code-status').textContent = '';
+        $('#signup-discord-form').reset();
+        $('#signup-discord-status').textContent = '';
+        $('#copy-signup-code').hidden = true;
         memberSearch.reset();
         memberList.replaceChildren();
         memberStatus.textContent = '';
@@ -243,6 +268,7 @@
       pointsForm.hidden = !isAdmin;
       if (isAdmin) void loadPointRecipients(revision);
       memberAdmin.hidden = owner.error || owner.data !== true;
+      $('#signup-admin').hidden = memberAdmin.hidden;
       if (!memberAdmin.hidden) {
         const {data,error} = await client.rpc('list_site_admin_sections');
         if (revision !== authRevision) return;
@@ -422,6 +448,51 @@
           pointSubmit.disabled = pointRecipient.disabled = !isAdmin || pointRecipient.options.length<2;
         }
       }
+    });
+
+    $('#signup-discord-form').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const form = event.currentTarget;
+      const submit = form.querySelector('button');
+      const status = $('#signup-discord-status');
+      const revision = authRevision;
+      submit.disabled = true;
+      status.textContent = 'Connecting Discord delivery.';
+      try {
+        const {error} = await client.rpc('set_clan_signup_discord',{webhook_url:form.elements.webhook.value.trim()});
+        if (revision!==authRevision) return;
+        if (error) throw error;
+        form.reset();
+        status.textContent = 'Webhook saved. The current code was queued. Check your private channel for the post.';
+      } catch (error) {
+        if (revision===authRevision) status.textContent = error?.code==='22023'
+          ? 'Enter a valid Discord webhook URL.' : 'Could not connect Discord delivery. Try again.';
+      } finally { submit.disabled = false; }
+    });
+    $('#reveal-signup-code').addEventListener('click',async event=>{
+      const button = event.currentTarget;
+      const revision = authRevision;
+      button.disabled = true;
+      try {
+        const {data,error} = await client.rpc('get_clan_signup_code').single();
+        if (revision!==authRevision) return;
+        if (error || !data?.code) throw error;
+        $('#monthly-signup-code').textContent = data.code;
+        $('#copy-signup-code').hidden = !navigator.clipboard?.writeText;
+        $('#signup-code-status').textContent = 'Valid until '+new Intl.DateTimeFormat('en-US',{
+          dateStyle:'long',timeStyle:'short',timeZone:'America/New_York'
+        }).format(new Date(data.expires_at))+' Eastern Time.';
+      } catch {
+        if (revision===authRevision) $('#signup-code-status').textContent = 'Could not load the current signup code.';
+      } finally { button.disabled = false; }
+    });
+    $('#copy-signup-code').addEventListener('click',async ()=>{
+      const code = $('#monthly-signup-code').textContent;
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        $('#signup-code-status').textContent = 'Signup code copied.';
+      } catch { $('#signup-code-status').textContent = 'Select the code to copy it.'; }
     });
 
     window.hourClanAccount.connect({

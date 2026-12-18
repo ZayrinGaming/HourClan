@@ -23,8 +23,8 @@
   <header class="site-header">
     <a class="brand" href="index.html#home">H.O.U.R. Clan</a>
     <nav aria-label="Clan navigation">
-      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html" aria-current="page">Sponsors</a><a href="Shop.html">Shop</a>
-    </nav>
+      <a href="index.html#home">Home</a><a hidden data-member-link href="Forums.html">Forums</a><a hidden data-member-link href="Bounties.html">Bounties</a><a hidden data-member-link href="Challenger.html">Challenger</a><a hidden data-member-link href="Events.html">Events</a><a href="Sponsors.html" aria-current="page">Partners</a><a hidden data-member-link href="Shop.html">Shop</a>
+    <a data-guest-link href="index.html#aboutus">About Us</a></nav>
     <div class="account"><a class="button" href="Account.html?return=Sponsors.html" id="account">Login</a><p id="points" hidden>Clan-Points <strong>-</strong></p></div>
   </header>
   <main>
@@ -40,7 +40,7 @@
       <p id="copy-status" role="status"></p>
     </article>
   </main>
-  <script src="account.js"></script>
+  <script src="account.js?v=monthly-membership"></script>
   <script>
     const copy = document.querySelector('#copy-code');
     const status = document.querySelector('#copy-status');

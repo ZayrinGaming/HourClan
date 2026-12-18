@@ -3,7 +3,10 @@
   const accountUrl = 'https://hourclan.com/Account.html';
   const publishableKey = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 
-  async function observe({button, points, onSession, onReady, onError}) {
+  async function observe({button, points, onSession, onReady, onError, verifyMember=false}) {
+    const memberPage = document.body.dataset.membersOnly;
+    const loginUrl = () => 'Account.html?return='+encodeURIComponent(memberPage+location.search+location.hash);
+    const sendToLogin = () => location.replace(loginUrl());
     let client;
     try {
       if (!window.supabase?.createClient) {
@@ -17,7 +20,8 @@
       }
       client = window.supabase.createClient(projectUrl,publishableKey);
     } catch {
-      onError?.();
+      if (memberPage) sendToLogin();
+      else onError?.();
       return;
     }
 
@@ -36,11 +40,40 @@
       }
     }
 
-    onReady?.(client,refreshBalance);
+    let ready = !memberPage;
+    let revision = 0;
+    let verifiedUser;
+    let verifiedToken;
+    if (ready) onReady?.(client,refreshBalance);
     client.auth.onAuthStateChange((event,session) => {
+      const callback = ++revision;
       // Run page callbacks after Supabase releases its auth lock.
-      setTimeout(() => {
-        const next = session?.user ?? null;
+      setTimeout(async () => {
+        if (callback!==revision) return;
+        let next = session?.user ?? null;
+        if (next && (memberPage || verifyMember)) {
+          if (verifiedToken!==session.access_token) {
+            let verified;
+            try { verified = await client.auth.getUser(session.access_token); }
+            catch { verified = null; }
+            if (callback!==revision) return;
+            verifiedUser = verified?.data?.user ?? null;
+            verifiedToken = verifiedUser ? session.access_token : undefined;
+          }
+          next = verifiedUser?.id===next.id ? verifiedUser : null;
+        }
+        if (memberPage && !next) {
+          document.body.dataset.membersOnly = memberPage;
+          sendToLogin();
+          return;
+        }
+        if (!ready) {
+          ready = true;
+          onReady?.(client,refreshBalance);
+        }
+        if (memberPage) delete document.body.dataset.membersOnly;
+        for (const link of document.querySelectorAll('[data-member-link]')) link.hidden = !next;
+        for (const link of document.querySelectorAll('[data-guest-link]')) link.hidden = Boolean(next);
         const changed = user?.id !== next?.id;
         user = next;
         if (button) button.textContent = user ? 'Account' : 'Login';
@@ -65,6 +98,7 @@
         <label>Email <input name="email" type="email" autocomplete="username" required></label>
         <label>Gamertag <input name="gamertag" maxlength="32" autocomplete="nickname" disabled required></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <label hidden>Unique Signup Code <input name="signup_code" type="text" autocomplete="off" maxlength="16" pattern="[0-9A-Fa-f]{16}" autocapitalize="characters" spellcheck="false" disabled required></label>
         <button class="button primary" type="submit">Sign in</button>
         <div class="account-actions">
           <button class="button" type="button" data-email-link>Email me a sign-in link</button>
@@ -72,7 +106,7 @@
         </div>
       </form>`;
     const form = panel.querySelector('form');
-    const {email, gamertag, password} = form.elements;
+    const {email, gamertag, password, signup_code} = form.elements;
     const submit = form.querySelector('[type="submit"]');
     const emailLink = form.querySelector('[data-email-link]');
     const mode = form.querySelector('[data-account-mode]');
@@ -86,6 +120,9 @@
       title.textContent = create ? 'Create an account' : 'Login';
       gamertag.closest('label').hidden = !create;
       gamertag.disabled = !create;
+      signup_code.closest('label').hidden = !create;
+      signup_code.disabled = !create;
+      signup_code.value = '';
       password.autocomplete = create ? 'new-password' : 'current-password';
       password.minLength = create ? 8 : 0;
       password.value = '';
@@ -106,6 +143,8 @@
       if (!email.reportValidity()) return;
       const signedUp = creating;
       const displayName = gamertag.value.trim();
+      const code = signup_code.value.trim();
+      if (signedUp && !signup_code.reportValidity()) return;
       if (signedUp && !displayName) { status.textContent = 'Enter a gamertag.'; return; }
       lock(true);
       status.textContent = signedUp ? 'Creating account…' : useLink ? 'Sending sign-in link…' : 'Signing in…';
@@ -113,7 +152,7 @@
         if (signedUp) {
           const {data,error} = await client.auth.signUp({
             email:address, password:password.value,
-            options:{emailRedirectTo:accountUrl,data:{gamertag:displayName}}
+            options:{emailRedirectTo:accountUrl,data:{gamertag:displayName,signup_code:code}}
           });
           if (error) {
             status.textContent = error.code === 'signup_disabled' ? 'Account registration is currently unavailable.'
@@ -121,7 +160,7 @@
               : error.code === 'over_email_send_rate_limit' ? 'Please wait before requesting another email.'
               : error.code === 'email_address_not_authorized' || /sending confirmation email/i.test(error.message ?? '')
                 ? 'The email provider could not send a confirmation. Please try again later.'
-              : 'Could not create the account. Try signing in if you already registered.';
+              : 'Could not create the account. Check your monthly signup code and try again. If you already registered, sign in.';
             return;
           }
           if (!data.session) {

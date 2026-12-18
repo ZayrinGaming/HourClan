@@ -104,12 +104,13 @@
   </style>
   <link rel="stylesheet" href="clan-points-shop.css">
   <script defer src="https://www.paypalobjects.com/ncp/cart/cart.js" data-merchant-id="WH9MCCS7SSNXE"></script>
+  <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
-<body>
+<body data-members-only="Shop.html">
   <div id="fireflies" aria-hidden="true"></div>
   <div class="site">
     <header>
-      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html" aria-current="page">Shop</a></nav>
+      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html">Partners</a><a href="Shop.html" aria-current="page">Shop</a></nav>
       <div class="account-cart">
         <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>—</strong></span></div>
         <div class="paypal-cart" hidden>
@@ -236,7 +237,7 @@
       <button class="button primary" type="submit">Redeem with Clan-Points</button>
     </form>
   </dialog>
-  <script src="account.js"></script>
+  <script src="account.js?v=monthly-membership"></script>
   <script src="clan-points-shop.js?v=reward-photo"></script>
   <script>
     const $ = selector => document.querySelector(selector);
