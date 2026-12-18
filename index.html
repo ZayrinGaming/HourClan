@@ -70,13 +70,13 @@
     .clan-content { display:block; width:min(100%,1050px); align-self:center; padding:clamp(44px,8vw,106px) 0 52px; }
     .clan-content h1 { font-size:clamp(46px,7vw,94px); margin-bottom:20px; }
     .section-description { color:var(--muted); max-width:62ch; margin:0 0 26px; }
-    .about-story,.founders { margin-top:clamp(24px,4vw,42px); }
-    .about-story h2,.founders h2 { margin:0 0 12px; font:700 clamp(22px,3vw,32px) Georgia,serif; }
-    .founder-grid { list-style:none; margin:0 0 26px; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,2vw,18px); }
-    .founder { display:grid; overflow:hidden; border:1px solid var(--line); background:#17101e; }
-    .founder img { width:100%; height:auto; aspect-ratio:4/5; object-fit:contain; background:#21162d; }
-    .founder-label { padding:9px 7px; border-top:1px solid var(--line); text-align:center; color:var(--muted); }
-    @media(max-width:480px) { .founder-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .about-story,.portrait-section { margin-top:clamp(24px,4vw,42px); }
+    .about-story h2,.portrait-section h2 { margin:0 0 12px; font:700 clamp(22px,3vw,32px) Georgia,serif; }
+    .portrait-grid { list-style:none; margin:0 0 26px; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,2vw,18px); }
+    .portrait-card { display:grid; overflow:hidden; border:1px solid var(--line); background:#17101e; }
+    .portrait-card img { width:100%; height:auto; aspect-ratio:4/5; object-fit:contain; background:#21162d; }
+    .portrait-label { padding:9px 7px; border-top:1px solid var(--line); text-align:center; color:var(--muted); }
+    @media(max-width:480px) { .portrait-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     .clan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:14px; }
     .card { display:block; margin:0; padding:20px; border:1px solid var(--line); background:#17101ed9; }
     a.card { color:inherit; text-decoration:none; }
@@ -188,22 +188,33 @@
     <main id="clan-content" class="clan-content" hidden>
       <section data-clan-page="aboutus" hidden>
         <h1 tabindex="-1">About Us</h1>
+        <a class="enter" href="Discord">Meet us on Discord</a>
         <section class="about-story" aria-labelledby="story-title">
           <h2 id="story-title">Our Story</h2>
           <p class="section-description">H.O.U.R. Clan brings players together for game nights, competitive matches, and a community built on Honor, Overcome, Unity, and Respect.</p>
         </section>
-        <section class="founders" aria-labelledby="founders-title">
+        <section class="portrait-section" aria-labelledby="founders-title">
           <h2 id="founders-title">Founders</h2>
-          <ul class="founder-grid">
-            <li class="founder"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="founder-label">Founder</span></li>
-            <li class="founder"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="founder-label">Founder</span></li>
-            <li class="founder"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="founder-label">Founder</span></li>
-            <li class="founder"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="founder-label">Founder</span></li>
-            <li class="founder"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="founder-label">Founder</span></li>
-            <li class="founder"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="founder-label">Founder</span></li>
+          <ul class="portrait-grid">
+            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
           </ul>
         </section>
-        <a class="enter" href="Discord">Meet us on Discord</a>
+        <section class="portrait-section" aria-labelledby="shadows-title">
+          <h2 id="shadows-title">Shadows</h2>
+          <ul class="portrait-grid">
+            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+          </ul>
+        </section>
       </section>
       <section data-clan-page="clan" hidden>
         <p class="eyebrow">H.O.U.R. Clan</p>
