@@ -60,7 +60,7 @@
     .readout time { display:block; color:var(--gold); font:16px/1.6 ui-monospace,monospace; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
     .flip svg { width:14px; height:14px; color:var(--gold); }
     .header-tools { display:flex; align-items:center; gap:8px; }
-    .clan-nav { display:flex; gap:clamp(12px,2vw,31px); }
+    .clan-nav { display:flex; flex-wrap:wrap; gap:clamp(12px,2vw,31px); }
     .clan-nav a { color:var(--muted); text-decoration:none; padding:9px 0; font-size:11px; font-weight:760; letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid transparent; }
     .clan-nav a:hover, .clan-nav [aria-current] { color:var(--gold); border-color:var(--gold); }
     .account { text-decoration:none; border:1px solid #d5a76c7d; color:var(--gold); }
@@ -139,7 +139,7 @@
         H.O.U.R. CLAN
       </a>
       <nav class="clan-nav" aria-label="Clan navigation" hidden>
-        <a href="#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+        <a href="#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html">Shop</a>
       </nav>
       <div class="header-tools">
       <button class="audio" id="audio-toggle" type="button" aria-label="Soundtrack: This Is Our Hour" aria-pressed="false">
@@ -186,6 +186,7 @@
         <div class="clan-grid">
           <a class="card" href="Forums.html"><h2>Forums</h2><p>Read clan news and post updates.</p></a>
           <a class="card" href="Events.html"><h2>Events</h2><p>Find game nights, tournaments, and giveaways.</p></a>
+          <a class="card" href="Sponsors.html"><h2>Sponsors</h2><p>Meet our sponsors and find offers for the clan.</p></a>
           <a class="card" href="Shop.html"><h2>Shop</h2><p>Browse custom H.O.U.R. Clan gear.</p></a>
         </div>
       </section>
@@ -526,7 +527,7 @@
 
     function showRoute(focus = false) {
       const route = location.hash.slice(1);
-      const standalone = {forums:'Forums.html',events:'Events.html',shop:'Shop.html'};
+      const standalone = {forums:'Forums.html',events:'Events.html',sponsors:'Sponsors.html',shop:'Shop.html'};
       if (Object.hasOwn(standalone,route)) {
         location.replace(standalone[route]);
         return;

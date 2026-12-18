@@ -22,7 +22,7 @@
     header,.page-title,.month-bar { justify-content:space-between; }
     header { min-height:78px; border-bottom:1px solid var(--line); }
     .brand { color:var(--gold); font-size:13px; font-weight:800; letter-spacing:.18em; text-decoration:none; white-space:nowrap; }
-    nav { display:flex; gap:clamp(10px,3vw,30px); }
+    nav { display:flex; flex-wrap:wrap; gap:clamp(10px,3vw,30px); }
     nav a { color:var(--muted); padding:8px 0; text-decoration:none; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
     nav a:hover,nav [aria-current] { color:var(--gold); }
     nav [aria-current] { border-bottom:1px solid var(--gold); }
@@ -114,7 +114,7 @@
   <div class="site">
     <header>
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
-      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html" aria-current="page">Events</a><a href="Shop.html">Shop</a></nav>
+      <nav aria-label="Clan navigation"><a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html" aria-current="page">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html">Shop</a></nav>
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>
     <main>

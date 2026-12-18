@@ -22,7 +22,7 @@
     .site { position:relative; width:min(100%,1410px); margin:auto; padding:0 clamp(14px,4vw,60px) 48px; }
     header { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:78px; border-bottom:1px solid var(--line); }
     .brand { color:var(--gold); font-weight:800; font-size:13px; letter-spacing:.18em; text-decoration:none; white-space:nowrap; }
-    nav { display:flex; gap:clamp(10px,3vw,30px); }
+    nav { display:flex; flex-wrap:wrap; gap:clamp(10px,3vw,30px); }
     nav a { color:var(--muted); padding:8px 0; text-decoration:none; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
     nav a:hover, nav [aria-current] { color:var(--gold); }
     nav [aria-current] { border-bottom:1px solid var(--gold); }
@@ -96,7 +96,7 @@
     <header>
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
       <nav aria-label="Clan navigation">
-        <a href="index.html#home">Home</a><a href="Forums.html" aria-current="page">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Shop.html">Shop</a>
+        <a href="index.html#home">Home</a><a href="Forums.html" aria-current="page">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html">Sponsors</a><a href="Shop.html">Shop</a>
       </nav>
       <div class="account-controls"><a class="button" id="account" href="Account.html">Login</a><span id="points" class="points" hidden>Clan-Points <strong>0</strong></span></div>
     </header>

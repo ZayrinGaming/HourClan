@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sponsors | H.O.U.R. Clan</title>
+  <meta name="description" content="Meet H.O.U.R. Clan sponsor GAIMIN and get an additional 20% off with code HOUR.">
+  <link rel="stylesheet" href="war-room.css">
+  <style>
+    .sponsor { max-width:760px; margin-top:28px; padding:clamp(22px,5vw,46px); border-top:2px solid var(--gold); background:linear-gradient(135deg,#30203d,var(--panel) 70%); }
+    .sponsor-wordmark { margin:0; color:var(--paper); font:900 clamp(38px,8vw,68px)/1 system-ui,sans-serif; letter-spacing:.06em; }
+    .sponsor-offer { margin:18px 0; font-size:clamp(17px,3vw,22px); }
+    .sponsor-offer strong { color:var(--gold); }
+    .sponsor-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+    .sponsor-code { padding:9px 13px; border:1px dashed #ab8768; color:var(--gold); font-size:16px; font-weight:800; letter-spacing:.14em; user-select:all; }
+    .sponsor-actions .button:hover { border-color:var(--paper); }
+    #copy-status { margin:12px 0 0; }
+    #copy-status:empty { display:none; }
+  </style>
+</head>
+<body>
+  <div id="fireflies" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="index.html#home">H.O.U.R. Clan</a>
+    <nav aria-label="Clan navigation">
+      <a href="index.html#home">Home</a><a href="Forums.html">Forums</a><a href="Bounties.html">Bounties</a><a href="Challenger.html">Challenger</a><a href="Events.html">Events</a><a href="Sponsors.html" aria-current="page">Sponsors</a><a href="Shop.html">Shop</a>
+    </nav>
+    <div class="account"><a class="button" href="Account.html?return=Sponsors.html" id="account">Login</a><p id="points" hidden>Clan-Points <strong>-</strong></p></div>
+  </header>
+  <main>
+    <h1>Sponsors</h1>
+    <article class="panel sponsor" aria-labelledby="gaimin-title">
+      <h2 class="sponsor-wordmark" id="gaimin-title">GAIMIN</h2>
+      <p class="sponsor-offer">Use code <strong>HOUR</strong> for an <strong>additional 20% off</strong> at checkout.</p>
+      <div class="sponsor-actions">
+        <code class="sponsor-code" id="gaimin-code" aria-label="Sponsor code HOUR">HOUR</code>
+        <button class="button" id="copy-code" type="button" hidden>Copy code</button>
+        <a class="button primary" href="https://www.gaimin.gg/" rel="sponsored">Visit GAIMIN</a>
+      </div>
+      <p id="copy-status" role="status"></p>
+    </article>
+  </main>
+  <script src="account.js"></script>
+  <script>
+    const copy = document.querySelector('#copy-code');
+    const status = document.querySelector('#copy-status');
+    if (navigator.clipboard?.writeText) {
+      copy.hidden = false;
+      copy.addEventListener('click',async () => {
+        status.textContent = '';
+        try {
+          await navigator.clipboard.writeText(document.querySelector('#gaimin-code').textContent);
+          status.textContent = 'Code copied.';
+        } catch {
+          status.textContent = 'Select and copy HOUR from the page.';
+        }
+      });
+    }
+    for (let index=0;index<28;index++) {
+      const firefly = document.createElement('i');
+      firefly.style.setProperty('--x',Math.random()*100+'%');
+      firefly.style.setProperty('--y',Math.random()*100+'%');
+      firefly.style.setProperty('--dx',Math.random()*24-12+'vw');
+      firefly.style.setProperty('--dy',Math.random()*22-11+'vh');
+      firefly.style.setProperty('--duration',6+Math.random()*9+'s');
+      firefly.style.setProperty('--delay',-Math.random()*12+'s');
+      document.querySelector('#fireflies').append(firefly);
+    }
+    void window.hourClanAccount.observe({button:document.querySelector('#account'),points:document.querySelector('#points')});
+  </script>
+</body>
+</html>
