@@ -19,6 +19,9 @@
   </header>
   <main>
     <h1>Bounties</h1>
+    <p data-discord-page="bounties" hidden><a class="button" data-discord-destination href="/Discord">Open Discord</a>
+      <button class="button" type="button" data-copy-page>Copy website link</button>
+      <input data-website-link aria-label="Bounties website link" readonly hidden> <span role="status" data-copy-status></span></p>
     <p class="intro">Win five or more 1v1 matches in a row to become a featured bounty. One loss ends your streak and takes you off the board.</p>
     <section class="panel" aria-labelledby="active-title">
       <h2 id="active-title">Active bounties</h2>
@@ -74,6 +77,7 @@
     </section>
   </main>
   <script src="account.js?v=monthly-membership"></script>
-  <script src="war-room.js"></script>
+  <script src="clan-discord.js"></script>
+  <script src="war-room.js?v=discord"></script>
 </body>
 </html>

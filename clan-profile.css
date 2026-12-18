@@ -22,13 +22,13 @@ main:has(#profile:not([hidden])) {
   border:0;
   background:none;
 }
-#profile {
+.account-member-view {
   display:grid;
-  grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);
+  grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);
   gap:clamp(16px,2.5vw,28px);
   align-items:start;
 }
-.account-sidebar,#clan-wall {
+.account-sidebar,#clan-wall,.account-admin-view {
   min-width:0;
   background:var(--panel);
   border:1px solid var(--line);
@@ -36,21 +36,33 @@ main:has(#profile:not([hidden])) {
 }
 #clan-wall { margin:0; min-height:560px; }
 #clan-wall h2 { margin-bottom:18px; }
+.account-tabs { margin:0 0 18px; gap:24px; border-bottom:1px solid var(--line); }
+.account-tabs a { padding:8px 0; font-size:13px; }
+.account-admin-view { max-width:880px; }
+.profile-heading-row { display:flex; align-items:center; gap:14px; }
+.profile-heading-row h2,.profile-heading-row p { margin:0; }
+.profile-avatar { width:88px; height:88px; flex:0 0 88px; border:1px solid var(--line); border-radius:50%; object-fit:cover; }
+#profile-avatar-placeholder { display:grid; place-items:center; background:#352248; color:var(--gold); font:38px Georgia,serif; }
+#profile-avatar-form { margin:12px 0 16px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+#wall-form { padding:clamp(12px,2vw,18px); background:#22182b; border:1px solid var(--line); }
+.wall-attachments { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .wall-feed { margin-top:24px; padding-top:18px; border-top:1px solid var(--line); min-height:220px; }
 .wall-feed h3 { font:400 21px/1.2 Georgia,serif; margin:0 0 12px; }
-.wall-rsvps { padding:7px 12px; margin:0 0 14px; background:#22182b; border:1px solid var(--line); }
+.wall-rsvps { padding:7px 12px; margin:18px 0 0; background:#22182b; border:1px solid var(--line); }
 .wall-rsvps ul { max-height:280px; overflow-y:auto; margin:0 0 4px; }
 .wall-rsvps li:last-child { border-bottom:0; }
 #wall-items { color:var(--muted); }
-#wall-items article { color:var(--paper); }
-#wall-items article:first-child { padding-top:4px; }
+#wall-items article { color:var(--paper); border:1px solid var(--line); background:#22182b; padding:14px; margin:0 0 10px; border-radius:5px; }
 #profile-events small,#wall-event-items small { display:block; }
 @media(max-width:760px) {
-  #profile { grid-template-columns:minmax(0,1fr); }
+  .account-member-view { grid-template-columns:minmax(0,1fr); }
   .account-sidebar { display:contents; }
   .account-overview,.account-tools { min-width:0; background:var(--panel); border:1px solid var(--line); padding:18px; }
   .account-tools { order:2; }
   .account-tools > .clan-section:first-child { margin-top:0; padding-top:0; border-top:0; }
   #clan-wall { order:1; min-height:0; }
   .wall-feed { min-height:160px; }
+}
+@media(max-width:460px) {
+  .wall-attachments { grid-template-columns:minmax(0,1fr); }
 }

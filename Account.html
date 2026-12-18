@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#100b15">
   <title>Account | H.O.U.R. Clan</title>
-  <link rel="stylesheet" href="clan-profile.css">
+  <link rel="stylesheet" href="clan-profile.css?v=dashboard">
   <style>
     :root { color-scheme:dark; --ink:#100b15; --panel:#1b1324; --gold:#f4c382; --paper:#f6ecde; --muted:#c2b2c6; --line:#77598577; }
     * { box-sizing:border-box; }
@@ -60,6 +60,11 @@
     <div data-account-forms hidden></div>
     <output id="login-status" role="status"></output>
     <div id="profile" hidden>
+      <nav class="account-tabs" id="account-tabs" aria-label="Account views" hidden>
+        <a href="#profile" id="account-profile-tab" aria-current="page">Profile</a>
+        <a href="#admin" id="account-admin-tab" hidden>Admin</a>
+      </nav>
+      <div id="account-member-view" class="account-member-view">
       <div class="account-sidebar">
         <div class="account-overview">
         <div id="account-identity">
@@ -72,12 +77,23 @@
       </div>
         <section class="clan-section" id="clan-profile" aria-labelledby="profile-heading" hidden>
           <a id="own-profile-link" href="Account.html" hidden>Back to my profile</a>
-          <h2 id="profile-heading">My profile</h2>
-          <p id="profile-tag"></p>
+          <div class="profile-heading-row">
+            <span class="profile-avatar" id="profile-avatar-placeholder" aria-hidden="true"></span>
+            <img class="profile-avatar" id="profile-avatar" width="88" height="88" alt="" hidden>
+            <div><h2 id="profile-heading">My profile</h2><p id="profile-tag"></p></div>
+          </div>
           <p id="profile-bio" class="bio"></p>
           <p id="profile-feedback" role="status"></p>
           <details id="profile-edit" hidden>
             <summary>Edit profile</summary>
+            <form id="profile-avatar-form">
+              <label>Profile picture <input name="picture" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
+              <div class="account-actions">
+                <button class="button" type="submit">Upload picture</button>
+                <button class="button" id="remove-profile-avatar" type="button" hidden>Remove picture</button>
+              </div>
+              <output id="profile-avatar-status" role="status"></output>
+            </form>
             <form id="edit-clan-profile">
               <label>Account name <input name="display" required maxlength="40" autocomplete="nickname"></label>
               <label>Bio <textarea name="about" rows="3" maxlength="600"></textarea></label>
@@ -124,6 +140,35 @@
             <button class="button" id="profiles-next" type="button" hidden>Next</button>
           </div>
         </section>
+        </div>
+      </div>
+        <section class="clan-section" id="clan-wall" aria-labelledby="wall-title" hidden>
+          <h2 id="wall-title">Profile wall</h2>
+          <form id="wall-form">
+            <label>Message <textarea name="message" rows="4" maxlength="600" placeholder="Write a wall post"></textarea></label>
+            <div class="wall-attachments">
+              <label>Sticker or emote <select name="reaction"><option value="">Choose an emote</option><option value="⏳">⏳ Hourglass</option><option value="🏆">🏆 Trophy</option><option value="🔥">🔥 Fire</option><option value="👏">👏 Applause</option><option value="💜">💜 Purple heart</option><option value="🎉">🎉 Celebrate</option><option value="🎂">🎂 Birthday cake</option></select></label>
+              <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+            </div>
+            <button class="button primary" type="submit">Post to wall</button>
+            <output id="wall-status" role="status"></output>
+          </form>
+          <section class="wall-feed" aria-labelledby="wall-feed-title">
+            <h3 id="wall-feed-title">Wall posts</h3>
+            <div id="wall-items" aria-live="polite"></div>
+            <div class="account-actions">
+              <button class="button" type="button" id="wall-prev" hidden>Newer posts</button>
+              <button class="button" type="button" id="wall-next" hidden>Older posts</button>
+            </div>
+            <details class="wall-rsvps" id="wall-rsvps" open hidden>
+              <summary id="wall-rsvp-title">Events you joined</summary>
+              <ul id="wall-event-items"></ul>
+            </details>
+          </section>
+        </section>
+      </div>
+      <section id="account-admin-view" class="account-admin-view" aria-labelledby="account-admin-heading" hidden>
+      <h2 id="account-admin-heading" tabindex="-1">Admin</h2>
       <form id="points-form" hidden aria-labelledby="award-title">
         <h2 id="award-title">Award Clan-Points</h2>
         <label>Member account
@@ -164,36 +209,30 @@
           <button class="button" id="members-next" type="button" hidden>Next</button>
         </div>
       </section>
-        </div>
-      </div>
-        <section class="clan-section" id="clan-wall" aria-labelledby="wall-title" hidden>
-          <h2 id="wall-title">Profile wall</h2>
-          <form id="wall-form">
-            <label>Message <textarea name="message" rows="4" maxlength="600"></textarea></label>
-            <label>Sticker or emote <select name="reaction"><option value="">Choose an emote</option><option value="⏳">⏳ Hourglass</option><option value="🏆">🏆 Trophy</option><option value="🔥">🔥 Fire</option><option value="👏">👏 Applause</option><option value="💜">💜 Purple heart</option><option value="🎉">🎉 Celebrate</option><option value="🎂">🎂 Birthday cake</option></select></label>
-            <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-            <button class="button primary" type="submit">Post to wall</button>
-            <output id="wall-status" role="status"></output>
-          </form>
-          <section class="wall-feed" aria-labelledby="wall-feed-title">
-            <h3 id="wall-feed-title">Wall posts</h3>
-            <details class="wall-rsvps" id="wall-rsvps" open hidden>
-              <summary id="wall-rsvp-title">Events you joined</summary>
-              <ul id="wall-event-items"></ul>
-            </details>
-            <div id="wall-items" aria-live="polite"></div>
-          <div class="account-actions">
-            <button class="button" type="button" id="wall-prev" hidden>Newer posts</button>
-            <button class="button" type="button" id="wall-next" hidden>Older posts</button>
-          </div>
-          </section>
-        </section>
+      <section class="clan-section" id="admin-rewards" hidden>
+        <h2>Clan-Point rewards</h2>
+        <ul id="admin-reward-claims" class="member-list" aria-live="polite"></ul>
+        <a class="button" href="Shop.html?rewards=manage#reward-admin">Manage rewards</a>
+      </section>
+      <section class="clan-section" id="discord-admin" hidden>
+        <h2>Discord connections</h2>
+        <form id="discord-connections">
+          <label>Clan-Points log webhook <input name="webhook" type="password" autocomplete="off" maxlength="240" placeholder="Enter to connect or replace"></label>
+          <p class="admin-note" id="discord-webhook-status"></p>
+          <label>Events channel or scheduled event URL <input name="events" type="url" maxlength="180" placeholder="https://discord.com/channels/…"></label>
+          <label>Bounties channel URL <input name="bounties" type="url" maxlength="180" placeholder="https://discord.com/channels/…"></label>
+          <label>Challenger channel URL <input name="challenger" type="url" maxlength="180" placeholder="https://discord.com/channels/…"></label>
+          <button class="button primary" type="submit">Save Discord connections</button>
+          <output id="discord-connections-status" role="status"></output>
+        </form>
+      </section>
+      </section>
     </div>
   </main>
   <script src="account.js?v=monthly-membership"></script>
   <script src="gaming-accounts.js"></script>
   <script src="event-rsvps.js"></script>
-  <script src="clan-profile.js"></script>
+  <script src="clan-profile.js?v=dashboard"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
@@ -219,6 +258,34 @@
     let memberQuery = '';
     let memberOffset = 0;
     let adminSections = [];
+    let canOpenAdmin = false;
+
+    function showAccountView() {
+      const adminView = canOpenAdmin && location.hash === '#admin';
+      $('#account-member-view').hidden = adminView;
+      $('#account-admin-view').hidden = !adminView;
+      $('#account-profile-tab').toggleAttribute('aria-current',!adminView);
+      $('#account-admin-tab').toggleAttribute('aria-current',adminView);
+      $(adminView ? '#account-admin-tab' : '#account-profile-tab').setAttribute('aria-current','page');
+    }
+
+    addEventListener('hashchange',showAccountView);
+
+    async function loadRewardClaims(revision) {
+      const list = $('#admin-reward-claims');
+      const {data,error} = await client.rpc('list_pending_clan_rewards');
+      if (revision !== authRevision) return;
+      list.replaceChildren();
+      const claims = !error && data?.length ? data.slice(0,5) : [];
+      const lines = claims.length ? claims.map(claim =>
+        `${claim.title} · ${claim.member_name} · ${Number(claim.points).toLocaleString()} Clan-Points`
+      ) : [error ? 'Could not load pending reward claims.' : 'No pending reward claims.'];
+      for (const line of lines) {
+        const item = document.createElement('li');
+        item.textContent = line;
+        list.append(item);
+      }
+    }
 
     const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
     const returnTarget = new URLSearchParams(location.search).get('return');
@@ -245,6 +312,16 @@
         ++memberRequest;
         memberAdmin.hidden = true;
         $('#signup-admin').hidden = true;
+        $('#account-tabs').hidden = true;
+        $('#account-admin-tab').hidden = true;
+        $('#admin-rewards').hidden = true;
+        $('#admin-reward-claims').replaceChildren();
+        $('#discord-admin').hidden = true;
+        $('#discord-connections').reset();
+        $('#discord-connections-status').textContent = '';
+        $('#discord-webhook-status').textContent = '';
+        canOpenAdmin = false;
+        showAccountView();
         $('#monthly-signup-code').textContent = '';
         $('#signup-code-status').textContent = '';
         $('#signup-discord-form').reset();
@@ -269,7 +346,15 @@
       if (isAdmin) void loadPointRecipients(revision);
       memberAdmin.hidden = owner.error || owner.data !== true;
       $('#signup-admin').hidden = memberAdmin.hidden;
+      $('#admin-rewards').hidden = memberAdmin.hidden;
+      $('#discord-admin').hidden = memberAdmin.hidden;
+      canOpenAdmin = isAdmin || !memberAdmin.hidden;
+      $('#account-tabs').hidden = !canOpenAdmin;
+      $('#account-admin-tab').hidden = !canOpenAdmin;
+      showAccountView();
       if (!memberAdmin.hidden) {
+        void loadRewardClaims(revision);
+        void loadDiscordConnections(revision);
         const {data,error} = await client.rpc('list_site_admin_sections');
         if (revision !== authRevision) return;
         if (error) {
@@ -280,6 +365,43 @@
         void loadMembers();
       }
     }
+
+    async function loadDiscordConnections(revision) {
+      const {data,error} = await client.rpc('read_clan_discord_settings');
+      if (revision !== authRevision) return;
+      const form = $('#discord-connections');
+      if (error) {
+        $('#discord-webhook-status').textContent = 'Discord settings are unavailable.';
+        return;
+      }
+      for (const name of ['events','bounties','challenger']) form.elements[name].value = data[name] || '';
+      $('#discord-webhook-status').textContent = data.log_connected ? 'Points log connected.' : 'Points log needs a webhook from your Discord log channel.';
+    }
+
+    $('#discord-connections').addEventListener('submit',async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const revision = authRevision;
+      const button = form.querySelector('button');
+      const status = $('#discord-connections-status');
+      button.disabled = true;
+      try {
+        const {error} = await client.rpc('save_clan_discord_settings',{
+          webhook_url:form.elements.webhook.value.trim(),
+          events_url:form.elements.events.value.trim(),
+          bounties_url:form.elements.bounties.value.trim(),
+          challenger_url:form.elements.challenger.value.trim()
+        });
+        if (revision !== authRevision) return;
+        if (error) throw error;
+        form.elements.webhook.value = '';
+        status.textContent = 'Discord connections saved.';
+        await loadDiscordConnections(revision);
+      } catch (error) {
+        if (revision === authRevision) status.textContent = error?.code === '22023'
+          ? 'Check the Discord channel, event, and webhook URLs.' : 'Could not save the Discord connections.';
+      } finally { button.disabled = false; }
+    });
 
     async function loadPointRecipients(revision) {
       const recipients = [];
@@ -497,9 +619,6 @@
 
     window.hourClanAccount.connect({
       points:$('#points'), profile:$('#profile'), onSession(user) {
-        const title = $('#account-title');
-        if (user) $('#account-identity').prepend(title);
-        else document.querySelector('main').prepend(title);
         window.hourClanProfile.sync(client,user);
         void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);

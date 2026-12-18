@@ -331,6 +331,7 @@
     onReady(supabase) { client=supabase; },
     onError() { $('#challenge-session').textContent='Could not load the account service.'; },
     async onSession(user) {
+      void window.hourClanDiscord.sync(client,user);
       const current=++revision;
       ++listRequest;
       member=user;

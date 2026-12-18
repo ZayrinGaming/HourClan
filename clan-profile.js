@@ -4,6 +4,10 @@
   const rsvpService = window.hourClanRsvps;
   const target = new URL(location.href).searchParams.get('member');
   const profileForm = $('#edit-clan-profile');
+  const avatarForm = $('#profile-avatar-form');
+  const avatarImage = $('#profile-avatar');
+  const avatarPlaceholder = $('#profile-avatar-placeholder');
+  const removeAvatar = $('#remove-profile-avatar');
   const wallForm = $('#wall-form');
   const wallStatus = $('#wall-status');
   let signedIn;
@@ -108,6 +112,7 @@
     const {data,error} = await client.rpc('read_clan_profile',{member:viewed}).maybeSingle();
     if (request !== revision) return;
     $('#profile-heading').textContent = data?.account_name ?? (own ? 'My profile' : 'Member profile');
+    avatarPlaceholder.textContent = (Array.from(data?.account_name?.trim() || '?')[0]).toUpperCase();
     $('#profile-tag').textContent = data?.gamertag ? 'Gamertag · '+data.gamertag : '';
     $('#profile-bio').textContent = data?.bio || '';
     $('#profile-feedback').textContent = error || !data ? 'This profile is unavailable.' : '';
@@ -115,6 +120,11 @@
     $('#profile-edit').hidden = !data || !own;
     $('#profile-rsvps').hidden = !data || !own;
     if (!data) return;
+    const picture = client.from('clan_profile_pictures').select('photo').eq('user_id',viewed).maybeSingle();
+    void picture.then(({data:avatar}) => {
+      if (request !== revision) return;
+      renderAvatar(avatar?.photo,own);
+    });
     if (own) {
       profileForm.elements.display.value = data.account_name;
       profileForm.elements.about.value = data.bio;
@@ -176,7 +186,15 @@
     if (events.length) $('#wall-rsvp-title').textContent = 'Events you joined ('+events.length+')';
   }
 
-  async function preparePhoto(file) {
+  function renderAvatar(photo,own) {
+    avatarImage.hidden = !photo;
+    avatarPlaceholder.hidden = Boolean(photo);
+    removeAvatar.hidden = !photo || !own;
+    if (photo) avatarImage.src = photo;
+    else avatarImage.removeAttribute('src');
+  }
+
+  async function preparePhoto(file,sides=[720,520,360],maxLength=240000) {
     if (!file?.size) return '';
     if (!file.type.startsWith('image/') || file.size > 10*1024*1024) throw Error('Choose an image under 10 MB.');
     const url = URL.createObjectURL(file);
@@ -186,7 +204,7 @@
       await image.decode();
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
-      for (const longestSide of [720,520,360]) {
+      for (const longestSide of sides) {
         const scale = Math.min(1,longestSide/Math.max(image.width,image.height));
         canvas.width = Math.max(1,Math.round(image.width*scale));
         canvas.height = Math.max(1,Math.round(image.height*scale));
@@ -194,11 +212,39 @@
         context.fillRect(0,0,canvas.width,canvas.height);
         context.drawImage(image,0,0,canvas.width,canvas.height);
         const photo = canvas.toDataURL('image/jpeg',.76);
-        if (photo.length <= 240000) return photo;
+        if (photo.length <= maxLength) return photo;
       }
       throw Error('Choose a smaller photo.');
     } finally { URL.revokeObjectURL(url); }
   }
+
+  async function changeAvatar(file) {
+    const member = signedIn?.id;
+    if (!member || member !== viewed) return;
+    const upload = avatarForm.querySelector('button[type=submit]');
+    const status = $('#profile-avatar-status');
+    upload.disabled = removeAvatar.disabled = true;
+    try {
+      const photo = file ? await preparePhoto(file,[400,280,180],90000) : null;
+      if (signedIn?.id !== member || viewed !== member) return;
+      const pictures = client.from('clan_profile_pictures');
+      const {error} = photo ? await pictures.upsert({user_id:member,photo}) : await pictures.delete().eq('user_id',member);
+      if (signedIn?.id !== member || viewed !== member) return;
+      if (error) throw new Error('Could not save your profile picture. Try again.');
+      avatarForm.reset();
+      renderAvatar(photo,true);
+      status.textContent = photo ? 'Profile picture updated.' : 'Profile picture removed.';
+    } catch (error) {
+      if (signedIn?.id === member && viewed === member) status.textContent = error.message;
+    } finally { upload.disabled = removeAvatar.disabled = false; }
+  }
+
+  avatarForm.addEventListener('submit',event => {
+    event.preventDefault();
+    const file = avatarForm.elements.picture.files[0];
+    if (file) void changeAvatar(file);
+  });
+  removeAvatar.addEventListener('click',() => void changeAvatar(null));
 
   profileForm.elements.birthday.max = new Date().toLocaleDateString('en-CA');
   profileForm.addEventListener('submit',async event => {
@@ -271,6 +317,10 @@
       $('#clan-wall').hidden = true;
       $('#wall-items').replaceChildren();
       $('#profile-events').replaceChildren();
+      renderAvatar(null,false);
+      avatarPlaceholder.textContent = '';
+      avatarForm.reset();
+      $('#profile-avatar-status').textContent = '';
       client = accountClient;
       signedIn = user;
       section.hidden = !user;

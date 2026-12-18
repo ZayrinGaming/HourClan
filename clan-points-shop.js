@@ -383,6 +383,10 @@
       if (current!==revision || error || data!==true) return;
       owner = true;
       admin.hidden = false;
+      if (new URLSearchParams(location.search).get('rewards') === 'manage') {
+        admin.open = true;
+        admin.scrollIntoView();
+      }
       void loadEditable();
       void loadQueue();
     }

@@ -19,6 +19,9 @@
   </header>
   <main>
     <h1>Challenger</h1>
+    <p data-discord-page="challenger" hidden><a class="button" data-discord-destination href="/Discord">Open Discord</a>
+      <button class="button" type="button" data-copy-page>Copy website link</button>
+      <input data-website-link aria-label="Challenger website link" readonly hidden> <span role="status" data-copy-status></span></p>
     <p class="intro">Call out a clan member for a 1v1 or bring a teammate for a 2v2.</p>
     <p id="challenge-session" role="status">Loading your account…</p>
     <section class="panel" id="challenge-create" aria-labelledby="create-title" hidden>
@@ -50,6 +53,7 @@
     </section>
   </main>
   <script src="account.js?v=monthly-membership"></script>
-  <script src="challenger.js?v=artwork-choice"></script>
+  <script src="clan-discord.js"></script>
+  <script src="challenger.js?v=discord"></script>
 </body>
 </html>

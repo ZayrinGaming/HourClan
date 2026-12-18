@@ -218,6 +218,7 @@
     },
     onError() { $('#bounties').textContent = 'War Room unavailable. Try again later.'; },
     async onSession(user) {
+      void window.hourClanDiscord.sync(client,user);
       const revision = ++authRevision;
       session = user;
       $('#war-admin').hidden = $('#challenge-results').hidden = true;
