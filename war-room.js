@@ -40,7 +40,7 @@
     records.replaceChildren();
     tags.replaceChildren();
     const filtered = players.filter(player => player.tag_key.includes(filter));
-    $('#players-status').textContent = filtered.length ? '' : 'No matching players.';
+    $('#players-status').textContent = filtered.length ? '' : filter ? 'No matching players.' : 'No registered players yet.';
     for (const p of filtered) {
       const record = node('tr','');
       const dogTag = node('tr','');
@@ -58,7 +58,7 @@
     const revision = ++boardRevision;
     const all = [];
     for (let skip=0;;skip+=250) {
-      const {data,error} = await client.from('war_room_players').select('*').order('tag_key').range(skip,skip+249);
+      const {data,error} = await client.from('war_room_registered_players').select('*').order('tag_key').range(skip,skip+249);
       if (revision !== boardRevision) return;
       if (error) {
         $('#players-status').textContent = 'Could not load player records.';
@@ -84,13 +84,13 @@
   async function loadMatches() {
     const revision = ++matchesRevision;
     const first = page*pageSize;
-    const {data,error} = await client.from('war_room_matches').select('*')
+    const {data,error} = await client.from('war_room_registered_matches').select('*')
       .order('recorded_at',{ascending:false}).order('id',{ascending:false}).range(first,first+pageSize);
     if (revision !== matchesRevision) return;
     matches.replaceChildren();
     $('#matches-back').hidden = page === 0;
     $('#matches-more').hidden = error || data.length <= pageSize;
-    $('#matches-status').textContent = error ? 'Could not load matches.' : data.length ? '' : 'No matches recorded here yet. Earlier results are included in the player records.';
+    $('#matches-status').textContent = error ? 'Could not load matches.' : data.length ? '' : 'No 1v1 matches between registered players yet.';
     for (const match of (data ?? []).slice(0,pageSize)) {
       const one = playerNames.get(match.player_one) || match.player_one;
       const two = playerNames.get(match.player_two) || match.player_two;
