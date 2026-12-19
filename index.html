@@ -70,8 +70,16 @@
     .clan-content { display:block; width:min(100%,1050px); align-self:center; padding:clamp(44px,8vw,106px) 0 52px; }
     .clan-content h1 { font-size:clamp(46px,7vw,94px); margin-bottom:20px; }
     .section-description { color:var(--muted); max-width:62ch; margin:0 0 26px; }
-    .about-story,.portrait-section { margin-top:clamp(24px,4vw,42px); }
-    .about-story h2,.portrait-section h2 { margin:0 0 12px; font:700 clamp(22px,3vw,32px) Georgia,serif; }
+    .about-story,.story-chapter { margin-top:clamp(24px,4vw,42px); }
+    .about-story h2,.story-chapter h3 { margin:0 0 12px; font:700 clamp(22px,3vw,32px) Georgia,serif; }
+    .story-chapter { padding-top:20px; border-top:1px solid var(--line); }
+    .story-chapter p,.story-principles { max-width:68ch; color:var(--muted); }
+    .story-principles { padding-inline-start:1.25em; }
+    .story-principles li { margin:0 0 8px; }
+    .story-principles strong,.about-story .story-highlight { color:var(--gold); }
+    .story-highlight { font-weight:700; }
+    .story-signoff p { margin:0 0 8px; }
+    .story-signoff strong { font-size:clamp(20px,4vw,32px); letter-spacing:.08em; }
     .portrait-grid { list-style:none; margin:0 0 26px; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,2vw,18px); }
     .portrait-card { display:grid; overflow:hidden; border:1px solid var(--line); background:#17101e; }
     .portrait-card img { width:100%; height:auto; aspect-ratio:4/5; object-fit:contain; background:#21162d; }
@@ -190,30 +198,88 @@
         <h1 tabindex="-1">About Us</h1>
         <a class="enter" href="Discord">Meet us on Discord</a>
         <section class="about-story" aria-labelledby="story-title">
-          <h2 id="story-title">Our Story</h2>
-          <p class="section-description">H.O.U.R. Clan brings players together for game nights, competitive matches, and a community built on Honor, Overcome, Unity, and Respect.</p>
-        </section>
-        <section class="portrait-section" aria-labelledby="founders-title">
-          <h2 id="founders-title">Founders</h2>
-          <ul class="portrait-grid">
-            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
-            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
-            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
-            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
-            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
-            <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
-          </ul>
-        </section>
-        <section class="portrait-section" aria-labelledby="shadows-title">
-          <h2 id="shadows-title">Shadows</h2>
-          <ul class="portrait-grid">
-            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
-            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
-            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
-            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
-            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
-            <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
-          </ul>
+          <h2 id="story-title">HOUR | Our Story</h2>
+          <p class="eyebrow">Established September 2026</p>
+          <p class="story-highlight">Built on friendship. United by honor. Strengthened by loyalty.</p>
+
+          <section class="story-chapter" aria-labelledby="beginning-title">
+            <h3 id="beginning-title">Our Beginning</h3>
+            <p>HOUR was founded in September 2026 by six individuals who shared a vision of what a gaming community could and should be.</p>
+            <p>What began as a shared passion for Call of Duty evolved into something far greater than a clan tag. We wanted to establish a community where friendships were genuine, loyalty held meaning, leadership carried responsibility, and respect was never negotiable.</p>
+            <p>We believed that competitive gaming and a positive community could coexist. That players could challenge one another, grow together, celebrate victories, and learn from defeats without sacrificing their integrity.</p>
+            <p>From that vision, HOUR was born.</p>
+          </section>
+
+          <section class="story-chapter" aria-labelledby="foundation-title">
+            <h3 id="foundation-title">Our Foundation</h3>
+            <p>HOUR stands upon five core principles:</p>
+            <ul class="story-principles">
+              <li><strong>Friendship</strong> — Building genuine connections beyond the game.</li>
+              <li><strong>Honor</strong> — Conducting ourselves with integrity, both on and off the battlefield.</li>
+              <li><strong>Unity</strong> — Standing together through victories, defeats, and adversity.</li>
+              <li><strong>Respect</strong> — Recognizing the value of every individual, regardless of skill or experience.</li>
+              <li><strong>Loyalty</strong> — Remaining committed to one another and the principles upon which HOUR was established.</li>
+            </ul>
+            <p class="story-highlight">Skill can win a match, but character builds a legacy.</p>
+          </section>
+
+          <section class="story-chapter portrait-section" aria-labelledby="founders-title">
+            <h3 id="founders-title">The Founders</h3>
+            <p>Behind HOUR stand six founding members, each bringing unique strengths, perspectives, experiences, and leadership qualities to the organization.</p>
+            <p>United by a shared vision, they form the foundation of HOUR, guiding its development, upholding its values, and shaping its future.</p>
+            <p>Their commitment extends beyond the battlefield, ensuring that HOUR remains true to the principles upon which it was established.</p>
+            <p class="story-highlight">Leadership within HOUR is not about recognition. It is about responsibility.</p>
+            <ul class="portrait-grid">
+              <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+              <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+              <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+              <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+              <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+              <li class="portrait-card"><img src="/founders.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Founder</span></li>
+            </ul>
+          </section>
+
+          <section class="story-chapter portrait-section" aria-labelledby="shadows-title">
+            <h3 id="shadows-title">The Shadows</h3>
+            <p>Standing alongside the Founders are trusted individuals known as the Shadows.</p>
+            <p>Selected for their character, dedication, and commitment to HOUR, the Shadows embody the values of loyalty, integrity, and unity.</p>
+            <p>Their contributions strengthen the foundation of our community and support its continued growth.</p>
+            <p class="story-highlight">Not every contribution requires recognition. Some of the strongest foundations are built by those who work quietly behind the scenes.</p>
+            <ul class="portrait-grid">
+              <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+              <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+              <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+              <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+              <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+              <li class="portrait-card"><img src="/shadows.webp" width="1200" height="1500" loading="lazy" alt=""><span class="portrait-label">Shadow</span></li>
+            </ul>
+          </section>
+
+          <section class="story-chapter" aria-labelledby="community-title">
+            <h3 id="community-title">More Than a Clan</h3>
+            <p>HOUR welcomes individuals from different backgrounds, locations, generations, and levels of gaming experience.</p>
+            <p>While our shared passion brings us together, it is our character that keeps us united.</p>
+            <p>We prioritize quality over quantity, taking the time to genuinely know prospective members before welcoming them into our community. Recruitment is not simply about filling a roster. It is about finding individuals who share our values and contribute positively to what we are building.</p>
+            <p>We encourage competition without toxicity, confidence without arrogance, and accountability without humiliation.</p>
+            <p class="story-highlight">Every member has a voice. Every member deserves respect.</p>
+          </section>
+
+          <section class="story-chapter" aria-labelledby="future-title">
+            <h3 id="future-title">Our Future</h3>
+            <p>HOUR was established with the intention of building something that would stand the test of time.</p>
+            <p>As we continue to grow, we aspire to expand into organized competitive gaming, amateur leagues, tournaments, content creation, and opportunities within the esports industry.</p>
+            <p>Through structured training, teamwork, dedication, and professional conduct, we aim to establish HOUR as a respected name within the gaming community.</p>
+            <p>Our ambitions extend beyond winning matches. We want to create opportunities, develop talent, build meaningful partnerships, and leave behind a legacy that our members can be proud to represent.</p>
+            <p>We recognize that success is not achieved overnight. It is earned through consistency, discipline, perseverance, and time.</p>
+          </section>
+
+          <div class="story-chapter story-signoff">
+            <p>Our story is still being written.</p>
+            <p>We are more than a clan.</p>
+            <p>We are a community.</p>
+            <p>We are a legacy in the making.</p>
+            <p class="story-highlight"><strong>WE ARE HOUR.</strong></p>
+          </div>
         </section>
       </section>
       <section data-clan-page="clan" hidden>
