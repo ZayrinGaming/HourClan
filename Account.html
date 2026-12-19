@@ -120,6 +120,11 @@
             <button class="button" type="submit">Save Activision ID</button>
           </form>
           <p id="gaming-accounts-status" role="status"></p>
+          <div class="account-actions">
+            <button class="button" id="link-discord" type="button">Link Discord</button>
+            <button class="button" id="unlink-discord" type="button" hidden>Disconnect Discord</button>
+          </div>
+          <p id="gaming-discord-status" role="status"></p>
         </section>
         <section class="clan-section" id="profile-rsvps" aria-labelledby="rsvp-title" hidden>
           <h2 id="rsvp-title">Upcoming events you joined</h2>
@@ -221,7 +226,8 @@
           <p class="admin-note" id="discord-webhook-status"></p>
           <label>Events channel or scheduled event URL <input name="events" type="url" maxlength="180" placeholder="https://discord.com/channels/…"></label>
           <label>Bounties channel URL <input name="bounties" type="url" maxlength="180" placeholder="https://discord.com/channels/…"></label>
-          <label>Challenger channel URL <input name="challenger" type="url" maxlength="180" placeholder="https://discord.com/channels/…"></label>
+          <label>Challenger channel URL <input name="challenger" type="url" maxlength="180" placeholder="https://discord.com/channels/…" aria-describedby="discord-challenge-channel-help"></label>
+          <p class="admin-note" id="discord-challenge-channel-help">Use the channel link so the HOUR Clan bot can post challenges there.</p>
           <button class="button primary" type="submit">Save Discord connections</button>
           <output id="discord-connections-status" role="status"></output>
         </form>
@@ -230,7 +236,7 @@
     </div>
   </main>
   <script src="account.js?v=monthly-membership"></script>
-  <script src="gaming-accounts.js"></script>
+  <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js?v=dashboard"></script>
   <script>

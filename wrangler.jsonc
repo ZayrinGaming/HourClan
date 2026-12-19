@@ -5,8 +5,9 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/challenger/*", "/api/account/gaming", "/api/account/gaming/*"]
+    "run_worker_first": ["/api/challenger/*", "/api/account/gaming", "/api/account/gaming/*", "/api/discord/*"]
   },
+  "triggers": { "crons": ["* * * * *"] },
   "ai": { "binding": "AI" },
   "durable_objects": {
     "bindings": [

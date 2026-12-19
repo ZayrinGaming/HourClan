@@ -7,6 +7,8 @@
   const artworkUrls = new Map();
   const savingArtwork = new Set();
   const readingCards = new WeakSet();
+  const chosenChallenge = new URL(location.href).searchParams.get('challenge');
+  let showChosen = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(chosenChallenge ?? '');
   const imageFormats = ['image/jpeg','image/png','image/webp'];
   let client;
   let member;
@@ -140,7 +142,7 @@
       const {error} = await client.rpc('respond_to_clan_challenge',{challenge_id:challenge.id,decision});
       if (error) throw error;
       if (memberRevision!==revision) return;
-      status.textContent = decision==='accept' ? 'Challenge accepted.' : 'Challenge removed.';
+      status.textContent = decision==='accept' ? 'Your response was saved.' : 'Challenge removed.';
       await loadBoard();
       if (!list.children.length && page>0) { page--; await loadBoard(); }
     } catch {
@@ -148,7 +150,50 @@
     } finally { control.disabled = false; }
   }
 
-  function challengeCard(challenge) {
+  function scheduleControls(challenge,schedule) {
+    const section = node('div','','challenge-time');
+    const time = schedule.starts_at && new Date(schedule.starts_at);
+    if (time) section.append(node('p',(schedule.confirmed ? 'Scheduled: ' : 'Proposed: ')+time.toLocaleString(undefined,{
+      dateStyle:'medium',timeStyle:'short'
+    })));
+    if (!schedule.can_schedule) return section;
+    const label = node('label','Match date and time (your local time)');
+    const input = document.createElement('input');
+    input.type = 'datetime-local';
+    label.append(input);
+    const feedback = node('p','');
+    feedback.setAttribute('role','status');
+    async function save(start,control) {
+      const current = revision;
+      control.disabled = true;
+      const {error} = await client.rpc('schedule_clan_challenge',{challenge:challenge.id,proposed_start:start,
+        expected_proposal:schedule.proposal_id ?? null});
+      if (current!==revision) return;
+      if (error) {
+        feedback.textContent = error.code==='22023' ? error.message : 'Could not save the match time.';
+        control.disabled = false;
+        return;
+      }
+      await loadBoard();
+    }
+    if (time && !schedule.confirmed && !schedule.your_confirmation && time.getTime()>Date.now()) {
+      const accept = button('Confirm this time',()=>void save(null,accept));
+      section.append(accept);
+    }
+    const propose = button(time ? 'Propose a different time' : 'Propose time',()=>{
+      const date = new Date(input.value);
+      if (!input.value || Number.isNaN(date.getTime()) || date.getTime()<=Date.now()) {
+        feedback.textContent='Choose a date and time in the future.';
+        input.focus();
+        return;
+      }
+      void save(date.toISOString(),propose);
+    });
+    section.append(label,propose,feedback);
+    return section;
+  }
+
+  function challengeCard(challenge,schedule) {
     const card = node('article','','challenge-card');
     card.dataset.challenge = challenge.id;
     const poster = node('div','','challenge-poster');
@@ -177,6 +222,7 @@
     poster.append(names);
     const controls = node('div','','challenge-actions');
     controls.append(node('p',challenge.status==='accepted' ? 'Accepted' : 'Awaiting responses'));
+    if (schedule) controls.append(scheduleControls(challenge,schedule));
     if (challenge.your_action==='respond') {
       const yes=button('Accept',()=>void respond(challenge,'accept',yes));
       const no=button('Decline',()=>void respond(challenge,'decline',no));
@@ -224,7 +270,8 @@
   async function loadBoard() {
     if (!member) return;
     const request = ++listRequest;
-    const {data,error} = await client.rpc('list_clan_challenges',{page_offset:page*pageSize});
+    const {data,error} = await client.rpc('list_clan_challenges',showChosen
+      ? {chosen_id:chosenChallenge} : {page_offset:page*pageSize});
     if (request!==listRequest || !member) return;
     $('#challenge-back').hidden = page===0;
     $('#challenge-more').hidden = !!error || data.length<=pageSize;
@@ -232,15 +279,25 @@
       $('#challenge-board-status').textContent = 'Could not load challenges.';
       return;
     }
-    $('#challenge-board-status').textContent = data.length ? '' : 'No active challenges.';
-    const fingerprint = JSON.stringify([data,canRecord]);
+    const visible = data.slice(0,pageSize);
+    const accepted = visible.filter(challenge=>challenge.status==='accepted').map(challenge=>challenge.id);
+    const times = accepted.length ? await client.rpc('read_clan_challenge_times',{challenge_ids:accepted}) : {data:[]};
+    if (request!==listRequest || !member) return;
+    $('#challenge-board-status').textContent = times.error ? 'Match scheduling could not load.'
+      : data.length ? '' : showChosen ? 'This challenge is no longer active.' : 'No active challenges.';
+    if (showChosen) {
+      const all = button('View all challenges',()=>{ showChosen=false; page=0; void loadBoard(); });
+      $('#challenge-board-status').append(' ',all);
+    }
+    const fingerprint = JSON.stringify([data,times.data,canRecord]);
     if (fingerprint!==lastBoard) {
       lastBoard = fingerprint;
       const shown = new Set(data.slice(0,pageSize).map(item=>item.id));
       for (const [id,result] of artworkUrls) {
         if (!shown.has(id)) { URL.revokeObjectURL(result.url); artworkUrls.delete(id); }
       }
-      list.replaceChildren(...data.slice(0,pageSize).map(challengeCard));
+      const schedules = new Map((times.data ?? []).map(schedule=>[schedule.challenge_id,schedule]));
+      list.replaceChildren(...visible.map(challenge=>challengeCard(challenge,schedules.get(challenge.id))));
     }
     for (const card of list.children) {
       if (!card.querySelector('.challenge-poster img')) void refreshCardArt(card);
@@ -312,6 +369,7 @@
       if (current!==revision) return;
       pending=null;
       page=0;
+      showChosen=false;
       fields.poster.value = '';
       void saveArt(data,file);
       try { await loadBoard(); }

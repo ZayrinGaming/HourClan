@@ -8,6 +8,11 @@
   const save = form.querySelector('button');
   const input = form.elements.activision;
   const url = new URL(location.href);
+  const discordConnect = document.querySelector('#link-discord');
+  const discordDisconnect = document.querySelector('#unlink-discord');
+  const discordStatus = document.querySelector('#gaming-discord-status');
+  let linkResult = url.searchParams.get('discord');
+  if (linkResult) { url.searchParams.delete('discord'); history.replaceState(history.state,'',url); }
   let callback = url.searchParams.has('steam_state') ? url.searchParams.toString() : '';
   if (callback) {
     for (const name of new Set(url.searchParams.keys())) {
@@ -19,6 +24,52 @@
   let member;
   let revision = 0;
   let api;
+
+  function showDiscord(name) {
+    discordConnect.hidden = Boolean(name);
+    discordDisconnect.hidden = !name;
+    const messages = {linked:'Discord account linked.', 'already-linked':'That Discord account is already linked to another member.',
+      expired:'Link request expired. Try again.',cancelled:'Discord linking was cancelled.',failed:'Could not link Discord. Try again.'};
+    discordStatus.textContent = name ? 'Linked Discord account: '+name : messages[linkResult] ?? '';
+    linkResult = null;
+  }
+
+  async function syncDiscord(current) {
+    discordConnect.disabled = discordDisconnect.disabled = true;
+    discordDisconnect.hidden = true;
+    discordStatus.textContent = '';
+    const {data,error} = await api.rpc('my_clan_discord_link');
+    if (current!==revision) return;
+    if (error) { discordStatus.textContent='Discord linking is unavailable.'; return; }
+    showDiscord(data);
+    discordConnect.disabled = discordDisconnect.disabled = false;
+  }
+
+  discordConnect.addEventListener('click',async()=>{
+    const current = revision;
+    discordConnect.disabled = true;
+    try {
+      const {data:{session}} = await api.auth.getSession();
+      if (current!==revision || session?.user.id!==member) return;
+      const response = await fetch('/api/discord/start',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
+      const data = await response.json();
+      if (current!==revision) return;
+      if (!response.ok) throw Error(data.error || 'Could not start Discord linking.');
+      location.assign(data.url);
+    } catch (error) {
+      if (current===revision) { discordStatus.textContent=error.message; discordConnect.disabled=false; }
+    }
+  });
+
+  discordDisconnect.addEventListener('click',async()=>{
+    const current = revision;
+    discordDisconnect.disabled = true;
+    const {error} = await api.rpc('unlink_clan_discord');
+    if (current!==revision) return;
+    if (error) discordStatus.textContent='Could not disconnect Discord.';
+    else { showDiscord(null); discordStatus.textContent='Discord account disconnected.'; }
+    discordDisconnect.disabled=false;
+  });
 
   async function call(route='',method='GET',body) {
     const current = revision;
@@ -77,6 +128,7 @@
       input.value = '';
       status.textContent = '';
       if (section.hidden) return;
+      void syncDiscord(current);
       connect.disabled = unlink.disabled = save.disabled = input.disabled = true;
       try {
         if (callback) {

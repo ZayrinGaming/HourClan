@@ -1,4 +1,5 @@
 export { GamingAccounts } from './gaming-accounts-worker.mjs';
+import { discordChallengeRequest, sendDiscordChallenges } from './discord-challenges-worker.mjs';
 
 const project = 'https://ozebgrshnucrjodqnely.supabase.co';
 const key = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
@@ -73,8 +74,12 @@ async function rpc(name,input,authorization) {
 }
 
 export default {
-  async fetch(request,env) {
+  scheduled(_event,env,ctx) {
+    ctx.waitUntil(sendDiscordChallenges(env,project));
+  },
+  async fetch(request,env,ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/discord/')) return discordChallengeRequest(request,env,ctx,project,key,readUpload);
     if (url.pathname==='/api/account/gaming' || url.pathname.startsWith('/api/account/gaming/')) {
       const authorization = request.headers.get('Authorization');
       if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return empty(401);
