@@ -137,12 +137,12 @@
     </aside>
     <main aria-labelledby="shop-title">
       <div class="catalog" id="merch-shop">
-        <article class="product product-paypal" aria-label="Tactical Edition Tee checkout">
+        <article class="product product-paypal" id="product-tactical-tee" aria-label="Tactical Edition Tee checkout">
           <paypal-add-to-cart-button id="paypal-tactical" data-id="KTLQ3CHD777VW"></paypal-add-to-cart-button>
           <p id="shop-availability" class="checkout-status" role="status">Loading PayPal checkout…</p>
           <p id="paypal-status" class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
         </article>
-        <article class="product" aria-labelledby="birthday-title">
+        <article class="product" id="product-clan-shop" aria-labelledby="birthday-title">
           <div class="art" id="birthday-cover" hidden><img class="product-photo" alt="" referrerpolicy="no-referrer"></div>
           <figure class="art birthday" id="birthday-illustration" aria-label="Illustration of a black Birthday Tee with a blue and purple clan wordmark">
             <div class="shirt" aria-hidden="true"><div class="print"><span class="mark">✧</span><strong>H.O.U.R.</strong></div></div><figcaption>Design illustration</figcaption>
@@ -247,7 +247,7 @@
     </form>
   </dialog>
   <script src="account.js?v=monthly-membership"></script>
-  <script src="clan-points-shop.js?v=account-admin"></script>
+  <script src="clan-points-shop.js?v=merch-links"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const productDialog = $('#product-dialog');
@@ -453,7 +453,7 @@
       section.hidden=$('#merch-drops-link').hidden=true;
       list.replaceChildren();
       if (!user) return;
-      const {data,error}=await client.rpc('list_clan_merch_drops');
+      const {data,error}=await client.rpc('list_clan_merch_drops_with_items');
       if (revision!==merchDropView || error || !data?.length) return;
       for (const drop of data) {
         const article=document.createElement('article');
@@ -466,6 +466,13 @@
         date.textContent=new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(drop.published_at));
         body.textContent=drop.body;
         article.append(heading,date,body);
+        if (drop.item_fragment) {
+          const link = document.createElement('a');
+          link.className = 'button';
+          link.href = '#'+drop.item_fragment;
+          link.textContent = 'View '+drop.item_title;
+          article.append(link);
+        }
         list.append(article);
       }
       section.hidden=$('#merch-drops-link').hidden=false;

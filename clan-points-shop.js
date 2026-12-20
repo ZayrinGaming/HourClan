@@ -55,6 +55,7 @@
 
   function rewardCard(reward) {
     const card = node('article','','reward-card');
+    card.id = 'reward-'+reward.id;
     const src = https(reward.photo_url);
     if (src) {
       const image = node('img');
@@ -91,6 +92,10 @@
       rewards = data;
       catalogStatus.textContent = data.length ? '' : 'No rewards are available yet.';
       renderRewards();
+      if (location.hash.startsWith('#reward-')) {
+        const target = $(location.hash.slice(1));
+        if (target && grid.contains(target)) target.scrollIntoView();
+      }
     } catch {
       if (request===catalogLoad) catalogStatus.textContent = 'Could not load rewards. Refresh to try again.';
     }

@@ -252,6 +252,10 @@
       <section class="account-admin-view" id="shop-admin" aria-labelledby="merch-drop-title" hidden>
         <h2 id="merch-drop-title">Shop Announcements</h2>
         <form id="publish-merch-drop">
+          <label>Link an existing shop item
+            <select name="shop_item" disabled><option value="">No linked item</option></select>
+          </label>
+          <p class="admin-note" id="merch-item-status" role="status"></p>
           <label>Merch drop title <input name="title" maxlength="100" required></label>
           <label>New merch and release details <textarea name="body" rows="6" maxlength="1400" required></textarea></label>
           <button class="button primary" type="submit">Publish merch drop to Shop and Discord</button>
@@ -352,6 +356,10 @@
         $('#admin-reward-claims').replaceChildren();
         $('#discord-admin').hidden = true;
         $('#publish-merch-drop').reset();
+        const itemPicker = $('#publish-merch-drop').elements.shop_item;
+        itemPicker.replaceChildren(new Option('No linked item',''));
+        itemPicker.disabled = true;
+        $('#merch-item-status').textContent = '';
         $('#merch-drop-status').textContent = '';
         pendingMerchDrop = null;
         $('#discord-announcement-hooks').reset();
@@ -392,6 +400,7 @@
       const canOpenShop = !memberAdmin.hidden || shop.data === true;
       $('#account-admin-tab').hidden = !canOpenAdmin;
       $('#account-shop-tab').hidden = !canOpenShop;
+      if (canOpenShop) void loadMerchItems(revision);
       $('#account-tabs').hidden = !canOpenAdmin && !canOpenShop;
       showAccountView();
       if (!memberAdmin.hidden) {
@@ -439,24 +448,47 @@
       } finally { button.disabled=false; }
     });
 
+    async function loadMerchItems(revision) {
+      const picker = $('#publish-merch-drop').elements.shop_item;
+      const status = $('#merch-item-status');
+      status.textContent = 'Loading shop items…';
+      const {data,error} = await client.rpc('list_clan_merch_items');
+      if (revision !== authRevision) return;
+      if (error) {
+        status.textContent = 'Could not load shop items. Refresh to try again.';
+        return;
+      }
+      const selected = picker.value;
+      picker.replaceChildren(new Option('No linked item',''), ...data.map(item => new Option(item.title,item.item_key)));
+      if (data.some(item => item.item_key === selected)) picker.value = selected;
+      picker.disabled = data.length === 0;
+      status.textContent = data.length ? '' : 'No shop items are available.';
+    }
+
     $('#publish-merch-drop').addEventListener('submit',async event=>{
       event.preventDefault();
       const form=event.currentTarget;
       const button=form.querySelector('button');
       const status=$('#merch-drop-status');
       const revision=authRevision;
-      const title=String(new FormData(form).get('title')).trim();
-      const details=String(new FormData(form).get('body')).trim();
+      const values = new FormData(form);
+      const title = String(values.get('title')).trim();
+      const details = String(values.get('body')).trim();
+      const itemKey = values.get('shop_item') || null;
       if (!title || !details) { status.textContent='Enter a title and release details.'; return; }
-      const fingerprint=JSON.stringify([title,details]);
+      const fingerprint=JSON.stringify([title,details,itemKey]);
       if (pendingMerchDrop?.fingerprint!==fingerprint) pendingMerchDrop={fingerprint,id:crypto.randomUUID()};
       button.disabled=true;
       try {
-        const {error}=await client.rpc('publish_clan_merch_drop',{
-          post_id:pendingMerchDrop.id,post_title:title,post_body:details
+        const {error}=await client.rpc('publish_clan_merch_drop_with_item',{
+          post_id:pendingMerchDrop.id,post_title:title,post_body:details,shop_item:itemKey
         });
         if (revision!==authRevision) return;
-        if (error) { status.textContent='Could not publish the merch drop. Try again.'; return; }
+        if (error) {
+          status.textContent = error.code === 'P0002' ? 'That shop item is no longer available. Choose another item and try again.' : 'Could not publish the merch drop. Try again.';
+          if (error.code === 'P0002') void loadMerchItems(revision);
+          return;
+        }
         pendingMerchDrop=null;
         form.reset();
         status.textContent='Merch drop published in the Shop.';
