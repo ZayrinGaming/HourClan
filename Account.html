@@ -63,6 +63,7 @@
       <nav class="account-tabs" id="account-tabs" aria-label="Account views" hidden>
         <a href="#profile" id="account-profile-tab" aria-current="page">Profile</a>
         <a href="#admin" id="account-admin-tab" hidden>Admin</a>
+        <a href="#shop-admin" id="account-shop-tab" hidden>Shop Announcements</a>
       </nav>
       <div id="account-member-view" class="account-member-view">
       <div class="account-sidebar">
@@ -220,15 +221,6 @@
         <ul id="admin-reward-claims" class="member-list" aria-live="polite"></ul>
         <a class="button" href="Shop.html?rewards=manage#reward-admin">Manage rewards</a>
       </section>
-      <section class="clan-section" id="shop-admin" aria-labelledby="merch-drop-title" hidden>
-        <h2 id="merch-drop-title">Shop (Admin)</h2>
-        <form id="publish-merch-drop">
-          <label>Merch drop title <input name="title" maxlength="100" required></label>
-          <label>New merch and release details <textarea name="body" rows="6" maxlength="1400" required></textarea></label>
-          <button class="button primary" type="submit">Publish merch drop to Shop and Discord</button>
-          <output id="merch-drop-status" role="status"></output>
-        </form>
-      </section>
       <section class="clan-section" id="discord-admin" hidden>
         <h2>Discord connections</h2>
         <form id="discord-connections">
@@ -256,6 +248,15 @@
           </form>
         </details>
       </section>
+      </section>
+      <section class="account-admin-view" id="shop-admin" aria-labelledby="merch-drop-title" hidden>
+        <h2 id="merch-drop-title">Shop Announcements</h2>
+        <form id="publish-merch-drop">
+          <label>Merch drop title <input name="title" maxlength="100" required></label>
+          <label>New merch and release details <textarea name="body" rows="6" maxlength="1400" required></textarea></label>
+          <button class="button primary" type="submit">Publish merch drop to Shop and Discord</button>
+          <output id="merch-drop-status" role="status"></output>
+        </form>
       </section>
     </div>
   </main>
@@ -289,17 +290,16 @@
     let memberQuery = '';
     let memberOffset = 0;
     let adminSections = [];
-    let canOpenAdmin = false;
 
     function showAccountView() {
-      const shopView = location.hash === '#shop-admin' && !$('#shop-admin').hidden;
-      const adminView = canOpenAdmin && (location.hash === '#admin' || shopView);
-      $('#account-member-view').hidden = adminView;
+      const shopView = location.hash === '#shop-admin' && !$('#account-shop-tab').hidden;
+      const adminView = location.hash === '#admin' && !$('#account-admin-tab').hidden;
+      $('#account-member-view').hidden = adminView || shopView;
       $('#account-admin-view').hidden = !adminView;
-      $('#account-profile-tab').toggleAttribute('aria-current',!adminView);
-      $('#account-admin-tab').toggleAttribute('aria-current',adminView);
-      $(adminView ? '#account-admin-tab' : '#account-profile-tab').setAttribute('aria-current','page');
-      if (shopView) $('#shop-admin').scrollIntoView();
+      $('#shop-admin').hidden = !shopView;
+      $('#account-tabs [aria-current]').removeAttribute('aria-current');
+      const activeTab = shopView ? '#account-shop-tab' : adminView ? '#account-admin-tab' : '#account-profile-tab';
+      $(activeTab).setAttribute('aria-current','page');
     }
 
     addEventListener('hashchange',showAccountView);
@@ -347,10 +347,10 @@
         $('#signup-admin').hidden = true;
         $('#account-tabs').hidden = true;
         $('#account-admin-tab').hidden = true;
+        $('#account-shop-tab').hidden = true;
         $('#admin-rewards').hidden = true;
         $('#admin-reward-claims').replaceChildren();
         $('#discord-admin').hidden = true;
-        $('#shop-admin').hidden = true;
         $('#publish-merch-drop').reset();
         $('#merch-drop-status').textContent = '';
         pendingMerchDrop = null;
@@ -360,7 +360,6 @@
         $('#discord-connections-status').textContent = '';
         $('#discord-webhook-status').textContent = '';
         $('#register-discord-challenge-status').textContent = '';
-        canOpenAdmin = false;
         showAccountView();
         $('#monthly-signup-code').textContent = '';
         $('#signup-code-status').textContent = '';
@@ -389,10 +388,11 @@
       $('#signup-admin').hidden = memberAdmin.hidden;
       $('#admin-rewards').hidden = memberAdmin.hidden;
       $('#discord-admin').hidden = memberAdmin.hidden;
-      $('#shop-admin').hidden = memberAdmin.hidden && shop.data !== true;
-      canOpenAdmin = isAdmin || !memberAdmin.hidden || !$('#shop-admin').hidden;
-      $('#account-tabs').hidden = !canOpenAdmin;
+      const canOpenAdmin = isAdmin || !memberAdmin.hidden;
+      const canOpenShop = !memberAdmin.hidden || shop.data === true;
       $('#account-admin-tab').hidden = !canOpenAdmin;
+      $('#account-shop-tab').hidden = !canOpenShop;
+      $('#account-tabs').hidden = !canOpenAdmin && !canOpenShop;
       showAccountView();
       if (!memberAdmin.hidden) {
         void loadRewardClaims(revision);
