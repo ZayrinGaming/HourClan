@@ -40,7 +40,6 @@
     .shop-heading { margin-top:24px; }
     h1 { margin:0; font:400 clamp(27px,3vw,42px)/1.03 Georgia,serif; letter-spacing:-.04em; overflow-wrap:anywhere; }
     .subhead { margin:10px 0 0; color:var(--muted); overflow-wrap:anywhere; }
-    #edit-shop { margin-top:16px; }
     .catalog-filter { display:flex; align-items:center; gap:12px; margin:0 0 16px; color:var(--muted); }
     .catalog-filter select { min-height:42px; max-width:100%; padding:7px 12px; border:1px solid var(--line); background:var(--panel); color:var(--paper); font:inherit; }
     .catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,3vw,32px); align-items:start; max-width:960px; }
@@ -157,7 +156,6 @@
         <a href="#merch-drops" aria-controls="merch-drops" hidden>Merch Drops</a>
         <a href="#clan-points-shop" aria-controls="clan-points-shop">Clan-Points Shop</a>
       </nav>
-      <button class="button" id="edit-shop" type="button" aria-haspopup="dialog" hidden>Edit shop</button>
     </aside>
     <main aria-label="HOUR Clan shop">
 
@@ -284,20 +282,6 @@
       </section>
     </main>
   </div>
-  <dialog id="edit-dialog" aria-labelledby="edit-title">
-    <div class="dialog-heading"><h2 id="edit-title">Edit shop</h2><button class="button" type="button" data-close>Close</button></div>
-    <form id="shop-form">
-      <div class="fields"><label>Shop heading <input name="shop_title" maxlength="100" required></label><label>Shop introduction <input name="shop_intro" maxlength="220" required></label></div>
-      <div class="fields"><label>Product name <input name="product_title" maxlength="100" required></label><label>Category <input name="category" maxlength="45" required></label></div>
-      <label>Card summary <input name="summary" maxlength="220" required></label>
-      <label>Product description <textarea name="description" maxlength="4000" rows="5" required></textarea></label>
-      <div class="fields"><label>Price label <input name="price_label" maxlength="80"></label><label>Available sizes <input name="sizes" maxlength="100" placeholder="S, M, L, XL"></label></div>
-      <label>Availability <input name="availability" maxlength="220"></label>
-      <label>Photo URLs, one per line <textarea name="photo_urls" rows="4" maxlength="12000" placeholder="https://…"></textarea></label>
-      <label>PayPal payment link for this product <input name="paypal_link" type="url" maxlength="500" placeholder="https://www.paypal.com/ncp/payment/…"></label>
-      <button class="button primary" type="submit">Publish changes</button><output id="edit-status" role="status"></output>
-    </form>
-  </dialog>
   <dialog id="reward-dialog" aria-labelledby="reward-dialog-title">
     <div class="dialog-heading"><h2 id="reward-dialog-title">Redeem reward</h2><button class="button" type="button" data-close>Close</button></div>
     <form id="reward-confirm">
@@ -321,8 +305,6 @@
       'https://pics.paypal.com/00/p/NWIxOWQwZjUtZGM4Yy00N2UyLTlmODQtODI4ZjQ2OTlkYTFh/image_3.PNG',
       'https://pics.paypal.com/00/p/MmI1M2NmYWItNGFlYy00OWE5LTgwMGQtNDY3MjdiZDVkNTFj/image_3.PNG'
     ];
-    const editDialog = $('#edit-dialog');
-    const shopForm = $('#shop-form');
     const galleryPhoto = $('#gallery-photo');
     const illustration = $('#birthday-illustration').cloneNode(true);
     illustration.removeAttribute('id');
@@ -345,10 +327,6 @@
     const rowId = 'clan-shop';
     let published = shopDefaults;
     let client;
-    let user = null;
-    let isAdmin = false;
-    let hasPublishedRow = false;
-    let authRevision = 0;
     let photoIndex = 0;
     let galleryPhotos = [];
     let galleryTitle = '';
@@ -376,7 +354,6 @@
         else link.removeAttribute('aria-current');
         if (panelId === 'merch-drops') link.hidden = !active && !hasMerchDrops;
       }
-      renderAdmin();
       if (!productPage && (destination.startsWith('product-') || destination.startsWith('reward-'))) {
         const target = document.getElementById(destination);
         if (target && !target.hidden) target.scrollIntoView();
@@ -508,29 +485,10 @@
       setPhoto(0);
     }
 
-    function renderAdmin() {
-      $('#edit-shop').hidden = !isAdmin || !hasPublishedRow || $('#merch-shop').hidden;
-      if (!isAdmin && editDialog.open) editDialog.close();
-    }
-
-    async function syncAdmin(sessionUser) {
-      const revision = ++authRevision;
-      if (user?.id !== sessionUser?.id) isAdmin = false;
-      user = sessionUser;
-      renderAdmin();
-      if (!user) return;
-      const {data,error} = await client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle();
-      if (revision !== authRevision) return;
-      isAdmin = !error && Boolean(data);
-      renderAdmin();
-    }
-
     async function loadShopSettings() {
       const {data,error} = await client.from('shop_settings').select(tableFields.join(',')).eq('id',rowId).maybeSingle();
       if (!error && data) {
-        hasPublishedRow = true;
         applyPublished(data);
-        renderAdmin();
       }
     }
 
@@ -548,42 +506,6 @@
     });
     $('#birthday-cover').addEventListener('error',() => { $('#birthday-cover').hidden = true; $('#birthday-illustration').hidden = false; });
     $('#birthday-alternate').addEventListener('error',() => { $('#birthday-alternate').hidden = true; });
-    $('#edit-shop').addEventListener('click',() => {
-      if (!isAdmin || !hasPublishedRow) return;
-      for (const field of tableFields) shopForm.elements[field].value = field === 'photo_urls' ? published[field].join('\n') : published[field];
-      $('#edit-status').textContent = '';
-      editDialog.showModal();
-    });
-    shopForm.addEventListener('submit',async event => {
-      event.preventDefault();
-      if (!isAdmin || !hasPublishedRow) return;
-      const status = $('#edit-status');
-      const values = new FormData(shopForm);
-      const next = Object.fromEntries(tableFields.map(field => [field,values.get(field).trim()]));
-      next.photo_urls = next.photo_urls.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
-      if (next.photo_urls.length > 8 || next.photo_urls.some(url => !httpsUrl(url))) {
-        status.textContent = 'Enter up to eight HTTPS photo URLs.';
-        return;
-      }
-      if (next.paypal_link && !paypalLink(next.paypal_link)) {
-        status.textContent = 'Use a PayPal payment link from paypal.com/ncp/payment/.';
-        return;
-      }
-      const submit = shopForm.querySelector('button[type="submit"]');
-      submit.disabled = true;
-      status.textContent = 'Publishing…';
-      try {
-        const {data,error} = await client.from('shop_settings').update(next).eq('id',rowId).select(tableFields.join(',')).single();
-        if (error || !data) { status.textContent = 'Publish failed. Confirm your admin access and try again.'; return; }
-        applyPublished(data);
-        status.textContent = 'Changes published.';
-      } catch {
-        status.textContent = 'Publish failed. Try again.';
-      } finally {
-        submit.disabled = false;
-      }
-    });
-
     for (let index=0;index<28;index++) {
       const firefly = document.createElement('i');
       firefly.style.cssText = `--x:${Math.random()*100}%;--y:${Math.random()*100}%;--dx:${Math.random()*24-12}vw;--dy:${Math.random()*22-11}vh;--duration:${6+Math.random()*9}s;--delay:${-Math.random()*12}s`;
@@ -643,7 +565,6 @@
     void window.hourClanAccount.observe({
       button:$('#account'), points:$('#points'),
       onSession(user) {
-        void syncAdmin(user);
         void loadMerchDrops(user);
         void window.hourClanRewards.session(user);
       },
