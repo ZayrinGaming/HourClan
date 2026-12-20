@@ -203,7 +203,7 @@
       </section>
       <section id="member-admin" aria-labelledby="member-admin-title" hidden>
         <h2 id="member-admin-title">Manage member permissions</h2>
-        <p class="admin-note">Choose which sections each member can manage. Shop permissions are separate.</p>
+        <p class="admin-note">Choose which sections each member can manage. Shop Posts lets members publish merch drops to the Shop and Discord.</p>
         <form id="member-search">
           <label>Search by gamertag or email <input name="query" type="search" maxlength="254"></label>
           <button class="button" type="submit">Find members</button>
@@ -292,12 +292,14 @@
     let canOpenAdmin = false;
 
     function showAccountView() {
-      const adminView = canOpenAdmin && location.hash === '#admin';
+      const shopView = location.hash === '#shop-admin' && !$('#shop-admin').hidden;
+      const adminView = canOpenAdmin && (location.hash === '#admin' || shopView);
       $('#account-member-view').hidden = adminView;
       $('#account-admin-view').hidden = !adminView;
       $('#account-profile-tab').toggleAttribute('aria-current',!adminView);
       $('#account-admin-tab').toggleAttribute('aria-current',adminView);
       $(adminView ? '#account-admin-tab' : '#account-profile-tab').setAttribute('aria-current','page');
+      if (shopView) $('#shop-admin').scrollIntoView();
     }
 
     addEventListener('hashchange',showAccountView);
@@ -377,7 +379,7 @@
       const [admin,owner,shop] = await Promise.all([
         client.rpc('can_admin_site_section',{section_name:'clan-points'}),
         client.rpc('is_shop_owner'),
-        client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle()
+        client.rpc('can_publish_clan_merch_drops')
       ]);
       if (revision !== authRevision) return;
       isAdmin = !admin.error && admin.data === true;
@@ -387,7 +389,7 @@
       $('#signup-admin').hidden = memberAdmin.hidden;
       $('#admin-rewards').hidden = memberAdmin.hidden;
       $('#discord-admin').hidden = memberAdmin.hidden;
-      $('#shop-admin').hidden = memberAdmin.hidden && !shop.data;
+      $('#shop-admin').hidden = memberAdmin.hidden && shop.data !== true;
       canOpenAdmin = isAdmin || !memberAdmin.hidden || !$('#shop-admin').hidden;
       $('#account-tabs').hidden = !canOpenAdmin;
       $('#account-admin-tab').hidden = !canOpenAdmin;
@@ -569,7 +571,7 @@
       row.append(info);
       const access = document.createElement('div');
       access.className = 'section-access';
-      const order = ['events','forums','war-room','clan-points'];
+      const order = ['events','forums','war-room','clan-points','shop-posts'];
       const rank = key => order.includes(key) ? order.indexOf(key) : order.length;
       for (const section of [...adminSections].sort((a,b)=>rank(a.key)-rank(b.key))) {
         const label = document.createElement('label');
