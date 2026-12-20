@@ -30,6 +30,59 @@ function bytes(hex) {
   return Uint8Array.from(hex.match(/../g),pair=>Number.parseInt(pair,16));
 }
 
+const easternClock = new Intl.DateTimeFormat('en-CA',{
+  timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+
+export function challengeStart(date,time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')) return null;
+  const wall = `${date}T${time}`;
+  const base = Date.parse(wall+'Z');
+  if (!Number.isFinite(base) || new Date(base).toISOString().slice(0,16)!==wall) return null;
+  const matches = [4,5].map(offset=>new Date(base+offset*3600000)).filter(instant=>{
+    const parts = Object.fromEntries(easternClock.formatToParts(instant).map(part=>[part.type,part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`===wall;
+  });
+  return matches.length===1 ? matches[0].toISOString() : null;
+}
+
+const privateReply = content => json({type:4,data:{content,flags:64,allowed_mentions:{parse:[]}}});
+
+function deferredReply(ctx,payload,run) {
+  ctx.waitUntil((async()=>{
+    let content;
+    try { content=await run(); } catch { content='Discord could not update the challenge. Try again.'; }
+    await requestJson(discord+'/webhooks/'+payload.application_id+'/'+encodeURIComponent(payload.token)+'/messages/@original',{
+      method:'PATCH',headers:discordJson,body:JSON.stringify({content,allowed_mentions:{parse:[]}})
+    }).catch(()=>{});
+  })());
+  return json({type:5,data:{flags:64}});
+}
+
+function slashChallenge(payload,actor,ctx,call) {
+  const options=Object.fromEntries((payload.data.options ?? []).map(({name,value})=>[name,value]));
+  if (!discordId.test(payload.id ?? '') || !discordId.test(options.player ?? '') || options.player===actor) {
+    return privateReply('Choose another player to challenge.');
+  }
+  const start=challengeStart(options.date,options.time);
+  if (!start || Date.parse(start)<=Date.now()) return privateReply('Choose a valid future date and time in Eastern Time. Use YYYY-MM-DD and 24-hour HH:MM.');
+  const stable='d15c0ad'+payload.id.padStart(25,'0');
+  const requestId=`${stable.slice(0,8)}-${stable.slice(8,12)}-${stable.slice(12,16)}-${stable.slice(16,20)}-${stable.slice(20)}`;
+  return deferredReply(ctx,payload,async()=>{
+    const result=await call('start_discord_1v1',{request_id:requestId,challenger_id:actor,opponent_id:options.player,
+      proposed_start:start,guild_id:payload.guild_id,channel_id:payload.channel_id});
+    const messages={
+      'wrong-channel':'Use /challenge in the #challenger channel.',
+      'invalid-time':'Choose a future date and time within the next year.',
+      'link-account':'Link Discord to your HourClan account first: '+site+'/Account.html',
+      'opponent-unlinked':'That player must link Discord to their HourClan account before they can be challenged.',
+      'self-challenge':'Choose another player to challenge.'
+    };
+    if (result?.status==='created' && uuid.test(result.id)) return `1v1 created for <t:${Math.floor(Date.parse(start)/1000)}:F> (proposed).\n${site}/Challenger.html?challenge=${result.id}`;
+    return messages[result?.status] ?? result?.message ?? 'Could not create the challenge. Try again.';
+  });
+}
+
 async function interaction(request,env,ctx,call,readUpload) {
   if (!/^[a-f0-9]{64}$/i.test(env.DISCORD_PUBLIC_KEY ?? '')) return json({},503);
   const signature = request.headers.get('X-Signature-Ed25519') ?? '';
@@ -46,13 +99,14 @@ async function interaction(request,env,ctx,call,readUpload) {
   if (!await crypto.subtle.verify('Ed25519',publicKey,bytes(signature),signed)) return json({},401);
   const payload = JSON.parse(new TextDecoder().decode(body));
   if (payload.type===1) return json({type:1});
-  if (payload.type!==3 || payload.application_id!==env.DISCORD_CLIENT_ID) return json({},400);
-  const [,decision,challenge] = /^(?:hour):(accept|decline):([\da-f-]+)$/i.exec(payload.data?.custom_id ?? '') ?? [];
+  if (payload.application_id!==env.DISCORD_CLIENT_ID) return json({},400);
   const actor = payload.member?.user?.id;
-  if (!uuid.test(challenge ?? '') || ![actor,payload.guild_id,payload.channel_id].every(id=>discordId.test(id ?? ''))) {
-    return json({type:4,data:{content:'This challenge action is unavailable.',flags:64}});
-  }
-  ctx.waitUntil((async()=>{
+  if (![actor,payload.guild_id,payload.channel_id].every(id=>discordId.test(id ?? ''))) return privateReply('This challenge action is unavailable.');
+  if (payload.type===2 && payload.data?.name==='challenge') return slashChallenge(payload,actor,ctx,call);
+  if (payload.type!==3) return json({},400);
+  const [,decision,challenge] = /^(?:hour):(accept|decline):([\da-f-]+)$/i.exec(payload.data?.custom_id ?? '') ?? [];
+  if (!uuid.test(challenge ?? '')) return privateReply('This challenge action is unavailable.');
+  return deferredReply(ctx,payload,async()=>{
     const messages = {
       accepted:'Everyone has accepted. Open the challenge to propose or confirm a time.',
       waiting:'Your acceptance is saved. Scheduling opens when everyone accepts.',
@@ -61,15 +115,32 @@ async function interaction(request,env,ctx,call,readUpload) {
       inactive:'This challenge has already ended.',
       unavailable:'This button is only available to players invited to this challenge.'
     };
-    let result;
-    try { result = await call('respond_to_discord_challenge',{challenge,account_id:actor,decision,
-      guild_id:payload.guild_id,channel_id:payload.channel_id}); } catch { result = null; }
+    const result = await call('respond_to_discord_challenge',{challenge,account_id:actor,decision,
+      guild_id:payload.guild_id,channel_id:payload.channel_id});
     const link = result==='link-account' ? site+'/Account.html' : site+'/Challenger.html?challenge='+challenge;
-    await requestJson(discord+'/webhooks/'+payload.application_id+'/'+encodeURIComponent(payload.token)+'/messages/@original',{
-      method:'PATCH',headers:discordJson,body:JSON.stringify({content:(messages[result] ?? 'Could not update the challenge. Try again.')+'\n'+link})
-    }).catch(()=>{});
-  })());
-  return json({type:5,data:{flags:64}});
+    return (messages[result] ?? 'Could not update the challenge. Try again.')+'\n'+link;
+  });
+}
+
+async function registerChallengeCommand(request,env,project,key) {
+  const authorization=request.headers.get('Authorization');
+  if (!authorization?.startsWith('Bearer ') || authorization.length>6000) return json({},401);
+  const allowed=await database(project,key,'is_shop_owner',{},authorization).catch(()=>false);
+  if (allowed!==true) return json({},403);
+  const settings=await database(project,key,'read_clan_discord_settings',{},authorization);
+  const [,guild]=/^https:\/\/discord\.com\/channels\/(\d{17,25})\/\d{17,25}\/?$/.exec(settings?.challenger ?? '') ?? [];
+  if (!guild) return json({error:'Save the Challenger channel link first.'},400);
+  if (!env.DISCORD_BOT_TOKEN || !discordId.test(env.DISCORD_CLIENT_ID ?? '')) return json({error:'Discord bot credentials are missing.'},503);
+  const command=await requestJson(`${discord}/applications/${env.DISCORD_CLIENT_ID}/guilds/${guild}/commands`,{
+    method:'POST',headers:{...discordJson,Authorization:'Bot '+env.DISCORD_BOT_TOKEN},body:JSON.stringify({
+      name:'challenge',description:'Start a HOUR Clan 1v1 with a proposed match time',type:1,options:[
+        {name:'player',description:'The Discord member you want to challenge',type:6,required:true},
+        {name:'date',description:'Match date in Eastern Time (YYYY-MM-DD)',type:3,required:true,min_length:10,max_length:10},
+        {name:'time',description:'Match time in Eastern Time (24-hour HH:MM)',type:3,required:true,min_length:5,max_length:5}
+      ]
+    })
+  });
+  return json({registered:command?.name==='challenge' && discordId.test(command.id ?? '')});
 }
 
 export async function discordChallengeRequest(request,env,ctx,project,key,readUpload) {
@@ -78,6 +149,7 @@ export async function discordChallengeRequest(request,env,ctx,project,key,readUp
   const call = (name,args) => database(project,secret,name,args);
   try {
     if (url.pathname==='/api/discord/interactions' && request.method==='POST') return await interaction(request,env,ctx,call,readUpload);
+    if (url.pathname==='/api/discord/register-challenge' && request.method==='POST') return await registerChallengeCommand(request,env,project,key);
     if (!secret || !env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) return json({error:'Discord linking is awaiting setup.'},503);
     if (url.pathname==='/api/discord/start' && request.method==='POST') {
       const authorization = request.headers.get('Authorization');
@@ -113,14 +185,16 @@ function challengePlayer({discord_id,name}) {
 export async function sendDiscordChallenges(env,project) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_SUPABASE_SECRET) return;
   const call = (name,args) => database(project,env.DISCORD_SUPABASE_SECRET,name,args);
-  const notifications = await call('claim_discord_challenge_announcements',{});
-  await Promise.allSettled(notifications.map(async ({challenge,format,channel,team_one,team_two,mentions})=>{
+  const notifications = await call('claim_discord_challenge_command_announcements',{});
+  await Promise.allSettled(notifications.map(async ({challenge,format,channel,team_one,team_two,mentions,starts_at})=>{
     if (!uuid.test(challenge) || !discordId.test(channel)) return;
     const users = mentions.filter(id=>discordId.test(id));
     const challengers = team_one.map(challengePlayer).join(' and ');
     const opponents = team_two.map(challengePlayer).join(' and ');
     const verb = team_one.length===1 ? 'wants' : 'want';
-    const content = `${challengers} ${verb} to challenge ${opponents} to a ${format}.`;
+    const start=starts_at ? Math.floor(Date.parse(starts_at)/1000) : null;
+    const proposed=Number.isFinite(start) ? `\nProposed time: <t:${start}:F>` : '';
+    const content = `${challengers} ${verb} to challenge ${opponents} to a ${format}.${proposed}`;
     await requestJson(discord+'/channels/'+channel+'/messages',{method:'POST',
       headers:{...discordJson,Authorization:'Bot '+env.DISCORD_BOT_TOKEN},body:JSON.stringify({content,
         allowed_mentions:{parse:[],users},nonce:challenge.replaceAll('-','').slice(0,24),enforce_nonce:true,

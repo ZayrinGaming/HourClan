@@ -231,6 +231,8 @@
           <button class="button primary" type="submit">Save Discord connections</button>
           <output id="discord-connections-status" role="status"></output>
         </form>
+        <button class="button" id="register-discord-challenge" type="button">Enable Discord /challenge</button>
+        <output id="register-discord-challenge-status" role="status"></output>
       </section>
       </section>
     </div>
@@ -326,6 +328,7 @@
         $('#discord-connections').reset();
         $('#discord-connections-status').textContent = '';
         $('#discord-webhook-status').textContent = '';
+        $('#register-discord-challenge-status').textContent = '';
         canOpenAdmin = false;
         showAccountView();
         $('#monthly-signup-code').textContent = '';
@@ -407,6 +410,26 @@
         if (revision === authRevision) status.textContent = error?.code === '22023'
           ? 'Check the Discord channel, event, and webhook URLs.' : 'Could not save the Discord connections.';
       } finally { button.disabled = false; }
+    });
+
+    $('#register-discord-challenge').addEventListener('click',async event => {
+      const button=event.currentTarget;
+      const status=$('#register-discord-challenge-status');
+      const revision=authRevision;
+      button.disabled=true;
+      try {
+        const {data:{session}}=await client.auth.getSession();
+        if (!session || revision!==authRevision) return;
+        const response=await fetch('/api/discord/register-challenge',{
+          method:'POST',headers:{Authorization:'Bearer '+session.access_token}
+        });
+        const result=await response.json();
+        if (revision!==authRevision) return;
+        status.textContent=result.registered ? 'Discord /challenge is enabled for your server.'
+          : result.error || 'Could not enable Discord /challenge. Try again.';
+      } catch {
+        if (revision===authRevision) status.textContent='Could not enable Discord /challenge. Try again.';
+      } finally { button.disabled=false; }
     });
 
     async function loadPointRecipients(revision) {
