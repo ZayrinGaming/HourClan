@@ -41,18 +41,36 @@
     h1 { margin:0; font:400 clamp(27px,3vw,42px)/1.03 Georgia,serif; letter-spacing:-.04em; overflow-wrap:anywhere; }
     .subhead { margin:10px 0 0; color:var(--muted); overflow-wrap:anywhere; }
     #edit-shop { margin-top:16px; }
-    .catalog { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); gap:clamp(18px,3vw,34px); align-items:start; max-width:920px; }
+    .catalog-filter { display:flex; align-items:center; gap:12px; margin:0 0 16px; color:var(--muted); }
+    .catalog-filter select { min-height:42px; max-width:100%; padding:7px 12px; border:1px solid var(--line); background:var(--panel); color:var(--paper); font:inherit; }
+    .catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,3vw,32px); align-items:start; max-width:960px; }
     .product { min-width:0; }
-    .product-info { padding:13px 8px 18px; text-align:center; overflow-wrap:anywhere; }
-    .product-info h2 { margin:2px 0 5px; font:400 clamp(22px,2.5vw,29px)/1.12 Georgia,serif; }
-    .product-info p { color:var(--muted); margin:0 0 10px; }
-    .product-info .price { color:var(--gold); font-size:14px; }
-    .product-info .button { margin-top:3px; }
+    .product-card { display:grid; grid-template-rows:auto 1fr; height:100%; overflow:hidden; text-decoration:none; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+    .product-card:hover,.product-card:focus-visible { border-color:var(--gold); }
+    .product-media { position:relative; display:grid; aspect-ratio:1; overflow:hidden; background:radial-gradient(ellipse at 50% 35%,#453556,#241929 68%); }
+    .product-media > * { grid-area:1 / 1; width:100%; height:100%; }
+    .product-media .art { aspect-ratio:1; border:0; }
+    .product-media .product-photo { padding:6%; background:transparent; }
+    .product-media .alternate-photo { opacity:0; transition:opacity .22s ease; background:#261b2d; }
+    .product-card:hover .alternate-photo,.product-card:focus-visible .alternate-photo { opacity:1; }
+    .product-info { display:flex; flex-direction:column; align-items:flex-start; min-height:132px; gap:6px; padding:clamp(12px,2.5vw,22px); overflow-wrap:anywhere; }
+    .product-info h2 { margin:0; font:400 clamp(19px,2.4vw,28px)/1.15 Georgia,serif; }
+    .product-info .price { margin:auto 0 0; padding-top:8px; font-size:14px; }
+    .product-info .card-more { color:var(--muted); font-size:12px; }
+    .product-page header,.product-page main { grid-column:1 / -1; }
+    .product-page main { max-width:1200px; width:100%; margin-inline:auto; }
+    .product-back { display:inline-block; margin-bottom:20px; color:var(--gold); }
+    .product-detail-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; gap:clamp(22px,4vw,56px); }
+    .product-detail-layout > * { min-width:0; }
+    .product-detail-copy { padding:clamp(14px,2.7vw,34px); border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+    .product-detail-copy h1 { margin:8px 0 12px; }
+    .product-detail-copy .price { margin:0 0 12px; }
+    .product-detail-copy a { text-decoration:none; }
+    #black-widow-checkout #carousel-container-KTLQ3CHD777VW { display:none !important; }
     .merch-drop-post { padding:14px 0; border-top:1px solid var(--line); }
     .merch-drop-post h3 { margin:0 0 4px; }
     .merch-drop-post time { color:var(--muted); }
     .merch-drop-post p { white-space:pre-wrap; overflow-wrap:anywhere; margin:10px 0 0; }
-    .product-paypal { padding:clamp(10px,2vw,18px); background:var(--panel); border:1px solid var(--line); }
     .checkout-status { font-size:12px; }
     .kind { color:var(--gold); font-size:10px; text-transform:uppercase; letter-spacing:.13em; font-weight:800; }
     .art { position:relative; display:grid; place-items:center; aspect-ratio:1.12; margin:0; overflow:hidden; border:1px solid var(--line); background:radial-gradient(ellipse at 48% 43%,#655044,#332339 55%,#1a1125); }
@@ -72,13 +90,12 @@
     .dialog-heading h2 { margin:0; font:400 28px/1.1 Georgia,serif; }
     .detail-copy { white-space:pre-wrap; }
     .product-photo { display:block; width:100%; height:100%; min-height:0; object-fit:contain; background:#160f1d; }
-    .gallery { position:relative; margin-top:14px; }
-    .gallery .art { aspect-ratio:1.8; }
-    .gallery .shirt { width:58%; height:93%; }
-    .gallery img { width:100%; height:min(40vh,320px); object-fit:contain; }
-    .gallery [data-gallery] { position:absolute; top:50%; transform:translateY(-50%); }
-    [data-gallery="previous"] { left:6px; }
-    [data-gallery="next"] { right:6px; }
+    .gallery { display:grid; aspect-ratio:1; overflow:hidden; background:radial-gradient(ellipse at 50% 35%,#453556,#201526 70%); border:1px solid var(--line); border-radius:10px; }
+    .gallery > * { grid-area:1 / 1; width:100%; height:100%; }
+    .gallery .art { aspect-ratio:1; border:0; }
+    .gallery img { padding:5%; object-fit:contain; }
+    .gallery-controls { display:flex; align-items:center; gap:10px; margin-top:12px; }
+    .gallery-controls output { min-width:4ch; text-align:center; }
     .thumbnails { display:flex; gap:6px; flex-wrap:wrap; margin:9px 0 0; }
     .thumbnails button { background:#160f1d; border:1px solid var(--line); padding:2px; }
     .thumbnails button[aria-pressed="true"] { border-color:var(--gold); }
@@ -106,8 +123,10 @@
     @media (max-width:470px) {
       .account-cart { margin-left:auto; }
       nav { width:100%; justify-content:space-between; }
-      .fields { grid-template-columns:1fr; }
+      .fields,.catalog { grid-template-columns:1fr; }
     }
+    @media (max-width:735px) { .product-detail-layout { grid-template-columns:1fr; } }
+    @media (prefers-reduced-motion:reduce) { .product-media .alternate-photo { transition:none; } }
   </style>
   <link rel="stylesheet" href="clan-points-shop.css">
   <script defer src="https://www.paypalobjects.com/ncp/cart/cart.js" data-merchant-id="WH9MCCS7SSNXE"></script>
@@ -125,7 +144,7 @@
         </div>
       </div>
     </header>
-    <aside class="shop-sidebar" aria-labelledby="shop-title">
+    <aside class="shop-sidebar" id="shop-sidebar" aria-labelledby="shop-title">
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
       <div class="shop-heading">
         <h1 id="shop-title">Clan shop</h1>
@@ -138,27 +157,79 @@
       </nav>
       <button class="button" id="edit-shop" type="button" aria-haspopup="dialog" hidden>Edit shop</button>
     </aside>
-    <main aria-labelledby="shop-title">
-      <div class="catalog" id="merch-shop">
-        <article class="product product-paypal" id="product-tactical-tee" aria-label="Tactical Edition Tee checkout">
-          <paypal-add-to-cart-button id="paypal-tactical" data-id="KTLQ3CHD777VW"></paypal-add-to-cart-button>
-          <p id="shop-availability" class="checkout-status" role="status">Loading PayPal checkout…</p>
-          <p id="paypal-status" class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
-        </article>
-        <article class="product" id="product-clan-shop" aria-labelledby="birthday-title">
-          <div class="art" id="birthday-cover" hidden><img class="product-photo" alt="" referrerpolicy="no-referrer"></div>
-          <figure class="art birthday" id="birthday-illustration" aria-label="Illustration of a black Birthday Tee with a blue and purple clan wordmark">
-            <div class="shirt" aria-hidden="true"><div class="print"><span class="mark">✧</span><strong>H.O.U.R.</strong></div></div><figcaption>Design illustration</figcaption>
-          </figure>
-          <div class="product-info">
-            <span class="kind" id="birthday-category">Member gear</span>
-            <h2 id="birthday-title">Birthday Tee</h2>
-            <p class="price" id="birthday-price">Free for clan members</p>
-            <p id="birthday-summary">Clan member birthday shirt with an iridescent H.O.U.R. logo.</p>
-            <button class="button" type="button" id="view-details" aria-haspopup="dialog">View details</button>
+    <main aria-label="HOUR Clan shop">
+
+      <section id="merch-shop" aria-label="Merch Shop">
+        <label class="catalog-filter">Category
+          <select id="merch-category"><option value="">All merchandise</option></select>
+        </label>
+        <div class="catalog">
+          <article class="product" id="product-tactical-tee">
+            <a class="product-card" href="Shop.html?product=black-widow" aria-labelledby="black-widow-title">
+              <div class="product-media">
+                <img class="product-photo" src="https://pics.paypal.com/00/p/YTVjZGQ1YmQtM2IyZi00MGY3LThhMTAtNjU0NTg5NDhjMDhk/image_3.PNG" alt="" width="600" height="600">
+                <img class="product-photo alternate-photo" src="https://pics.paypal.com/00/p/MTk4NzQ2ZmUtNGNmYi00MDZjLWI5OTAtNjM2NDM1NzQwZmQ3/image_3.PNG" alt="" width="600" height="600" hidden>
+              </div>
+              <div class="product-info">
+                <span class="kind">Apparel</span>
+                <h2 id="black-widow-title">Black Widow | Time Is Ours T-Shirt</h2>
+                <p class="price">From $20.00</p>
+                <span class="card-more" aria-hidden="true">View product →</span>
+              </div>
+            </a>
+          </article>
+          <article class="product" id="product-clan-shop">
+            <a class="product-card" href="Shop.html?product=birthday-tee" aria-labelledby="birthday-title" aria-describedby="birthday-summary">
+              <div class="product-media">
+                <img class="product-photo" id="birthday-cover" alt="" referrerpolicy="no-referrer" hidden>
+                <img class="product-photo alternate-photo" id="birthday-alternate" alt="" referrerpolicy="no-referrer" loading="lazy" hidden>
+                <figure class="art birthday" id="birthday-illustration" aria-label="Illustration of the H.O.U.R. Clan Birthday Tee">
+                  <div class="shirt" aria-hidden="true"><div class="print"><span class="mark">✦</span><strong>H.O.U.R.</strong></div></div><figcaption>Design illustration</figcaption>
+                </figure>
+              </div>
+              <div class="product-info">
+                <span class="kind" id="birthday-category">Member gear</span>
+                <h2 id="birthday-title">Birthday Tee</h2>
+                <p id="birthday-summary" hidden></p>
+                <p class="price" id="birthday-price">Free for clan members</p>
+                <span class="card-more" aria-hidden="true">View product →</span>
+              </div>
+            </a>
+          </article>
+        </div>
+      </section>
+      <section id="product-page" aria-label="Product details" hidden>
+        <a class="product-back" href="Shop.html#merch-shop">← Back to Merch Shop</a>
+        <div class="product-detail-layout">
+          <div>
+            <div class="gallery" id="gallery" aria-label="Product photos">
+              <img id="gallery-photo" alt="" referrerpolicy="no-referrer" hidden>
+            </div>
+            <div class="gallery-controls" id="gallery-controls" hidden>
+              <button class="button" type="button" data-gallery="previous" aria-label="Previous photo">←</button>
+              <output id="gallery-count" aria-live="polite"></output>
+              <button class="button" type="button" data-gallery="next" aria-label="Next photo">→</button>
+            </div>
+            <div class="thumbnails" id="thumbnails" aria-label="Choose a product photo" hidden></div>
           </div>
-        </article>
-      </div>
+          <div class="product-detail-copy" id="birthday-details" hidden>
+            <span class="kind" id="detail-category"></span>
+            <h1 id="product-title"></h1>
+            <p class="price" id="detail-price"></p>
+            <p id="detail-sizes" hidden></p>
+            <a class="button primary" id="detail-purchase" hidden>Buy with PayPal</a>
+            <p class="hint" id="detail-availability"></p>
+            <p class="detail-copy" id="detail-copy"></p>
+          </div>
+          <div class="product-detail-copy" id="black-widow-checkout" hidden>
+            <span class="kind">Apparel</span>
+            <h1 id="paypal-loading-title">Black Widow | Time Is Ours T-Shirt</h1>
+            <paypal-add-to-cart-button id="paypal-tactical" data-id="KTLQ3CHD777VW"></paypal-add-to-cart-button>
+            <p id="shop-availability" class="checkout-status" role="status">Loading PayPal checkout.</p>
+            <p id="paypal-status" class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
+          </div>
+        </div>
+      </section>
       <section class="points-shop" id="merch-drops" aria-labelledby="merch-drops-heading" hidden>
         <h2 id="merch-drops-heading">Merch Drops</h2>
         <p id="merch-drop-status" role="status">Loading merch drops.</p>
@@ -211,20 +282,6 @@
       </section>
     </main>
   </div>
-  <dialog id="product-dialog" aria-labelledby="product-title">
-    <div class="dialog-heading"><h2 id="product-title"></h2><button class="button" type="button" data-close>Close</button></div>
-    <div class="gallery" id="gallery" aria-label="Product photos">
-      <img id="gallery-photo" alt="" referrerpolicy="no-referrer" hidden>
-      <button class="button" type="button" data-gallery="previous" aria-label="Previous photo" hidden>‹</button>
-      <button class="button" type="button" data-gallery="next" aria-label="Next photo" hidden>›</button>
-    </div>
-    <div class="thumbnails" id="thumbnails" aria-label="Choose a product photo" hidden></div>
-    <p class="price" id="detail-price"></p>
-    <p class="detail-copy" id="detail-copy"></p>
-    <p id="detail-sizes" hidden></p>
-    <p class="hint" id="detail-availability"></p>
-    <a class="button primary" id="detail-purchase" hidden>Buy with PayPal</a>
-  </dialog>
   <dialog id="edit-dialog" aria-labelledby="edit-title">
     <div class="dialog-heading"><h2 id="edit-title">Edit shop</h2><button class="button" type="button" data-close>Close</button></div>
     <form id="shop-form">
@@ -254,7 +311,14 @@
   <script src="clan-points-shop.js?v=merch-links"></script>
   <script>
     const $ = selector => document.querySelector(selector);
-    const productDialog = $('#product-dialog');
+    const requestedProduct = new URLSearchParams(location.search).get('product');
+    const productPage = ['black-widow','birthday-tee'].includes(requestedProduct) ? requestedProduct : '';
+    const blackWidowPhotos = [
+      'https://pics.paypal.com/00/p/YTVjZGQ1YmQtM2IyZi00MGY3LThhMTAtNjU0NTg5NDhjMDhk/image_3.PNG',
+      'https://pics.paypal.com/00/p/MTk4NzQ2ZmUtNGNmYi00MDZjLWI5OTAtNjM2NDM1NzQwZmQ3/image_3.PNG',
+      'https://pics.paypal.com/00/p/NWIxOWQwZjUtZGM4Yy00N2UyLTlmODQtODI4ZjQ2OTlkYTFh/image_3.PNG',
+      'https://pics.paypal.com/00/p/MmI1M2NmYWItNGFlYy00OWE5LTgwMGQtNDY3MjdiZDVkNTFj/image_3.PNG'
+    ];
     const editDialog = $('#edit-dialog');
     const shopForm = $('#shop-form');
     const galleryPhoto = $('#gallery-photo');
@@ -284,11 +348,16 @@
     let hasPublishedRow = false;
     let authRevision = 0;
     let photoIndex = 0;
+    let galleryPhotos = [];
+    let galleryTitle = '';
     let hasMerchDrops = false;
     const shopLinks = [...$('#shop-views').querySelectorAll('a')];
 
     function showShopView() {
       const destination = location.hash.slice(1);
+      $('.site').classList.toggle('product-page',Boolean(productPage));
+      $('#shop-sidebar').hidden = Boolean(productPage);
+      $('#product-page').hidden = !productPage;
       const managingRewards = !destination && new URLSearchParams(location.search).get('rewards') === 'manage';
       let section = 'merch-shop';
       if (destination === 'merch-drops') {
@@ -299,14 +368,14 @@
 
       for (const link of shopLinks) {
         const panelId = link.getAttribute('aria-controls');
-        const active = panelId === section;
+        const active = !productPage && panelId === section;
         document.getElementById(panelId).hidden = !active;
         if (active) link.setAttribute('aria-current','page');
         else link.removeAttribute('aria-current');
         if (panelId === 'merch-drops') link.hidden = !active && !hasMerchDrops;
       }
       renderAdmin();
-      if (destination.startsWith('product-') || destination.startsWith('reward-')) {
+      if (!productPage && (destination.startsWith('product-') || destination.startsWith('reward-'))) {
         const target = document.getElementById(destination);
         if (target && !target.hidden) target.scrollIntoView();
       }
@@ -340,7 +409,7 @@
       const photoUrls = Array.isArray(row.photo_urls) ? row.photo_urls.filter(url => httpsUrl(url)).slice(0,8) : [];
       published = {...shopDefaults,...row,photo_urls:photoUrls};
       renderProduct();
-      if (productDialog.open) renderDetails();
+      if (productPage === 'birthday-tee') renderDetails();
     }
 
     function renderProduct() {
@@ -352,27 +421,44 @@
       const cardPrice = $('#birthday-price');
       cardPrice.textContent = published.price_label;
       cardPrice.hidden = !published.price_label;
-      $('#view-details').setAttribute('aria-label','View details for '+published.product_title);
+
       const cover = $('#birthday-cover');
-      const photo = cover.querySelector('img');
-      cover.hidden = !published.photo_urls.length;
-      $('#birthday-illustration').hidden = !cover.hidden;
-      if (!cover.hidden) {
-        photo.alt = published.product_title;
-        photo.src = published.photo_urls[0];
-      } else {
-        photo.removeAttribute('src');
-      }
+      const alternate = $('#birthday-alternate');
+      const [primaryPhoto,alternatePhoto] = published.photo_urls;
+      cover.hidden = !primaryPhoto;
+      alternate.hidden = !alternatePhoto;
+      $('#birthday-illustration').hidden = Boolean(primaryPhoto);
+      if (primaryPhoto) cover.src = primaryPhoto;
+      else cover.removeAttribute('src');
+      if (alternatePhoto) alternate.src = alternatePhoto;
+      else alternate.removeAttribute('src');
+      renderMerchFilter();
+    }
+
+    function renderMerchFilter() {
+      const filter = $('#merch-category');
+      const selected = filter.value;
+      const categories = [...new Set(['Apparel',published.category])];
+      filter.replaceChildren(new Option('All merchandise',''),...categories.map(label=>new Option(label,label)));
+      if (categories.includes(selected)) filter.value = selected;
+      filterMerch();
+    }
+
+    function filterMerch() {
+      const category=$('#merch-category').value;
+      $('#product-tactical-tee').hidden=Boolean(category && category!=='Apparel');
+      $('#product-clan-shop').hidden=Boolean(category && category!==published.category);
     }
 
     function setPhoto(index) {
-      const total = published.photo_urls.length;
+      const total = galleryPhotos.length;
       photoIndex = total ? (index+total)%total : 0;
       galleryPhoto.hidden = !total;
-      illustration.hidden = Boolean(total);
+      illustration.hidden = Boolean(total) || productPage !== 'birthday-tee';
       if (total) {
-        galleryPhoto.alt = published.product_title+' photo '+(photoIndex+1)+' of '+total;
-        galleryPhoto.src = published.photo_urls[photoIndex];
+        galleryPhoto.alt = galleryTitle+' photo '+(photoIndex+1)+' of '+total;
+        galleryPhoto.src = galleryPhotos[photoIndex];
+        $('#gallery-count').textContent = (photoIndex+1)+' / '+total;
       } else {
         galleryPhoto.removeAttribute('src');
       }
@@ -383,6 +469,8 @@
 
     function renderDetails() {
       $('#product-title').textContent = published.product_title;
+      $('#detail-category').textContent = published.category;
+      document.title = published.product_title+' | H.O.U.R. Clan';
       $('#detail-price').textContent = published.price_label;
       $('#detail-price').hidden = !published.price_label;
       $('#detail-copy').textContent = published.description;
@@ -394,11 +482,16 @@
       $('#detail-purchase').hidden = !link;
       if (link) $('#detail-purchase').href = link;
       else $('#detail-purchase').removeAttribute('href');
-      const total = published.photo_urls.length;
+      renderGallery(published.product_title,published.photo_urls);
+    }
+
+    function renderGallery(title,photos) {
+      galleryTitle = title;
+      galleryPhotos = photos;
       const thumbs = $('#thumbnails');
-      thumbs.hidden = total < 2;
-      for (const button of document.querySelectorAll('[data-gallery]')) button.hidden = total < 2;
-      thumbs.replaceChildren(...published.photo_urls.map((url,index) => {
+      thumbs.hidden = photos.length < 2;
+      $('#gallery-controls').hidden = photos.length < 2;
+      thumbs.replaceChildren(...photos.map((url,index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.setAttribute('aria-label','Show photo '+(index+1));
@@ -440,11 +533,19 @@
     }
 
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click',() => button.closest('dialog').close()));
-    $('#view-details').addEventListener('click',() => { renderDetails(); productDialog.showModal(); });
+    $('#merch-category').addEventListener('change',filterMerch);
+    const alternateBlackWidow = $('#product-tactical-tee .alternate-photo');
+    alternateBlackWidow.addEventListener('load',()=>{ alternateBlackWidow.hidden=false; });
+    alternateBlackWidow.addEventListener('error',()=>{ alternateBlackWidow.hidden=true; });
+    if (alternateBlackWidow.complete && alternateBlackWidow.naturalWidth) alternateBlackWidow.hidden=false;
     $('[data-gallery="previous"]').addEventListener('click',() => setPhoto(photoIndex-1));
     $('[data-gallery="next"]').addEventListener('click',() => setPhoto(photoIndex+1));
-    galleryPhoto.addEventListener('error',() => { galleryPhoto.hidden = true; illustration.hidden = false; });
-    $('#birthday-cover img').addEventListener('error',() => { $('#birthday-cover').hidden = true; $('#birthday-illustration').hidden = false; });
+    galleryPhoto.addEventListener('error',() => {
+      galleryPhoto.hidden = true;
+      illustration.hidden = productPage !== 'birthday-tee';
+    });
+    $('#birthday-cover').addEventListener('error',() => { $('#birthday-cover').hidden = true; $('#birthday-illustration').hidden = false; });
+    $('#birthday-alternate').addEventListener('error',() => { $('#birthday-alternate').hidden = true; });
     $('#edit-shop').addEventListener('click',() => {
       if (!isAdmin || !hasPublishedRow) return;
       for (const field of tableFields) shopForm.elements[field].value = field === 'photo_urls' ? published[field].join('\n') : published[field];
@@ -487,6 +588,15 @@
       $('#fireflies').append(firefly);
     }
     renderProduct();
+    if (productPage === 'black-widow') {
+      const title = $('#black-widow-title').textContent;
+      document.title = title+' | H.O.U.R. Clan';
+      $('#black-widow-checkout').hidden = false;
+      renderGallery(title,blackWidowPhotos);
+    } else if (productPage === 'birthday-tee') {
+      $('#birthday-details').hidden = false;
+      renderDetails();
+    }
     let merchDropView=0;
     async function loadMerchDrops(user) {
       const revision=++merchDropView;
@@ -517,7 +627,8 @@
         if (drop.item_fragment) {
           const link = document.createElement('a');
           link.className = 'button';
-          link.href = '#'+drop.item_fragment;
+          const merchPage = {'product-tactical-tee':'black-widow','product-clan-shop':'birthday-tee'}[drop.item_fragment];
+          link.href = merchPage ? 'Shop.html?product='+merchPage : '#'+drop.item_fragment;
           link.textContent = 'View '+drop.item_title;
           article.append(link);
         }
@@ -549,13 +660,17 @@
         await window.cartPaypal.Cart({id:"pp-view-cart"});
       } catch {
         cart.hidden = true;
-        document.querySelector('#shop-availability').hidden = true;
-        document.querySelector('#paypal-status').hidden = false;
+        if (productPage === 'black-widow') {
+          $('#shop-availability').hidden = true;
+          $('#paypal-status').hidden = false;
+        }
         return;
       }
 
+      if (productPage !== 'black-widow') return;
       try {
         await window.cartPaypal.AddToCart({id:"KTLQ3CHD777VW"});
+        $('#paypal-loading-title').hidden = true;
       } catch {
         document.querySelector('#paypal-tactical').hidden = true;
         document.querySelector('#paypal-status').hidden = false;
