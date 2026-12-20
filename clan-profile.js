@@ -130,13 +130,21 @@
       profileForm.elements.about.value = data.bio;
       profileForm.elements.birthday.value = data.birthdate ?? '';
       profileForm.elements.share.checked = data.share_birthday;
-      const discordBirthday=profileForm.elements.shareDiscord;
-      discordBirthday.checked=false;
-      discordBirthday.disabled=true;
-      void client.rpc('my_clan_discord_birthday_setting').then(({data,error})=>{
+      const controls = {
+        discord:profileForm.elements.shareDiscord,
+        events:profileForm.elements.shareEvents,
+        discord_new:profileForm.elements.shareDiscordNew
+      };
+      for (const field of Object.values(controls)) {
+        field.checked = false;
+        field.disabled = true;
+      }
+      void client.rpc('my_clan_birthday_sharing').then(({data,error})=>{
         if (request!==revision || error) return;
-        discordBirthday.checked=data===true;
-        discordBirthday.disabled=false;
+        for (const [key,field] of Object.entries(controls)) {
+          field.checked = data?.[key] === true;
+          field.disabled = false;
+        }
       });
       void loadEvents();
     }
@@ -263,10 +271,12 @@
     const fields = profileForm.elements;
     submit.disabled = true;
     try {
-      const {error} = await client.rpc('save_clan_profile_with_discord_birthday',{
+      const {error} = await client.rpc('save_clan_profile_with_birthday_sharing',{
         display_name:fields.display.value.trim(),about:fields.about.value,
         birthday:fields.birthday.value || null,share:fields.share.checked,
-        share_discord:fields.shareDiscord.disabled ? null : fields.shareDiscord.checked
+        share_discord:fields.shareDiscord.disabled ? null : fields.shareDiscord.checked,
+        share_events:fields.shareEvents.disabled ? null : fields.shareEvents.checked,
+        share_discord_new:fields.shareDiscordNew.disabled ? null : fields.shareDiscordNew.checked
       });
       if (error) throw error;
       status.textContent = 'Profile saved.';

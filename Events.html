@@ -53,6 +53,8 @@
     .day img { width:100%; height:clamp(24px,4vw,54px); object-fit:cover; object-position:center 40%; border:1px solid #bd936597; border-radius:3px; }
     .day-label { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--paper); font-size:11px; font-weight:750; }
     .day-time { color:var(--gold); font-size:10px; }
+    .day-birthday { display:block; color:var(--gold); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .birthday-preview { margin:0; padding:10px; color:var(--gold); }
     .short-time { display:none; }
     .more { position:absolute; top:7px; right:7px; color:var(--gold); font-size:10px; }
     .panel { margin-top:18px; border:1px solid var(--line); background:var(--panel); padding:14px; }
@@ -206,6 +208,9 @@
     let month = firstOfMonth(dateFromKey(validDate ? selectedDate : todayKey));
     let calendarLoaded = false;
     let calendarFailed = false;
+    let birthdays = [];
+    let birthdaysFailed = false;
+    const birthdayFormatter = new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric'});
     let removingEventId;
 
     function readLocal(key,fallback) {
@@ -250,7 +255,9 @@
       for (let column=0;column<month.getDay();column++) cells.push(node('div','day blank'));
       for (let day=1;day<=daysInMonth;day++) {
         const key = `${prefix}-${pad(day)}`;
-        const items = scheduled.filter(event => event.date === key).sort((a,b) => a.time.localeCompare(b.time));
+        const timedEvents = scheduled.filter(event => event.date === key).sort((a,b) => a.time.localeCompare(b.time));
+        const birthdaysToday = birthdays.filter(entry => entry.calendar_date === key);
+        const items = [...timedEvents,...birthdaysToday];
         const cell = node(items.length ? 'button' : 'div',`day${key === todayKey ? ' today' : ''}`);
         cell.append(node('span','number',String(day)));
         if (key === todayKey) cell.setAttribute('aria-current','date');
@@ -258,14 +265,21 @@
           cell.type = 'button';
           cell.setAttribute('aria-controls','event-preview');
           cell.setAttribute('aria-expanded','false');
-          cell.setAttribute('aria-label',`${dateFormatter.format(dateFromKey(key))}. ${items.map(event => `${event.title} at ${timeLabel(event.time)}`).join('. ')}`);
-          const image = node('img');
-          image.alt = '';
-          image.src = photo(items[0]);
-          cell.append(image,node('span','day-label',items[0].title),node('span','day-time',timeLabel(items[0].time)));
-          const shortTime = timeLabel(items[0].time).replace(/:00 /,' ').replace(/ (A|P)M$/,(_,period) => period.toLowerCase());
-          cell.append(node('span','short-time',shortTime));
-          if (items.length>1) cell.append(node('span','more',`+${items.length-1}`));
+          cell.setAttribute('aria-label',`${dateFormatter.format(dateFromKey(key))}. ${items.map(entry => entry.isBirthday ? entry.title : `${entry.title} at ${timeLabel(entry.time)}`).join('. ')}`);
+          if (timedEvents.length) {
+            const first = timedEvents[0];
+            const image = node('img');
+            image.alt = '';
+            image.src = photo(first);
+            cell.append(image,node('span','day-label',first.title),node('span','day-time',timeLabel(first.time)));
+            const shortTime = timeLabel(first.time).replace(/:00 /,' ').replace(/ (A|P)M$/,(_,period) => period.toLowerCase());
+            cell.append(node('span','short-time',shortTime));
+            if (timedEvents.length>1) cell.append(node('span','more',`+${timedEvents.length-1}`));
+          }
+          if (birthdaysToday.length) {
+            const label = birthdaysToday.length === 1 ? birthdaysToday[0].title : birthdaysToday.length+' birthdays';
+            cell.append(node('span','day-birthday',label));
+          }
           cell.addEventListener('pointerenter',event => {
             if (event.pointerType === 'mouse' && !pinned) openPreview(cell,key,items,event.clientX,event.clientY);
           });
@@ -284,7 +298,8 @@
       while(cells.length%7) cells.push(node('div','day blank'));
       calendar.replaceChildren(...cells);
       $('#calendar-note').textContent = calendarFailed ? 'Could not load the published calendar.'
-        : !calendarLoaded ? 'Loading events…' : scheduled.length ? '' : 'No events scheduled this month.';
+        : !calendarLoaded ? 'Loading calendar…' : birthdaysFailed ? 'Could not load birthdays.'
+        : scheduled.length || birthdays.length ? '' : 'No events or birthdays scheduled this month.';
       renderManagedEvents();
     }
 
@@ -318,12 +333,19 @@
       // Eastern dates can fall on a neighboring day in a player's time zone.
       const start = dateKey(new Date(month.getFullYear(),month.getMonth(),0,12));
       const end = dateKey(new Date(month.getFullYear(),month.getMonth()+1,2,12));
-      const {data,error} = await client.from('site_events').select('id,title,description,date,time,artwork,photo')
-        .gte('date',start).lt('date',end).order('date').order('time');
+      const [published,sharedBirthdays] = await Promise.all([
+        client.from('site_events').select('id,title,description,date,time,artwork,photo')
+          .gte('date',start).lt('date',end).order('date').order('time'),
+        client.rpc('list_clan_event_birthdays',{calendar_month:dateKey(month)})
+      ]);
       if (request !== monthRequest) return;
-      if (error) { calendarFailed = true; renderCalendar(); return; }
       calendarLoaded = true;
-      events = [...localEvents,...data.map(item => ({...item,shared:true}))].map(displayEvent);
+      calendarFailed = Boolean(published.error);
+      birthdaysFailed = Boolean(sharedBirthdays.error);
+      birthdays = (sharedBirthdays.data ?? []).map(entry => ({
+        ...entry,isBirthday:true,title:entry.account_name+'’s birthday'
+      }));
+      events = [...localEvents,...(published.data ?? []).map(item => ({...item,shared:true}))].map(displayEvent);
       renderCalendar();
       const selected = selectedId && events.find(item => item.id === selectedId);
       selectedId = null;
@@ -335,6 +357,8 @@
       calendarLoaded = false;
       calendarFailed = false;
       events = localEvents.map(displayEvent);
+      birthdays = [];
+      birthdaysFailed = false;
       renderCalendar();
       void loadEvents();
     }
@@ -430,6 +454,11 @@
       cell.setAttribute('aria-expanded','true');
       $('#preview-title').textContent = dateFormatter.format(dateFromKey(key));
       $('#preview-items').replaceChildren(...items.map(event => {
+        if (event.isBirthday) {
+          // A leap year preserves February 29 in the label.
+          const dateLabel = birthdayFormatter.format(new Date(2000,month.getMonth(),event.birth_day,12));
+          return node('p','birthday-preview',event.title+' · '+dateLabel);
+        }
         const card = node('article','preview-item');
         const image = node('img');
         image.alt = '';

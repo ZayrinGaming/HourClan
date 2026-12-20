@@ -101,6 +101,8 @@
               <label>Birthdate <input name="birthday" type="date" min="1900-01-01" autocomplete="bday"></label>
               <label class="inline"><input name="share" type="checkbox"> Show my birthday on the Forums</label>
               <label class="inline"><input name="shareDiscord" type="checkbox" disabled> Include my birthday in Discord’s monthly birthday post</label>
+              <label class="inline"><input name="shareEvents" type="checkbox" disabled> Show my birthday on the Events calendar</label>
+              <label class="inline"><input name="shareDiscordNew" type="checkbox" disabled> Post my birthday to Discord when I add or update it</label>
               <p><small>Birthday posts show your account name, month, and day. Your birth year is private.</small></p>
               <button class="button primary" type="submit">Save profile</button>
               <output id="profile-save-status" role="status"></output>
@@ -267,7 +269,7 @@
   <script src="account.js?v=monthly-membership"></script>
   <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
-  <script src="clan-profile.js?v=discord-birthdays"></script>
+  <script src="clan-profile.js?v=birthday-calendar"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
