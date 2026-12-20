@@ -140,7 +140,7 @@
       <section class="panel" id="announcements" aria-labelledby="announcements-title" hidden><h2 id="announcements-title">Forum announcements</h2><div id="announcement-items"></div><p class="hint">Visit <a href="Forums.html">Forums</a> for the discussion.</p></section>
     </main>
   </div>
-  <section class="event-preview" id="event-preview" aria-labelledby="preview-title" hidden><h2 id="preview-title"></h2><div id="preview-items"></div></section>
+  <section class="event-preview" id="event-preview" aria-labelledby="preview-title" tabindex="-1" hidden><h2 id="preview-title"></h2><div id="preview-items"></div></section>
   <dialog id="details-dialog" aria-labelledby="details-title">
     <div class="dialog-heading"><h2 id="details-title"></h2><button class="button" type="button" data-close>Close</button></div>
     <img id="details-photo" alt=""><p id="details-date" class="hint"></p><p id="details-body"></p><button class="button primary" id="details-join" type="button"></button>
@@ -290,7 +290,7 @@
             const clicked = event.detail > 0;
             openPreview(cell,key,items,clicked ? event.clientX : rect.left,clicked ? event.clientY : rect.bottom);
             pinned = true;
-            if (!clicked) preview.querySelector('button').focus();
+            if (!clicked) (preview.querySelector('button') ?? preview).focus();
           });
         }
         cells.push(cell);
