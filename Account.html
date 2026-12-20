@@ -99,7 +99,8 @@
               <label>Bio <textarea name="about" rows="3" maxlength="600"></textarea></label>
               <label>Birthdate <input name="birthday" type="date" min="1900-01-01" autocomplete="bday"></label>
               <label class="inline"><input name="share" type="checkbox"> Show my birthday on the Forums</label>
-              <p><small>Your birth year is private. If you opt in, the Forums show your account name and birthday month and day.</small></p>
+              <label class="inline"><input name="shareDiscord" type="checkbox" disabled> Include my birthday in Discord’s monthly birthday post</label>
+              <p><small>Birthday posts show your account name, month, and day. Your birth year is private.</small></p>
               <button class="button primary" type="submit">Save profile</button>
               <output id="profile-save-status" role="status"></output>
             </form>
@@ -219,6 +220,15 @@
         <ul id="admin-reward-claims" class="member-list" aria-live="polite"></ul>
         <a class="button" href="Shop.html?rewards=manage#reward-admin">Manage rewards</a>
       </section>
+      <section class="clan-section" id="shop-admin" aria-labelledby="merch-drop-title" hidden>
+        <h2 id="merch-drop-title">Shop (Admin)</h2>
+        <form id="publish-merch-drop">
+          <label>Merch drop title <input name="title" maxlength="100" required></label>
+          <label>New merch and release details <textarea name="body" rows="6" maxlength="1400" required></textarea></label>
+          <button class="button primary" type="submit">Publish merch drop to Shop and Discord</button>
+          <output id="merch-drop-status" role="status"></output>
+        </form>
+      </section>
       <section class="clan-section" id="discord-admin" hidden>
         <h2>Discord connections</h2>
         <form id="discord-connections">
@@ -233,6 +243,18 @@
         </form>
         <button class="button" id="register-discord-challenge" type="button">Enable Discord /challenge</button>
         <output id="register-discord-challenge-status" role="status"></output>
+        <details class="clan-section">
+          <summary>Announcement webhooks</summary>
+          <p>Use one webhook from each destination channel. Leave a field blank to keep its current connection.</p>
+          <form id="discord-announcement-hooks">
+            <label>Monthly birthdays webhook <input name="birthdays" type="password" maxlength="240" autocomplete="off"></label>
+            <label>Merch drops webhook <input name="merch" type="password" maxlength="240" autocomplete="off"></label>
+            <label>Bounties log webhook <input name="bounties" type="password" maxlength="240" autocomplete="off"></label>
+            <label>Challenger log webhook <input name="challenger" type="password" maxlength="240" autocomplete="off"></label>
+            <button class="button" type="submit">Save announcement webhooks</button>
+            <output id="announcement-hooks-status" role="status"></output>
+          </form>
+        </details>
       </section>
       </section>
     </div>
@@ -240,7 +262,7 @@
   <script src="account.js?v=monthly-membership"></script>
   <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
-  <script src="clan-profile.js?v=dashboard"></script>
+  <script src="clan-profile.js?v=discord-birthdays"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
@@ -261,6 +283,7 @@
     let isAdmin = false;
     let authRevision = 0;
     let pendingAward = null;
+    let pendingMerchDrop = null;
     let awardingPoints = false;
     let memberRequest = 0;
     let memberQuery = '';
@@ -325,6 +348,12 @@
         $('#admin-rewards').hidden = true;
         $('#admin-reward-claims').replaceChildren();
         $('#discord-admin').hidden = true;
+        $('#shop-admin').hidden = true;
+        $('#publish-merch-drop').reset();
+        $('#merch-drop-status').textContent = '';
+        pendingMerchDrop = null;
+        $('#discord-announcement-hooks').reset();
+        $('#announcement-hooks-status').textContent = '';
         $('#discord-connections').reset();
         $('#discord-connections-status').textContent = '';
         $('#discord-webhook-status').textContent = '';
@@ -345,9 +374,10 @@
       }
       user = sessionUser;
       if (!user) return;
-      const [admin,owner] = await Promise.all([
+      const [admin,owner,shop] = await Promise.all([
         client.rpc('can_admin_site_section',{section_name:'clan-points'}),
-        client.rpc('is_shop_owner')
+        client.rpc('is_shop_owner'),
+        client.from('shop_admins').select('user_id').eq('user_id',user.id).maybeSingle()
       ]);
       if (revision !== authRevision) return;
       isAdmin = !admin.error && admin.data === true;
@@ -357,13 +387,15 @@
       $('#signup-admin').hidden = memberAdmin.hidden;
       $('#admin-rewards').hidden = memberAdmin.hidden;
       $('#discord-admin').hidden = memberAdmin.hidden;
-      canOpenAdmin = isAdmin || !memberAdmin.hidden;
+      $('#shop-admin').hidden = memberAdmin.hidden && !shop.data;
+      canOpenAdmin = isAdmin || !memberAdmin.hidden || !$('#shop-admin').hidden;
       $('#account-tabs').hidden = !canOpenAdmin;
       $('#account-admin-tab').hidden = !canOpenAdmin;
       showAccountView();
       if (!memberAdmin.hidden) {
         void loadRewardClaims(revision);
         void loadDiscordConnections(revision);
+        void syncAnnouncementHooks(revision);
         const {data,error} = await client.rpc('list_site_admin_sections');
         if (revision !== authRevision) return;
         if (error) {
@@ -374,6 +406,60 @@
         void loadMembers();
       }
     }
+
+    async function syncAnnouncementHooks(revision) {
+      const {data,error}=await client.rpc('read_clan_announcement_hooks');
+      if (revision!==authRevision || error) return;
+      const fields=$('#discord-announcement-hooks').elements;
+      for (const key of ['birthdays','merch','bounties','challenger']) {
+        fields[key].placeholder=data.includes(key) ? 'Connected' : 'Paste Discord webhook URL';
+      }
+    }
+
+    $('#discord-announcement-hooks').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const form=event.currentTarget;
+      const button=form.querySelector('button');
+      const status=$('#announcement-hooks-status');
+      const revision=authRevision;
+      button.disabled=true;
+      try {
+        const hooks=Object.fromEntries(new FormData(form));
+        const {error}=await client.rpc('save_clan_announcement_hooks',{hooks});
+        if (revision!==authRevision) return;
+        if (error) {
+          status.textContent=error.code==='22023' ? 'Check the Discord webhook URLs.' : 'Could not save announcement webhooks.';
+          return;
+        }
+        form.reset();
+        status.textContent='Announcement webhooks saved.';
+        void syncAnnouncementHooks(revision);
+      } finally { button.disabled=false; }
+    });
+
+    $('#publish-merch-drop').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const form=event.currentTarget;
+      const button=form.querySelector('button');
+      const status=$('#merch-drop-status');
+      const revision=authRevision;
+      const title=String(new FormData(form).get('title')).trim();
+      const details=String(new FormData(form).get('body')).trim();
+      if (!title || !details) { status.textContent='Enter a title and release details.'; return; }
+      const fingerprint=JSON.stringify([title,details]);
+      if (pendingMerchDrop?.fingerprint!==fingerprint) pendingMerchDrop={fingerprint,id:crypto.randomUUID()};
+      button.disabled=true;
+      try {
+        const {error}=await client.rpc('publish_clan_merch_drop',{
+          post_id:pendingMerchDrop.id,post_title:title,post_body:details
+        });
+        if (revision!==authRevision) return;
+        if (error) { status.textContent='Could not publish the merch drop. Try again.'; return; }
+        pendingMerchDrop=null;
+        form.reset();
+        status.textContent='Merch drop published in the Shop.';
+      } finally { button.disabled=false; }
+    });
 
     async function loadDiscordConnections(revision) {
       const {data,error} = await client.rpc('read_clan_discord_settings');

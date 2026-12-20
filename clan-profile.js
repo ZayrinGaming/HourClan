@@ -130,6 +130,14 @@
       profileForm.elements.about.value = data.bio;
       profileForm.elements.birthday.value = data.birthdate ?? '';
       profileForm.elements.share.checked = data.share_birthday;
+      const discordBirthday=profileForm.elements.shareDiscord;
+      discordBirthday.checked=false;
+      discordBirthday.disabled=true;
+      void client.rpc('my_clan_discord_birthday_setting').then(({data,error})=>{
+        if (request!==revision || error) return;
+        discordBirthday.checked=data===true;
+        discordBirthday.disabled=false;
+      });
       void loadEvents();
     }
     void loadWall();
@@ -255,9 +263,10 @@
     const fields = profileForm.elements;
     submit.disabled = true;
     try {
-      const {error} = await client.rpc('save_clan_profile',{
+      const {error} = await client.rpc('save_clan_profile_with_discord_birthday',{
         display_name:fields.display.value.trim(),about:fields.about.value,
-        birthday:fields.birthday.value || null,share:fields.share.checked
+        birthday:fields.birthday.value || null,share:fields.share.checked,
+        share_discord:fields.shareDiscord.disabled ? null : fields.shareDiscord.checked
       });
       if (error) throw error;
       status.textContent = 'Profile saved.';

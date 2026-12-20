@@ -45,6 +45,10 @@
     .product-info p { color:var(--muted); margin:0 0 10px; }
     .product-info .price { color:var(--gold); font-size:14px; }
     .product-info .button { margin-top:3px; }
+    .merch-drop-post { padding:14px 0; border-top:1px solid var(--line); }
+    .merch-drop-post h3 { margin:0 0 4px; }
+    .merch-drop-post time { color:var(--muted); }
+    .merch-drop-post p { white-space:pre-wrap; overflow-wrap:anywhere; margin:10px 0 0; }
     .product-paypal { padding:clamp(10px,2vw,18px); background:var(--panel); border:1px solid var(--line); }
     .checkout-status { font-size:12px; }
     .kind { color:var(--gold); font-size:10px; text-transform:uppercase; letter-spacing:.13em; font-weight:800; }
@@ -126,6 +130,7 @@
       </div>
       <nav class="shop-sections" aria-label="Shop sections">
         <a href="#merch-shop">Merch Shop</a>
+        <a href="#merch-drops" id="merch-drops-link" hidden>Merch Drops</a>
         <a href="#clan-points-shop">Clan-Points Shop</a>
       </nav>
       <button class="button" id="edit-shop" type="button" aria-haspopup="dialog" hidden>Edit shop</button>
@@ -151,6 +156,10 @@
           </div>
         </article>
       </div>
+      <section class="points-shop" id="merch-drops" aria-labelledby="merch-drops-heading" hidden>
+        <h2 id="merch-drops-heading">Merch Drops</h2>
+        <div id="merch-drop-posts"></div>
+      </section>
       <section class="points-shop" id="clan-points-shop" aria-labelledby="points-shop-title">
         <h2 id="points-shop-title">Clan-Points Shop</h2>
         <p class="points-copy">Redeem Clan-Points for gear and merch coupons.</p>
@@ -436,10 +445,37 @@
       $('#fireflies').append(firefly);
     }
     renderProduct();
+    let merchDropView=0;
+    async function loadMerchDrops(user) {
+      const revision=++merchDropView;
+      const section=$('#merch-drops');
+      const list=$('#merch-drop-posts');
+      section.hidden=$('#merch-drops-link').hidden=true;
+      list.replaceChildren();
+      if (!user) return;
+      const {data,error}=await client.rpc('list_clan_merch_drops');
+      if (revision!==merchDropView || error || !data?.length) return;
+      for (const drop of data) {
+        const article=document.createElement('article');
+        const heading=document.createElement('h3');
+        const date=document.createElement('time');
+        const body=document.createElement('p');
+        article.className='merch-drop-post';
+        heading.textContent=drop.title;
+        date.dateTime=drop.published_at;
+        date.textContent=new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(drop.published_at));
+        body.textContent=drop.body;
+        article.append(heading,date,body);
+        list.append(article);
+      }
+      section.hidden=$('#merch-drops-link').hidden=false;
+      if (location.hash==='#merch-drops') section.scrollIntoView();
+    }
     void window.hourClanAccount.observe({
       button:$('#account'), points:$('#points'),
       onSession(user) {
         void syncAdmin(user);
+        void loadMerchDrops(user);
         void window.hourClanRewards.session(user);
       },
       onReady(shopClient,refreshPoints) {
