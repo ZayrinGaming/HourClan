@@ -28,7 +28,7 @@ begin
   insert into public.clan_merch_drops(id,title,body,publisher) values(post_id,title_text,body_text,auth.uid())
   on conflict (id) do nothing;
   if found then
-    perform public.queue_clan_announcement('merch','**HOUR Clan merch drop � '||
+    perform public.queue_clan_announcement('merch','**HOUR Clan merch drop · '||
       to_char(now() at time zone 'America/New_York','FMMonth YYYY')||'**'||chr(10)||title_text||chr(10)||body_text||chr(10)||
       'https://hourclan.com/Shop.html#merch-drops',post_id::text);
   elsif not exists(select 1 from public.clan_merch_drops where id=post_id and publisher=auth.uid() and title=title_text and body=body_text) then
