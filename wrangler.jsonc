@@ -2,6 +2,11 @@
   "name": "hourclan",
   "main": "challenger-worker.mjs",
   "compatibility_date": "2026-12-10",
+  "keep_vars": true,
+  "vars": {
+    "DISCORD_CLIENT_ID": "1583697443487359110",
+    "DISCORD_PUBLIC_KEY": "f3c575842e91849a88a88412fb5f52cc4a148d2e497f94b7193d4eb0df004ae7"
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
