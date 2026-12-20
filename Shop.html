@@ -25,6 +25,9 @@
     nav a:hover,nav [aria-current] { color:var(--gold); }
     nav [aria-current] { border-bottom:2px solid var(--gold); }
     .shop-sidebar { grid-column:1; grid-row:1 / span 2; padding-top:26px; }
+    .shop-sidebar .shop-sections a { color:var(--muted); text-decoration:none; }
+    .shop-sidebar .shop-sections a:hover,.shop-sidebar .shop-sections a[aria-current] { color:var(--gold); }
+    main > .points-shop { margin-top:0; padding-top:0; border-top:0; }
     .brand { display:block; width:fit-content; padding:10px 12px; border:2px solid var(--line); color:var(--gold); font-size:clamp(15px,1.6vw,22px); font-weight:900; line-height:1.1; letter-spacing:.08em; text-decoration:none; }
     .brand:hover { border-color:var(--gold); }
     .account-controls { display:flex; flex-direction:column; align-items:stretch; gap:3px; text-align:center; }
@@ -128,10 +131,10 @@
         <h1 id="shop-title">Clan shop</h1>
         <p class="subhead" id="shop-intro">H.O.U.R. Clan apparel and member gear.</p>
       </div>
-      <nav class="shop-sections" aria-label="Shop sections">
-        <a href="#merch-shop">Merch Shop</a>
-        <a href="#merch-drops" id="merch-drops-link" hidden>Merch Drops</a>
-        <a href="#clan-points-shop">Clan-Points Shop</a>
+      <nav class="shop-sections" id="shop-views" aria-label="Shop sections">
+        <a href="#merch-shop" aria-controls="merch-shop" aria-current="page">Merch Shop</a>
+        <a href="#merch-drops" aria-controls="merch-drops" hidden>Merch Drops</a>
+        <a href="#clan-points-shop" aria-controls="clan-points-shop">Clan-Points Shop</a>
       </nav>
       <button class="button" id="edit-shop" type="button" aria-haspopup="dialog" hidden>Edit shop</button>
     </aside>
@@ -158,9 +161,10 @@
       </div>
       <section class="points-shop" id="merch-drops" aria-labelledby="merch-drops-heading" hidden>
         <h2 id="merch-drops-heading">Merch Drops</h2>
+        <p id="merch-drop-status" role="status">Loading merch drops.</p>
         <div id="merch-drop-posts"></div>
       </section>
-      <section class="points-shop" id="clan-points-shop" aria-labelledby="points-shop-title">
+      <section class="points-shop" id="clan-points-shop" aria-labelledby="points-shop-title" hidden>
         <h2 id="points-shop-title">Clan-Points Shop</h2>
         <p class="points-copy">Redeem Clan-Points for gear and merch coupons.</p>
         <a class="button" id="points-shop-login" href="Account.html?return=Shop.html" hidden>Sign in to redeem</a>
@@ -280,6 +284,44 @@
     let hasPublishedRow = false;
     let authRevision = 0;
     let photoIndex = 0;
+    let hasMerchDrops = false;
+    const shopLinks = [...$('#shop-views').querySelectorAll('a')];
+
+    function showShopView() {
+      const destination = location.hash.slice(1);
+      const managingRewards = !destination && new URLSearchParams(location.search).get('rewards') === 'manage';
+      let section = 'merch-shop';
+      if (destination === 'merch-drops') {
+        section = 'merch-drops';
+      } else if (destination === 'clan-points-shop' || destination.startsWith('reward-') || managingRewards) {
+        section = 'clan-points-shop';
+      }
+
+      for (const link of shopLinks) {
+        const panelId = link.getAttribute('aria-controls');
+        const active = panelId === section;
+        document.getElementById(panelId).hidden = !active;
+        if (active) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        if (panelId === 'merch-drops') link.hidden = !active && !hasMerchDrops;
+      }
+      renderAdmin();
+      if (destination.startsWith('product-') || destination.startsWith('reward-')) {
+        const target = document.getElementById(destination);
+        if (target && !target.hidden) target.scrollIntoView();
+      }
+    }
+
+    $('#shop-views').addEventListener('click',event=>{
+      const link = event.target.closest('a');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash === link.hash) return;
+      history.pushState(null,'',link.hash);
+      showShopView();
+    });
+    addEventListener('hashchange',showShopView);
+    showShopView();
 
     function httpsUrl(value) {
       try {
@@ -372,7 +414,7 @@
     }
 
     function renderAdmin() {
-      $('#edit-shop').hidden = !isAdmin || !hasPublishedRow;
+      $('#edit-shop').hidden = !isAdmin || !hasPublishedRow || $('#merch-shop').hidden;
       if (!isAdmin && editDialog.open) editDialog.close();
     }
 
@@ -448,13 +490,19 @@
     let merchDropView=0;
     async function loadMerchDrops(user) {
       const revision=++merchDropView;
-      const section=$('#merch-drops');
       const list=$('#merch-drop-posts');
-      section.hidden=$('#merch-drops-link').hidden=true;
+      const status=$('#merch-drop-status');
+      hasMerchDrops=false;
       list.replaceChildren();
+      status.textContent=user ? 'Loading merch drops.' : '';
+      showShopView();
       if (!user) return;
       const {data,error}=await client.rpc('list_clan_merch_drops_with_items');
-      if (revision!==merchDropView || error || !data?.length) return;
+      if (revision!==merchDropView) return;
+      if (error || !data?.length) {
+        status.textContent=error ? 'Could not load merch drops. Refresh to try again.' : 'No merch drops have been posted yet.';
+        return;
+      }
       for (const drop of data) {
         const article=document.createElement('article');
         const heading=document.createElement('h3');
@@ -475,8 +523,9 @@
         }
         list.append(article);
       }
-      section.hidden=$('#merch-drops-link').hidden=false;
-      if (location.hash==='#merch-drops') section.scrollIntoView();
+      hasMerchDrops=true;
+      status.textContent='';
+      showShopView();
     }
     void window.hourClanAccount.observe({
       button:$('#account'), points:$('#points'),
