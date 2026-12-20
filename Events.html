@@ -55,6 +55,9 @@
     .day-time { color:var(--gold); font-size:10px; }
     .day-birthday { display:block; color:var(--gold); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .birthday-preview { margin:0; padding:10px; color:var(--gold); }
+    .birthday-list { display:grid; gap:0 24px; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); max-height:300px; overflow:auto; list-style:none; padding:0; margin:8px 0 0; }
+    .birthday-list a { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:9px 2px; border-bottom:1px solid var(--line); }
+    .birthday-list time { color:var(--muted); font-size:12px; white-space:nowrap; }
     .short-time { display:none; }
     .more { position:absolute; top:7px; right:7px; color:var(--gold); font-size:10px; }
     .panel { margin-top:18px; border:1px solid var(--line); background:var(--panel); padding:14px; }
@@ -129,6 +132,11 @@
         <div class="month-bar"><h2 id="month-title" aria-live="polite"></h2><div class="month-actions"><button type="button" class="button" id="previous" aria-label="Previous month">‹</button><button type="button" class="button" id="today">Today</button><button type="button" class="button" id="next" aria-label="Next month">›</button></div></div>
         <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
         <div class="days" id="calendar-days"></div>
+      </section>
+      <section class="panel" id="upcoming-birthdays" aria-labelledby="upcoming-birthdays-title">
+        <h2 id="upcoming-birthdays-title">Upcoming birthdays</h2>
+        <p class="hint" id="upcoming-birthdays-status" role="status">Loading birthdays…</p>
+        <ul class="birthday-list" id="upcoming-birthdays-list"></ul>
       </section>
       <section class="panel" id="manage-events" aria-labelledby="manage-events-title" hidden>
         <h2 id="manage-events-title">Manage events</h2>
@@ -259,6 +267,7 @@
         const birthdaysToday = birthdays.filter(entry => entry.calendar_date === key);
         const items = [...timedEvents,...birthdaysToday];
         const cell = node(items.length ? 'button' : 'div',`day${key === todayKey ? ' today' : ''}`);
+        cell.id = 'day-'+key;
         cell.append(node('span','number',String(day)));
         if (key === todayKey) cell.setAttribute('aria-current','date');
         if (items.length) {
@@ -342,7 +351,7 @@
       calendarLoaded = true;
       calendarFailed = Boolean(published.error);
       birthdaysFailed = Boolean(sharedBirthdays.error);
-      birthdays = (sharedBirthdays.data ?? []).map(entry => ({
+      birthdays = (sharedBirthdays.data ?? []).filter(entry => entry.calendar_date >= todayKey).map(entry => ({
         ...entry,isBirthday:true,title:entry.account_name+'’s birthday'
       }));
       events = [...localEvents,...(published.data ?? []).map(item => ({...item,shared:true}))].map(displayEvent);
@@ -350,6 +359,27 @@
       const selected = selectedId && events.find(item => item.id === selectedId);
       selectedId = null;
       if (selected) openDetails(selected);
+      else if (validDate && location.hash === '#day-'+selectedDate) {
+        document.getElementById('day-'+selectedDate)?.scrollIntoView({block:'center'});
+      }
+    }
+
+    async function loadUpcomingBirthdays() {
+      const status = $('#upcoming-birthdays-status');
+      const list = $('#upcoming-birthdays-list');
+      const {data,error} = await client.rpc('list_upcoming_clan_birthdays',{from_day:todayKey});
+      if (error) { status.textContent = 'Could not load upcoming birthdays.'; return; }
+      status.textContent = data.length ? '' : 'No upcoming birthdays have been shared.';
+      list.replaceChildren(...data.map(entry => {
+        const row = node('li');
+        const link = node('a');
+        link.href = 'Events.html?date='+encodeURIComponent(entry.calendar_date)+'#day-'+entry.calendar_date;
+        const when = node('time','',birthdayFormatter.format(dateFromKey(entry.calendar_date)));
+        when.dateTime = entry.calendar_date;
+        link.append(node('span','',entry.account_name),when);
+        row.append(link);
+        return row;
+      }));
     }
 
     function changeMonth(date) {
@@ -577,7 +607,12 @@
     });
     void window.hourClanAccount.observe({
       button:$('#account'), points:$('#points'),
-      onReady(supabase) { client = supabase; void loadEvents(); void loadAnnouncements(); },
+      onReady(supabase) {
+        client = supabase;
+        void loadEvents();
+        void loadUpcomingBirthdays();
+        void loadAnnouncements();
+      },
       async onSession(user) {
         void window.hourClanDiscord.sync(client,user);
         const revision = ++eventSession;
