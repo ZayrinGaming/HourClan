@@ -105,21 +105,27 @@ export async function discordChallengeRequest(request,env,ctx,project,key,readUp
   }
 }
 
+function challengePlayer({discord_id,name}) {
+  if (discordId.test(discord_id ?? '')) return '<@'+discord_id+'>';
+  return name.replace(/\s+/g,' ').replace(/([\\`*_~|\[\]<>])/g,'\\$1').replace(/@/g,'@\u200b');
+}
+
 export async function sendDiscordChallenges(env,project) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_SUPABASE_SECRET) return;
   const call = (name,args) => database(project,env.DISCORD_SUPABASE_SECRET,name,args);
-  const notifications = await call('claim_discord_challenge_notifications',{});
-  await Promise.allSettled(notifications.map(async ({challenge,format,channel,mentions})=>{
+  const notifications = await call('claim_discord_challenge_announcements',{});
+  await Promise.allSettled(notifications.map(async ({challenge,format,channel,team_one,team_two,mentions})=>{
     if (!uuid.test(challenge) || !discordId.test(channel)) return;
     const users = mentions.filter(id=>discordId.test(id));
-    const link = site+'/Challenger.html?challenge='+challenge;
-    const mentionLine = users.map(id=>'<@'+id+'>').join(' ');
-    const content = `**HOUR Clan ${format} Challenge**\n${mentionLine ? mentionLine+'\n' : ''}Respond below or open the challenge on HourClan.com.`;
+    const challengers = team_one.map(challengePlayer).join(' and ');
+    const opponents = team_two.map(challengePlayer).join(' and ');
+    const verb = team_one.length===1 ? 'wants' : 'want';
+    const content = `${challengers} ${verb} to challenge ${opponents} to a ${format}.`;
     await requestJson(discord+'/channels/'+channel+'/messages',{method:'POST',
       headers:{...discordJson,Authorization:'Bot '+env.DISCORD_BOT_TOKEN},body:JSON.stringify({content,
         allowed_mentions:{parse:[],users},nonce:challenge.replaceAll('-','').slice(0,24),enforce_nonce:true,
         components:[{type:1,components:[{type:2,style:3,label:'Accept',custom_id:'hour:accept:'+challenge},
-          {type:2,style:4,label:'Decline',custom_id:'hour:decline:'+challenge},{type:2,style:5,label:'View or schedule',url:link}]}]
+          {type:2,style:4,label:'Decline',custom_id:'hour:decline:'+challenge}]}]
       })});
     await call('mark_discord_challenge_delivered',{challenge});
   }));
