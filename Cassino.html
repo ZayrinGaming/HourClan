@@ -19,14 +19,37 @@
     .brand { color:var(--gold); font-weight:800; letter-spacing:.14em; text-decoration:none; padding:6px 0; }
     .account { min-height:42px; display:inline-flex; align-items:center; padding:7px 15px; border:1px solid var(--line); color:var(--gold); text-decoration:none; font-weight:700; }
     .account:hover { border-color:var(--gold); }
-    main { position:relative; isolation:isolate; margin:clamp(32px,8vh,88px) auto 0; max-width:840px; overflow:hidden; padding:clamp(46px,10vw,104px) clamp(16px,5vw,45px); text-align:center; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 0,#52305a5e,transparent 56%),#1b1223; }
+    main { position:relative; isolation:isolate; margin:clamp(32px,8vh,88px) auto 0; max-width:840px; overflow:hidden; padding:clamp(32px,5vw,58px) clamp(16px,5vw,45px); text-align:center; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 0,#52305a5e,transparent 56%),#1b1223; }
     main::before { content:""; position:absolute; inset:9px; z-index:-1; pointer-events:none; border:1px solid #d1a37229; }
-    .suits { color:var(--gold); font-size:clamp(18px,4vw,28px); letter-spacing:.38em; padding-left:.38em; }
-    h1 { margin:12px 0 26px; color:var(--paper); font:400 clamp(52px,12vw,112px)/.96 Georgia,serif; letter-spacing:-.055em; }
-    .balance { width:min(100%,280px); margin:0 auto; padding:16px 18px; background:#120c18; border:1px solid var(--line); }
+    .lobby-heading { max-width:620px; margin:auto; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; text-align:left; }
+    .suits { color:var(--gold); font-size:16px; letter-spacing:.36em; }
+    h1 { margin:3px 0 0; color:var(--paper); font:400 clamp(38px,8vw,69px)/.96 Georgia,serif; letter-spacing:-.055em; }
+    .balance { margin:0; padding:8px 14px; background:#120c18; border:1px solid var(--line); text-align:center; }
     .balance span { display:block; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
-    .balance strong { display:block; color:var(--gold); font:400 clamp(28px,6vw,48px)/1.25 Georgia,serif; overflow-wrap:anywhere; }
-    .status { color:var(--muted); margin:22px 0 0; }
+    .balance strong { display:block; color:var(--gold); font:400 clamp(24px,4vw,36px)/1.25 Georgia,serif; overflow-wrap:anywhere; }
+    .slot { margin:24px auto 0; max-width:620px; }
+    .slot h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .slot-rule { margin:8px 0 22px; color:var(--muted); }
+    .reels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,2vw,14px); }
+    .reel { min-width:0; min-height:clamp(96px,18vw,156px); display:grid; grid-template-rows:1fr auto; place-items:center; padding:10px 4px; border:1px solid var(--line); border-radius:5px; background:radial-gradient(ellipse at 50% 28%,#49314f,#201429 76%); box-shadow:inset 0 0 0 4px #140d18; }
+    .reel-name { color:var(--muted); font-size:clamp(9px,2vw,12px); line-height:1.2; }
+    .symbol { position:relative; width:clamp(34px,8vw,60px); aspect-ratio:1; display:grid; place-items:center; color:var(--gold); }
+    .symbol[data-symbol="hourglass"]::before { content:""; width:62%; height:78%; clip-path:polygon(0 0,100% 0,100% 12%,87% 12%,75% 30%,57% 50%,75% 70%,87% 88%,100% 88%,100% 100%,0 100%,0 88%,13% 88%,25% 70%,43% 50%,25% 30%,13% 12%,0 12%); background:linear-gradient(150deg,#fff1b0,#eeb76c 42%,#af7032 55%,#ffe698 89%); }
+    .symbol[data-symbol="gem"]::before { content:""; width:78%; height:60%; clip-path:polygon(16% 0,84% 0,100% 32%,50% 100%,0 32%); background:conic-gradient(from 20deg at 50% 36%,#e6bbff,#a15fed,#633aa5,#4f227b,#b475ea,#e6bbff); }
+    .symbol[data-symbol="clock"]::before { content:""; width:61%; aspect-ratio:1; border:3px solid var(--gold); border-radius:50%; box-shadow:inset 0 0 12px #d28f405a; }
+    .symbol[data-symbol="clock"]::after { content:""; position:absolute; inset:26% auto auto 48%; width:20%; height:21%; border-left:2px solid var(--gold); border-bottom:2px solid var(--gold); }
+    .symbol[data-symbol="emblem"]::before { content:"HOUR"; width:85%; aspect-ratio:1.04; display:grid; place-items:center; border:1px solid var(--gold); border-radius:38% 38% 45% 45%; background:#2d173d; box-shadow:inset 0 0 0 3px #160d20; font:bold clamp(10px,2.4vw,15px)/1 Georgia,serif; }
+    .reel.is-spinning .symbol { animation:reel-roll .13s linear infinite; }
+    @keyframes reel-roll { from { transform:translateY(-7px); opacity:.6; } to { transform:translateY(7px); opacity:1; } }
+    .spin { min-height:46px; margin-top:22px; padding:7px clamp(32px,9vw,64px); border:1px solid var(--gold); color:var(--ink); background:var(--gold); font:inherit; font-weight:800; cursor:pointer; }
+    .spin:hover:not(:disabled) { background:#ffe3b0; }
+    .spin:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
+    .spin:disabled { opacity:.55; cursor:wait; }
+    .spin-result { min-height:1.5em; margin:14px 0 0; color:var(--muted); }
+    .slot.jackpot .reel { border-color:#ffe294; box-shadow:0 0 20px #e6ac5266,inset 0 0 14px #e6ac5244; animation:jackpot-flash .65s ease-in-out 3 alternate; }
+    .slot.jackpot .spin-result { color:#ffe294; font-weight:800; }
+    @keyframes jackpot-flash { from { transform:scale(.98); } to { transform:scale(1.03); } }
+    @media (prefers-reduced-motion:reduce) { .slot .reel,.slot .reel .symbol { animation:none !important; } }
     .back { display:inline-block; margin-top:20px; color:var(--gold); text-underline-offset:4px; }
   </style>
 </head>
@@ -37,18 +60,84 @@
       <a class="account" id="cassino-account" href="Account.html">Account</a>
     </header>
     <main aria-labelledby="cassino-title">
-      <div class="suits" aria-hidden="true">&#9824; &#9830; &#9827;</div>
-      <h1 id="cassino-title">Cassino</h1>
-      <p class="balance" id="cassino-points" aria-live="polite" hidden>
-        <span>Your Clan-Points</span>
-        <strong>-</strong>
-      </p>
-      <p class="status">Games are coming soon.</p>
+      <div class="lobby-heading">
+        <div>
+          <div class="suits" aria-hidden="true">&#9824; &#9830; &#9827;</div>
+          <h1 id="cassino-title">Cassino</h1>
+        </div>
+        <p class="balance" id="cassino-points" aria-live="polite" hidden>
+          <span>Your Clan-Points</span>
+          <strong>-</strong>
+        </p>
+      </div>
+      <section class="slot" id="sands-of-fortune" aria-labelledby="sands-title">
+        <h2 id="sands-title">Sands of Fortune</h2>
+        <p class="slot-rule">Land three Golden Hourglasses for the jackpot.</p>
+        <div class="reels" aria-label="Three reels">
+          <div class="reel"><span class="symbol" data-symbol="hourglass" aria-hidden="true"></span><span class="reel-name">Golden Hourglass</span></div>
+          <div class="reel"><span class="symbol" data-symbol="gem" aria-hidden="true"></span><span class="reel-name">Purple Gem</span></div>
+          <div class="reel"><span class="symbol" data-symbol="clock" aria-hidden="true"></span><span class="reel-name">Golden Clock</span></div>
+        </div>
+        <button class="spin" id="sands-spin" type="button">Spin for free</button>
+        <p class="spin-result" id="sands-result" role="status"></p>
+      </section>
       <a class="back" href="index.html#home">Back to the hourglass</a>
     </main>
   </div>
   <script src="account.js?v=monthly-membership"></script>
   <script>
+    const sands = document.querySelector('#sands-of-fortune');
+    const reels = [...sands.querySelectorAll('.reel')];
+    const spin = document.querySelector('#sands-spin');
+    const result = document.querySelector('#sands-result');
+    const symbols = [
+      ['hourglass','Golden Hourglass'],
+      ['gem','Purple Gem'],
+      ['clock','Golden Clock'],
+      ['emblem','HOUR Emblem']
+    ];
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    function drawSymbol() {
+      return symbols[Math.floor(Math.random()*symbols.length)];
+    }
+
+    function paintReel(reel,[symbol,label]) {
+      reel.querySelector('.symbol').dataset.symbol = symbol;
+      reel.querySelector('.reel-name').textContent = label;
+    }
+
+    function spinReel(reel,outcome,duration) {
+      if (reducedMotion.matches) {
+        paintReel(reel,outcome);
+        return Promise.resolve();
+      }
+      reel.classList.add('is-spinning');
+      const animation = setInterval(() => paintReel(reel,drawSymbol()),95);
+      return new Promise(resolve => {
+        setTimeout(() => {
+          clearInterval(animation);
+          paintReel(reel,outcome);
+          reel.classList.remove('is-spinning');
+          resolve();
+        },duration);
+      });
+    }
+
+    spin.addEventListener('click',async () => {
+      if (spin.disabled) return;
+      spin.disabled = true;
+      sands.classList.remove('jackpot');
+      result.textContent = 'Spinning…';
+      const outcomes = reels.map(drawSymbol);
+      await Promise.all(reels.map((reel,index) => spinReel(reel,outcomes[index],580+index*230)));
+      const jackpot = outcomes.every(([symbol]) => symbol === 'hourglass');
+      sands.classList.toggle('jackpot',jackpot);
+      const landed = outcomes.map(([,label]) => label).join(', ');
+      result.textContent = jackpot ? 'Jackpot! Three Golden Hourglasses.' : landed+'. No jackpot this spin.';
+      spin.disabled = false;
+    });
+
     void window.hourClanAccount.observe({
       button:document.querySelector('#cassino-account'),
       points:document.querySelector('#cassino-points')
