@@ -10,7 +10,7 @@
     :root { color-scheme:dark; --ink:#110c17; --gold:#f0c489; --paper:#f7eadb; --muted:#c5b4c8; --line:#9e764e75; }
     * { box-sizing:border-box; }
     [hidden] { display:none !important; }
-    body[data-members-only] { visibility:hidden; }
+    body[data-members-only],body[data-cassino-locked] { visibility:hidden; }
     body { min-height:100vh; margin:0; color:var(--paper); background:radial-gradient(ellipse at 50% 32%,#3b2547 0%,#211529 37%,var(--ink) 75%); font:15px/1.5 system-ui,sans-serif; }
     a { color:inherit; }
     a:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
@@ -60,7 +60,7 @@
     .back { display:inline-block; margin-top:20px; color:var(--gold); text-underline-offset:4px; }
   </style>
 </head>
-<body data-members-only="Cassino.html">
+<body data-members-only="Cassino.html" data-cassino-locked>
   <div class="shell">
     <header>
       <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
@@ -120,7 +120,7 @@
     }
 
     function changeGameTab(tab) {
-      if (location.hash !== tab.hash) history.pushState(null,'',tab.hash);
+      if (location.hash !== tab.hash) history.pushState(history.state,'',tab.hash);
       showGameTab();
       tab.focus();
     }
@@ -258,23 +258,49 @@
       }
     });
 
-    void window.hourClanAccount.observe({
-      button:document.querySelector('#cassino-account'),
-      points,
-      onReady(supabase,refresh) {
-        client = supabase;
-        refreshBalance = refresh;
-      },
-      onSession(user) {
-        if (playerId === user?.id) return;
-        playerId = user?.id;
-        spinning = false;
-        pending = playerId ? readPending() : null;
-        if (pending) bet.value = String(pending.bet);
-        result.textContent = pending ? 'Confirm your last spin to see its result.' : '';
-        renderBetControls();
-      }
-    });
+    function takeEntryTicket() {
+      const key = 'hourclan:cassino-entry';
+      try {
+        const raw = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        const ticket = JSON.parse(raw);
+        if (typeof ticket?.memberId === 'string' && Number.isFinite(ticket.expiresAt)
+          && ticket.expiresAt > Date.now()) return ticket.memberId;
+      } catch { /* Unavailable or invalid ticket. */ }
+      return null;
+    }
+
+    const admittedMember = takeEntryTicket() ?? history.state?.cassinoMember;
+    const returnHome = () => location.replace('index.html#home');
+    if (!admittedMember) {
+      returnHome();
+    } else {
+      void window.hourClanAccount.observe({
+        button:document.querySelector('#cassino-account'),
+        points,
+        onReady(supabase,refresh) {
+          client = supabase;
+          refreshBalance = refresh;
+        },
+        onSession(user) {
+          if (user?.id !== admittedMember) {
+            returnHome();
+            return;
+          }
+
+          // The admission belongs to this history entry, so refresh still works.
+          history.replaceState({...history.state,cassinoMember:admittedMember},'');
+          delete document.body.dataset.cassinoLocked;
+          if (playerId === user.id) return;
+          playerId = user.id;
+          spinning = false;
+          pending = readPending();
+          if (pending) bet.value = String(pending.bet);
+          result.textContent = pending ? 'Confirm your last spin to see its result.' : '';
+          renderBetControls();
+        }
+      });
+    }
   </script>
 </body>
 </html>

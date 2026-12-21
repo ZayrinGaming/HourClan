@@ -624,8 +624,14 @@
       if (entry) return;
       if (member && ++consecutiveFlips === 5) {
         consecutiveFlips = 0;
-        location.assign('Cassino.html');
-        return;
+        try {
+          sessionStorage.setItem('hourclan:cassino-entry',JSON.stringify({
+            memberId:member.id,
+            expiresAt:Date.now()+60000
+          }));
+          location.assign('Cassino.html');
+          return;
+        } catch { /* If storage is unavailable, keep the hourglass usable. */ }
       }
       if (flip) return;
       const now = performance.now();

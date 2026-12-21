@@ -326,7 +326,7 @@
       }
     }
 
-    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop', 'Cassino.html':'Cassino', 'Sponsors.html':'Sponsors' };
+    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
     const returnTarget = new URLSearchParams(location.search).get('return');
     const returnPage = returnTarget?.split(/[?#]/,1)[0];
     const returnSuffix = returnTarget?.slice(returnPage.length) ?? '';
