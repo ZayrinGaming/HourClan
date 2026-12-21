@@ -27,6 +27,9 @@
     .balance { margin:0; padding:8px 14px; background:#120c18; border:1px solid var(--line); text-align:center; }
     .balance span { display:block; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
     .balance strong { display:block; color:var(--gold); font:400 clamp(24px,4vw,36px)/1.25 Georgia,serif; overflow-wrap:anywhere; }
+    .game-tabs { max-width:620px; margin:clamp(18px,4vw,32px) auto 0; display:flex; flex-wrap:wrap; gap:4px 15px; border-bottom:1px solid var(--line); }
+    .game-tabs a { padding:10px 5px; border-bottom:2px solid transparent; color:var(--muted); text-decoration:none; font-size:13px; font-weight:750; }
+    .game-tabs a:hover,.game-tabs a[aria-selected="true"] { border-bottom-color:var(--gold); color:var(--gold); }
     .slot { margin:24px auto 0; max-width:620px; }
     .slot h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
     .slot-rule { margin:8px 0 22px; color:var(--muted); }
@@ -74,7 +77,10 @@
           <strong>-</strong>
         </p>
       </div>
-      <section class="slot" id="sands-of-fortune" aria-labelledby="sands-title">
+      <nav class="game-tabs" id="casino-game-tabs" role="tablist" aria-label="Cassino games">
+        <a id="sands-tab" href="#sands-of-fortune" role="tab" aria-controls="sands-of-fortune" aria-selected="true">Sands of Fortune</a>
+      </nav>
+      <section class="slot" id="sands-of-fortune" role="tabpanel" aria-labelledby="sands-tab">
         <h2 id="sands-title">Sands of Fortune</h2>
         <p class="slot-rule">Match three symbols to win. Three Golden Hourglasses pay 2,500 Clan-Points.</p>
         <div class="reels" aria-label="Three reels">
@@ -100,6 +106,48 @@
   </div>
   <script src="account.js?v=monthly-membership"></script>
   <script>
+    const tabBar = document.querySelector('#casino-game-tabs');
+    const gameTabs = [...tabBar.querySelectorAll('[role="tab"]')];
+
+    function showGameTab() {
+      const activeTab = gameTabs.find(tab => tab.hash === location.hash) ?? gameTabs[0];
+      for (const tab of gameTabs) {
+        const active = tab === activeTab;
+        tab.setAttribute('aria-selected',String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      }
+    }
+
+    function changeGameTab(tab) {
+      if (location.hash !== tab.hash) history.pushState(null,'',tab.hash);
+      showGameTab();
+      tab.focus();
+    }
+
+    tabBar.addEventListener('click',event => {
+      const tab = event.target.closest('[role="tab"]');
+      if (!tab || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      changeGameTab(tab);
+    });
+    tabBar.addEventListener('keydown',event => {
+      const index = gameTabs.indexOf(event.target);
+      if (index < 0) return;
+      const positions = {
+        ArrowLeft:(index+gameTabs.length-1)%gameTabs.length,
+        ArrowRight:(index+1)%gameTabs.length,
+        Home:0,
+        End:gameTabs.length-1,
+        ' ':index
+      };
+      if (!Object.hasOwn(positions,event.key)) return;
+      event.preventDefault();
+      changeGameTab(gameTabs[positions[event.key]]);
+    });
+    addEventListener('hashchange',showGameTab);
+    showGameTab();
+
     const sands = document.querySelector('#sands-of-fortune');
     const reels = [...sands.querySelectorAll('.reel')];
     const spin = document.querySelector('#sands-spin');
