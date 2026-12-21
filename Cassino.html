@@ -32,6 +32,25 @@
     .game-tabs a:hover,.game-tabs a[aria-selected="true"] { border-bottom-color:var(--gold); color:var(--gold); }
     .slot { margin:24px auto 0; max-width:620px; }
     .slot h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .hour21 { max-width:620px; margin:24px auto 0; }
+    .hour21 h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .hour21-table { margin-top:20px; padding:clamp(10px,3vw,22px); border:1px solid var(--line); border-radius:8px; background:radial-gradient(ellipse at top,#463053,#24172d 70%); }
+    .hour21-hand + .hour21-hand { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+    .hour21-hand h3 { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 10px; font-size:13px; text-align:left; color:var(--gold); }
+    .hour21-hand output { color:var(--paper); font-variant-numeric:tabular-nums; }
+    .hour21-cards { min-height:clamp(82px,22vw,119px); display:flex; flex-wrap:wrap; gap:clamp(4px,1.4vw,9px); align-items:flex-start; list-style:none; padding:0; margin:0; }
+    .hour21-card { position:relative; display:grid; place-items:center; flex:0 0 clamp(54px,15vw,86px); aspect-ratio:5/7; overflow:hidden; border:1px solid var(--line); border-radius:6px; background:radial-gradient(ellipse at center,#493253,#1b1124 80%); color:var(--gold); }
+    .hour21-card img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .hour21-rank { position:absolute; top:3px; left:3px; z-index:1; padding:1px 3px; border-radius:3px; background:#170f20; color:var(--gold); font:bold clamp(11px,3vw,15px)/1.1 Georgia,serif; }
+    .hour21-card[data-suit="red"] .hour21-rank { color:#f4a7cc; }
+    .hour21-card .symbol { width:44%; }
+    .hour21-back { background:repeating-linear-gradient(45deg,#22152d 0 6px,#2b1c38 6px 12px); box-shadow:inset 0 0 0 4px #170f20; }
+    .hour21-caption { position:absolute; bottom:3px; inset-inline:3px; z-index:1; background:#150e1ddd; color:var(--paper); font-size:9px; font-weight:750; }
+    .hour21-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:15px; }
+    .hour21-controls button { min-height:42px; padding:7px 18px; color:var(--gold); background:#170f20; border:1px solid var(--line); cursor:pointer; font:inherit; font-weight:700; }
+    .hour21-controls button:first-child { color:var(--ink); background:var(--gold); border-color:var(--gold); }
+    .hour21-controls button:disabled { opacity:.45; cursor:default; }
+    .hour21-controls button:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
     .slot-rule { margin:8px 0 22px; color:var(--muted); }
     .reels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,2vw,14px); }
     .reel { min-width:0; min-height:clamp(96px,18vw,156px); display:grid; grid-template-rows:1fr auto; place-items:center; padding:10px 4px; border:1px solid var(--line); border-radius:5px; background:radial-gradient(ellipse at 50% 28%,#49314f,#201429 76%); box-shadow:inset 0 0 0 4px #140d18; }
@@ -79,6 +98,7 @@
       </div>
       <nav class="game-tabs" id="casino-game-tabs" role="tablist" aria-label="Cassino games">
         <a id="sands-tab" href="#sands-of-fortune" role="tab" aria-controls="sands-of-fortune" aria-selected="true">Sands of Fortune</a>
+        <a id="hour21-tab" href="#hour-21" role="tab" aria-controls="hour-21" aria-selected="false" tabindex="-1">HOUR 21</a>
       </nav>
       <section class="slot" id="sands-of-fortune" role="tabpanel" aria-labelledby="sands-tab">
         <h2 id="sands-title">Sands of Fortune</h2>
@@ -100,6 +120,27 @@
         </div>
         <p class="bet-odds">Jackpot odds per spin: 0.0002% (1 in 500,000). Regular match odds: about 4.76%.</p>
         <p class="spin-result" id="sands-result" role="status"></p>
+      </section>
+      <section class="hour21" id="hour-21" role="tabpanel" aria-labelledby="hour21-tab" hidden>
+        <h2>HOUR 21</h2>
+        <p class="slot-rule">Get closer to 21 than the dealer without going over. Practice hands use no Clan-Points.</p>
+        <div class="hour21-table">
+          <section class="hour21-hand" aria-labelledby="hour21-dealer-heading">
+            <h3 id="hour21-dealer-heading">Dealer <output id="hour21-dealer-total"></output></h3>
+            <ul class="hour21-cards" id="hour21-dealer-cards" aria-label="Dealer’s cards"></ul>
+          </section>
+          <section class="hour21-hand" aria-labelledby="hour21-player-heading">
+            <h3 id="hour21-player-heading">Your hand <output id="hour21-player-total"></output></h3>
+            <ul class="hour21-cards" id="hour21-player-cards" aria-label="Your cards"></ul>
+          </section>
+        </div>
+        <div class="hour21-controls">
+          <button id="hour21-deal" type="button">Deal hand</button>
+          <button id="hour21-hit" type="button" disabled>Hit</button>
+          <button id="hour21-stand" type="button" disabled>Stand</button>
+        </div>
+        <p class="spin-result" id="hour21-result" role="status"></p>
+        <p class="bet-odds">Aces count as 1 or 11. Face cards count as 10. The dealer stands on all 17s.</p>
       </section>
       <a class="back" href="index.html#home">Back to the hourglass</a>
     </main>
@@ -257,6 +298,123 @@
         }
       }
     });
+
+    const deal21 = document.getElementById('hour21-deal');
+    const hit21 = document.getElementById('hour21-hit');
+    const stand21 = document.getElementById('hour21-stand');
+    const ranks21 = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const suits21 = [['♠','spades'],['♥','hearts'],['♣','clubs'],['♦','diamonds']];
+    let deck21 = [];
+    let dealer21 = [];
+    let player21 = [];
+    let playing21 = false;
+
+    function shuffle21() {
+      const deck = suits21.flatMap(([suit,label],index) =>
+        ranks21.map(rank => ({rank,suit,label,red:index%2===1})));
+      for (let index=deck.length-1;index>0;index--) {
+        const other=Math.floor(Math.random()*(index+1));
+        [deck[index],deck[other]]=[deck[other],deck[index]];
+      }
+      return deck;
+    }
+
+    function count21(hand) {
+      let total=0;
+      let aces=0;
+      for (const {rank} of hand) {
+        if (rank==='A') { total+=11; aces++; }
+        else total+=Math.min(10,ranks21.indexOf(rank)+1);
+      }
+      while (total>21 && aces>0) { total-=10; aces--; }
+      return total;
+    }
+
+    function card21(card) {
+      const item=document.createElement('li');
+      item.className=card ? 'hour21-card' : 'hour21-card hour21-back';
+      if (card) {
+        const rank=document.createElement('span');
+        rank.className='hour21-rank';
+        rank.textContent=card.rank+card.suit;
+        rank.setAttribute('aria-hidden','true');
+        item.dataset.suit=card.red ? 'red' : 'black';
+        item.append(rank);
+        const face = card.rank==='J' ? ['Shadow','/shadows.webp'] :
+          ['Q','K'].includes(card.rank) ? ['Founder','/founders.webp'] : null;
+        if (face) {
+          const art=document.createElement('img');
+          art.src=face[1];
+          art.alt='';
+          const caption=document.createElement('span');
+          caption.className='hour21-caption';
+          caption.textContent=face[0];
+          caption.setAttribute('aria-hidden','true');
+          item.append(art,caption);
+        }
+        item.setAttribute('aria-label',card.rank+' of '+card.label+(face ? ', '+face[0] : ''));
+        if (face) return item;
+      } else {
+        item.setAttribute('aria-label','Face-down card');
+      }
+      const glass=document.createElement('span');
+      glass.className='symbol';
+      glass.dataset.symbol='hourglass';
+      glass.setAttribute('aria-hidden','true');
+      item.append(glass);
+      return item;
+    }
+
+    function render21(message) {
+      const visibleDealer = playing21 ? [dealer21[0],null] : dealer21;
+      document.getElementById('hour21-dealer-cards').replaceChildren(...visibleDealer.map(card21));
+      document.getElementById('hour21-player-cards').replaceChildren(...player21.map(card21));
+      document.getElementById('hour21-dealer-total').textContent = playing21 ? count21(dealer21.slice(0,1))+' + hidden' : count21(dealer21);
+      document.getElementById('hour21-player-total').textContent = count21(player21);
+      document.getElementById('hour21-result').textContent = message;
+      deal21.disabled=playing21;
+      hit21.disabled=stand21.disabled=!playing21;
+    }
+
+    function finish21(message) {
+      playing21=false;
+      render21(message);
+    }
+
+    function dealerTurn21() {
+      while (count21(dealer21)<17) dealer21.push(deck21.pop());
+      const dealer=count21(dealer21);
+      const player=count21(player21);
+      finish21(dealer>21 ? 'Dealer busts. You win!' : player>dealer ? 'You win!' :
+        player===dealer ? 'Push. It’s a tie.' : 'Dealer wins.');
+    }
+
+    deal21.addEventListener('click',()=>{
+      if (playing21) return;
+      deck21=shuffle21();
+      player21=[deck21.pop()];
+      dealer21=[deck21.pop()];
+      player21.push(deck21.pop());
+      dealer21.push(deck21.pop());
+      const playerNatural=count21(player21)===21;
+      const dealerNatural=count21(dealer21)===21;
+      if (playerNatural || dealerNatural) {
+        finish21(playerNatural && dealerNatural ? 'Both have blackjack. Push.' :
+          playerNatural ? 'Blackjack! You win.' : 'Dealer has blackjack.');
+        return;
+      }
+      playing21=true;
+      render21('Hit to draw a card, or stand to keep your total.');
+    });
+    hit21.addEventListener('click',()=>{
+      if (!playing21) return;
+      player21.push(deck21.pop());
+      const total=count21(player21);
+      if (total>21) finish21('Bust. You went over 21.');
+      else if (total===21) dealerTurn21();
+      else render21('Hit or stand.');
+    });
+    stand21.addEventListener('click',()=>{ if (playing21) dealerTurn21(); });
 
     function takeEntryTicket() {
       const key = 'hourclan:cassino-entry';
