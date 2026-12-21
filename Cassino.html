@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#130d19">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Cassino | H.O.U.R. Clan</title>
+  <style>
+    :root { color-scheme:dark; --ink:#110c17; --gold:#f0c489; --paper:#f7eadb; --muted:#c5b4c8; --line:#9e764e75; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body[data-members-only] { visibility:hidden; }
+    body { min-height:100vh; margin:0; color:var(--paper); background:radial-gradient(ellipse at 50% 32%,#3b2547 0%,#211529 37%,var(--ink) 75%); font:15px/1.5 system-ui,sans-serif; }
+    a { color:inherit; }
+    a:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
+    .shell { width:min(100%,1060px); margin:auto; padding:0 clamp(18px,5vw,52px) 56px; }
+    header { min-height:74px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; border-bottom:1px solid var(--line); }
+    .brand { color:var(--gold); font-weight:800; letter-spacing:.14em; text-decoration:none; padding:6px 0; }
+    .account { min-height:42px; display:inline-flex; align-items:center; padding:7px 15px; border:1px solid var(--line); color:var(--gold); text-decoration:none; font-weight:700; }
+    .account:hover { border-color:var(--gold); }
+    main { position:relative; isolation:isolate; margin:clamp(32px,8vh,88px) auto 0; max-width:840px; overflow:hidden; padding:clamp(46px,10vw,104px) clamp(16px,5vw,45px); text-align:center; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 0,#52305a5e,transparent 56%),#1b1223; }
+    main::before { content:""; position:absolute; inset:9px; z-index:-1; pointer-events:none; border:1px solid #d1a37229; }
+    .suits { color:var(--gold); font-size:clamp(18px,4vw,28px); letter-spacing:.38em; padding-left:.38em; }
+    h1 { margin:12px 0 26px; color:var(--paper); font:400 clamp(52px,12vw,112px)/.96 Georgia,serif; letter-spacing:-.055em; }
+    .balance { width:min(100%,280px); margin:0 auto; padding:16px 18px; background:#120c18; border:1px solid var(--line); }
+    .balance span { display:block; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .balance strong { display:block; color:var(--gold); font:400 clamp(28px,6vw,48px)/1.25 Georgia,serif; overflow-wrap:anywhere; }
+    .status { color:var(--muted); margin:22px 0 0; }
+    .back { display:inline-block; margin-top:20px; color:var(--gold); text-underline-offset:4px; }
+  </style>
+</head>
+<body data-members-only="Cassino.html">
+  <div class="shell">
+    <header>
+      <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
+      <a class="account" id="cassino-account" href="Account.html">Account</a>
+    </header>
+    <main aria-labelledby="cassino-title">
+      <div class="suits" aria-hidden="true">&#9824; &#9830; &#9827;</div>
+      <h1 id="cassino-title">Cassino</h1>
+      <p class="balance" id="cassino-points" aria-live="polite" hidden>
+        <span>Your Clan-Points</span>
+        <strong>-</strong>
+      </p>
+      <p class="status">Games are coming soon.</p>
+      <a class="back" href="index.html#home">Back to the hourglass</a>
+    </main>
+  </div>
+  <script src="account.js?v=monthly-membership"></script>
+  <script>
+    void window.hourClanAccount.observe({
+      button:document.querySelector('#cassino-account'),
+      points:document.querySelector('#cassino-points')
+    });
+  </script>
+</body>
+</html>

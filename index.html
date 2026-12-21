@@ -316,6 +316,7 @@
     const entryLength = 1650;
     let entry = null;
     let member = null;
+    let consecutiveFlips = 0;
     const runLength = 60000;
     const flipLength = 700;
     const zeroPause = 450;
@@ -557,14 +558,12 @@
 
     function startFlip(now, progress, automatic = false) {
       flip = {started:now, progress, automatic};
-      flipButton.setAttribute('aria-disabled','true');
     }
 
     function resetGlass(now) {
       started = now;
       zeroSince = null;
       flip = null;
-      flipButton.removeAttribute('aria-disabled');
     }
 
     function render(now) {
@@ -617,8 +616,18 @@
       if (!landing.hidden) render(now);
     }
 
+    document.addEventListener('click',event => {
+      if (!flipButton.contains(event.target)) consecutiveFlips = 0;
+    });
+
     flipButton.addEventListener('click',() => {
-      if (flip || entry) return;
+      if (entry) return;
+      if (member && ++consecutiveFlips === 5) {
+        consecutiveFlips = 0;
+        location.assign('Cassino.html');
+        return;
+      }
+      if (flip) return;
       const now = performance.now();
       if (motion.matches) {
         resetGlass(now);
@@ -753,14 +762,15 @@
         navigateTo(link.hash);
       }
     });
-    addEventListener('popstate',() => { clearEntry(); showRoute(true); });
-    addEventListener('hashchange',() => { clearEntry(); showRoute(); });
+    addEventListener('popstate',() => { consecutiveFlips = 0; clearEntry(); showRoute(true); });
+    addEventListener('hashchange',() => { consecutiveFlips = 0; clearEntry(); showRoute(); });
 
     const accountButton = document.querySelector('#account-toggle');
     const clanPoints = document.querySelector('#clan-points');
     void window.hourClanAccount.observe({
       button:accountButton, points:clanPoints, verifyMember:true,
       onSession(user) {
+        if (member?.id !== user?.id) consecutiveFlips = 0;
         member = user;
         if (!member && location.hash === '#clan') {
           location.replace('Account.html?return=index.html');
