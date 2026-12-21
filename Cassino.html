@@ -32,7 +32,23 @@
     .game-tabs a:hover,.game-tabs a[aria-selected="true"] { border-bottom-color:var(--gold); color:var(--gold); }
     .slot { margin:24px auto 0; max-width:620px; }
     .slot h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
-    .gambit { max-width:700px; margin:24px auto 0; }
+    .gambit,.trade-hall { max-width:700px; margin:24px auto 0; }
+    .trade-hall { text-align:left; }
+    .trade-hall h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .trade-panel { border:1px solid var(--line); background:#170f20; padding:clamp(10px,3vw,18px); margin-top:14px; }
+    .trade-panel h3 { margin:0 0 8px; font-size:16px; color:var(--gold); }
+    .trade-items { list-style:none; padding:0; margin:0; }
+    .trade-items li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:9px 0; border-bottom:1px solid var(--line); }
+    .trade-items small { display:block; color:var(--muted); }
+    .trade-hall button,.gambit-modes button { min-height:40px; padding:6px 10px; background:#25182c; color:var(--gold); border:1px solid var(--line); font:inherit; cursor:pointer; }
+    .trade-hall button:disabled,.gambit-modes button:disabled { opacity:.5; cursor:default; }
+    .gambit-modes { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+    .gambit-modes button[aria-pressed="true"] { border-color:var(--gold); background:#392448; }
+    .trade-form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+    .trade-form label { display:grid; gap:4px; color:var(--muted); }
+    .trade-form input,.trade-form select { min-height:40px; padding:6px 8px; color:var(--paper); background:#160e1d; border:1px solid var(--line); font:inherit; max-width:100%; }
+    .trade-form input { width:125px; }
+    .trade-status { min-height:24px; color:var(--gold); }
     .gambit h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
     .gambit-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.6vw,12px); margin:18px 0 0; }
     .gambit-chest { --metal:#ba8867; --trim:#5f3e35; position:relative; min-width:0; min-height:106px; display:grid; grid-template-rows:1fr auto; align-items:end; justify-items:center; gap:5px; padding:7px 4px; color:var(--paper); border:1px solid var(--line); border-radius:5px; background:radial-gradient(ellipse at 50% 69%,#552c6b,#201329 70%); cursor:pointer; font:inherit; }
@@ -127,6 +143,7 @@
         <a id="sands-tab" href="#sands-of-fortune" role="tab" aria-controls="sands-of-fortune" aria-selected="true">Sands of Fortune</a>
         <a id="hour21-tab" href="#hour-21" role="tab" aria-controls="hour-21" aria-selected="false" tabindex="-1">HOUR 21</a>
         <a id="gambit-tab" href="#shadows-gambit" role="tab" aria-controls="shadows-gambit" aria-selected="false" tabindex="-1">Shadow’s Gambit</a>
+        <a id="trade-hall-tab" href="#trade-hall" role="tab" aria-controls="trade-hall" aria-selected="false" tabindex="-1">Trade Hall</a>
       </nav>
       <section class="slot" id="sands-of-fortune" role="tabpanel" aria-labelledby="sands-tab">
         <h2 id="sands-title">Sands of Fortune</h2>
@@ -172,11 +189,16 @@
       </section>
       <section class="gambit" id="shadows-gambit" role="tabpanel" aria-labelledby="gambit-tab" hidden>
         <h2>Shadow’s Gambit</h2>
-        <p class="slot-rule">Choose one of five chests. You could find treasure, a trap, or a rare relic. Practice rounds use no Clan-Points.</p>
+        <p class="slot-rule">Choose one of five chests. You could find treasure, a trap, or a rare relic.</p>
+        <div class="gambit-modes">
+          <button type="button" id="gambit-practice" aria-pressed="true">Free practice</button>
+          <button type="button" id="gambit-earn" aria-pressed="false" disabled>Collect sellable relics</button>
+        </div>
+        <p class="bet-odds" id="gambit-odds" hidden></p>
         <div class="gambit-board" id="gambit-board"></div>
         <p class="gambit-result" id="gambit-result" role="status"></p>
         <div class="hour21-controls"><button id="gambit-shuffle" type="button" hidden>Shuffle chests</button></div>
-        <details class="gambit-collection">
+        <details class="gambit-collection" id="practice-collection">
           <summary>Practice relic collection</summary>
           <ul id="gambit-collection"></ul>
         </details>
@@ -188,6 +210,32 @@
             <span class="gambit-choice"></span>
           </button>
         </template>
+      </section>
+      <section class="trade-hall" id="trade-hall" role="tabpanel" aria-labelledby="trade-hall-tab" hidden>
+        <h2>Trade Hall</h2>
+        <p class="slot-rule">Sell relics to the clan or set a price for other members. The Trade Hall keeps a 5% fee on completed player sales, rounded up to a whole point.</p>
+        <p class="trade-status" id="trade-status" role="status">Loading Trade Hall…</p>
+        <button type="button" id="trade-retry" hidden>Retry last action</button>
+        <section class="trade-panel">
+          <h3>Your relics</h3>
+          <ul class="trade-items" id="trade-inventory"></ul>
+          <p class="bet-odds">A complete set contains one of each relic.</p>
+          <button type="button" id="trade-set" disabled>Sell complete set</button>
+        </section>
+        <section class="trade-panel">
+          <h3>List a relic</h3>
+          <form class="trade-form" id="trade-form">
+            <label>Relic <select name="item" required></select></label>
+            <label>Asking price <input type="number" name="price" min="1" max="2147483647" step="1" required></label>
+            <button type="submit" disabled>List for sale</button>
+          </form>
+          <p class="bet-odds" id="trade-fee-preview"></p>
+        </section>
+        <section class="trade-panel">
+          <h3>Fixed-price listings</h3>
+          <button type="button" id="trade-refresh">Refresh listings</button>
+          <ul class="trade-items" id="trade-listings"></ul>
+        </section>
       </section>
       <a class="back" href="index.html#home">Back to the hourglass</a>
     </main>
@@ -471,6 +519,20 @@
     const gambitRelics = ['Founder’s Key','Obsidian Hourglass','Shadow’s Seal'];
     let gambitOpened = false;
     let gambitCollection = {};
+    const gambitEarnButton = document.getElementById('gambit-earn');
+    const gambitPracticeButton = document.getElementById('gambit-practice');
+    const gambitOdds = document.getElementById('gambit-odds');
+    let gambitEarn = false;
+    let gambitBusy = false;
+    let gambitPending;
+    const tradeStatus = document.getElementById('trade-status');
+    const tradeForm = document.getElementById('trade-form');
+    const tradeSet = document.getElementById('trade-set');
+    const tradeRetry = document.getElementById('trade-retry');
+    let market;
+    let tradeBusy = false;
+    let tradePending;
+    let marketRevision = 0;
 
     function renderGambitCollection() {
       const list = document.getElementById('gambit-collection');
@@ -490,7 +552,7 @@
       for (const choice of gambitBoard.querySelectorAll('button')) choice.disabled=true;
       gambitResult.dataset.kind=treasure.kind;
       gambitResult.textContent=treasure.label+' · '+treasure.message;
-      if (treasure.kind==='rare') {
+      if (treasure.kind==='rare' && !gambitEarn) {
         gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
         try { localStorage.setItem('hourclan:gambit-relics:'+playerId,JSON.stringify(gambitCollection)); }
         catch { /* The current collection stays available for this visit. */ }
@@ -505,7 +567,7 @@
       gambitOpened=false;
       gambitShuffle.hidden=true;
       delete gambitResult.dataset.kind;
-      gambitResult.textContent='Choose a chest.';
+      gambitResult.textContent=gambitEarn ? 'Opening a chest spends '+market.rules.chest_cost+' Clan-Points.' : 'Choose a chest.';
       const rewards = [
         {kind:'reward',label:'Golden Sands',message:'You found a pouch of enchanted sand.'},
         {kind:'reward',label:'Purple Shards',message:'You found a cache of amethyst.'},
@@ -522,7 +584,10 @@
       gambitBoard.replaceChildren(...rewards.map((treasure,index)=>{
         const chest=gambitTemplate.content.firstElementChild.cloneNode(true);
         chest.querySelector('.gambit-choice').textContent='Chest '+(index+1);
-        chest.addEventListener('click',()=>revealGambit(chest,treasure));
+        chest.addEventListener('click',()=>{
+          if (gambitEarn) void openSellableChest(chest,index+1);
+          else revealGambit(chest,treasure);
+        });
         return chest;
       }));
     }
@@ -543,6 +608,195 @@
       renderGambitCollection();
       dealGambit();
     }
+
+    function marketActionKey(kind) {
+      return 'hourclan:relic-action:'+playerId+':'+kind;
+    }
+
+    function storeMarketAction(kind,args) {
+      try {
+        if (args) sessionStorage.setItem(marketActionKey(kind),JSON.stringify(args));
+        else sessionStorage.removeItem(marketActionKey(kind));
+      } catch { /* Keep retries available in this page. */ }
+    }
+
+    function restoreMarketAction(kind) {
+      try {
+        const args=JSON.parse(sessionStorage.getItem(marketActionKey(kind)));
+        return typeof args?.request_id==='string' && /^[0-9a-f-]{36}$/i.test(args.request_id) ? args : undefined;
+      } catch { return undefined; }
+    }
+
+    function setGambitMode(earn) {
+      if (gambitBusy || gambitPending || (earn && !market?.rules)) return;
+      gambitEarn=earn;
+      gambitEarnButton.setAttribute('aria-pressed',String(earn));
+      gambitPracticeButton.setAttribute('aria-pressed',String(!earn));
+      document.getElementById('practice-collection').hidden=earn;
+      gambitOdds.hidden=!earn;
+      if (earn) gambitOdds.textContent='4% chance of a sellable relic per chest. Treasure and traps pay no points.';
+      dealGambit();
+    }
+
+    function lockGambitControls() {
+      gambitEarnButton.disabled=!market?.rules || gambitBusy || Boolean(gambitPending);
+      gambitPracticeButton.disabled=gambitBusy || Boolean(gambitPending);
+      if (!gambitOpened) for (const [index,chest] of [...gambitBoard.children].entries()) {
+        chest.disabled=gambitBusy || Boolean(gambitPending && gambitPending.chest_number!==index+1);
+        chest.querySelector('.gambit-choice').textContent=gambitPending && !chest.disabled ? 'Retry chest '+(index+1) : 'Chest '+(index+1);
+      }
+    }
+
+    async function openSellableChest(chest,chestNumber) {
+      if (!playerId || gambitBusy || gambitOpened || (gambitPending && gambitPending.chest_number!==chestNumber)) return;
+      const member=playerId;
+      gambitPending ??= {request_id:crypto.randomUUID(),chest_number:chestNumber};
+      storeMarketAction('chest',gambitPending);
+      gambitBusy=true;
+      lockGambitControls();
+      try {
+        const {data,error}=await client.rpc('open_clan_relic_chest',gambitPending);
+        if (member!==playerId) return;
+        if (error?.code==='P0001') {
+          gambitPending=undefined;
+        storeMarketAction('chest');
+          gambitResult.textContent='You need '+market.rules.chest_cost+' Clan-Points to open this chest.';
+          void refreshBalance();
+          return;
+        }
+        if (error || !data) throw error ?? new Error('Chest result unavailable');
+        gambitPending=undefined;
+          storeMarketAction('chest');
+        const reward=data.kind==='relic' ? {kind:'rare',label:data.title,message:'Sellable relic added to your Trade Hall inventory.'}
+          : data.kind==='trap' ? {kind:'trap',label:'Shadow Snare',message:'The chest held a trap.'}
+          : {kind:'reward',label:'Golden Sands',message:'Treasure found. No sellable relic in this chest.'};
+        revealGambit(chest,reward);
+        void refreshBalance();
+        void loadTradeHall();
+      } catch {
+        if (member===playerId) gambitResult.textContent='Could not confirm this chest. Retry it to recover the same reveal.';
+      } finally {
+        if (member===playerId) {
+          gambitBusy=false;
+          lockGambitControls();
+        }
+      }
+    }
+
+    gambitEarnButton.addEventListener('click',()=>setGambitMode(true));
+    gambitPracticeButton.addEventListener('click',()=>setGambitMode(false));
+
+    function tradeText(tag,value) {
+      const element=document.createElement(tag);
+      element.textContent=value;
+      return element;
+    }
+
+    function tradeButton(label,action,disabled=false) {
+      const button=tradeText('button',label);
+      button.type='button';
+      button.disabled=disabled;
+      button.addEventListener('click',action);
+      return button;
+    }
+
+    function renderTradeHall() {
+      lockGambitControls();
+      if (!market?.rules) return;
+      const {rules,relics,listings}=market;
+      const locked=tradeBusy || Boolean(tradePending);
+      gambitEarnButton.textContent='Collect relics · '+rules.chest_cost+' points';
+      tradeRetry.hidden=!tradePending;
+      const number = points=>points.toLocaleString();
+      const inventory=document.getElementById('trade-inventory');
+      inventory.replaceChildren(...relics.map(relic=>{
+        const row=document.createElement('li');
+        row.append(tradeText('span',relic.title+' × '+relic.quantity),
+          tradeButton('Sell for '+rules.relic_price,()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:relic.key}),
+            locked || relic.quantity===0));
+        return row;
+      }));
+      tradeSet.textContent='Sell complete set · '+rules.set_price+' points';
+      tradeSet.disabled=locked || relics.some(relic=>relic.quantity===0);
+      const menu=tradeForm.elements.item;
+      const selected=menu.value;
+      const owned=relics.filter(relic=>relic.quantity>0);
+      menu.replaceChildren(...owned.map(relic=>new Option(relic.title,relic.key)));
+      if (owned.some(relic=>relic.key===selected)) menu.value=selected;
+      tradeForm.querySelector('button').disabled=locked || !owned.length;
+      const list=document.getElementById('trade-listings');
+      list.replaceChildren(...listings.map(listing=>{
+        const row=document.createElement('li');
+        const description=tradeText('span',listing.title+' · '+number(listing.price)+' points');
+        description.append(tradeText('small',listing.own ? 'You receive '+number(listing.price-listing.fee)+' after the fee' : 'Listed by '+listing.seller));
+        row.append(description,tradeButton(listing.own ? 'Cancel listing' : 'Buy for '+number(listing.price),
+          ()=>void runTrade({action:listing.own?'cancel':'buy',request_id:listing.id}),locked));
+        return row;
+      }));
+      if (!listings.length) list.append(tradeText('li','No relics are listed.'));
+    }
+
+    async function loadTradeHall(message) {
+      const revision=++marketRevision;
+      const {data,error}=await client.rpc('view_clan_trade_hall');
+      if (revision!==marketRevision) return;
+      if (error || !data?.rules) { tradeStatus.textContent='Could not load Trade Hall.'; return; }
+      market=data;
+      renderTradeHall();
+      tradeStatus.textContent=message ?? '';
+    }
+
+    async function runTrade(args) {
+      if (!market || tradeBusy) return;
+      tradeBusy=true;
+      tradePending=undefined;
+      storeMarketAction('trade',args);
+      renderTradeHall();
+      tradeStatus.textContent='Saving…';
+      try {
+        const {data,error}=await client.rpc('trade_clan_relic',args);
+        const messages={
+          P0001:'You do not have enough Clan-Points.',
+          P0002:'You no longer have the relics for this sale.',
+          P0004:'That listing is no longer available.',
+          '22023':'Check the item and price.'
+        };
+        if (error && messages[error.code]) {
+          storeMarketAction('trade');
+          await loadTradeHall(messages[error.code]);
+          return;
+        }
+        if (error || !data) throw error ?? new Error('Trade result unavailable');
+        storeMarketAction('trade');
+        if (args.action==='list') {
+          tradeForm.elements.price.value='';
+          document.getElementById('trade-fee-preview').textContent='';
+        }
+        const text={list:'Relic listed for sale.',buy:'Purchased. Relic added to your inventory.',cancel:'Listing cancelled. Relic returned to your inventory.'};
+        await loadTradeHall(args.action==='sell' ? 'Sold for '+data.credited+' Clan-Points.' : text[args.action]);
+        void refreshBalance();
+      } catch {
+        tradePending=args;
+        tradeStatus.textContent='Could not confirm the trade. Retry the same action.';
+      } finally {
+        tradeBusy=false;
+        renderTradeHall();
+      }
+    }
+
+    tradeRetry.addEventListener('click',()=>{ if (tradePending) void runTrade(tradePending); });
+    tradeSet.addEventListener('click',()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:'set'}));
+    document.getElementById('trade-refresh').addEventListener('click',()=>void loadTradeHall());
+    tradeForm.elements.price.addEventListener('input',()=>{
+      const price=tradeForm.elements.price.valueAsNumber;
+      document.getElementById('trade-fee-preview').textContent=Number.isInteger(price)&&price>0
+        ? 'You receive '+(price-Math.ceil(price/20)).toLocaleString()+' Clan-Points if it sells.' : '';
+    });
+    tradeForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      if (!tradePending && tradeForm.reportValidity()) void runTrade({action:'list',request_id:crypto.randomUUID(),
+        item:tradeForm.elements.item.value,asking_price:tradeForm.elements.price.valueAsNumber});
+    });
 
     function takeEntryTicket() {
       const key = 'hourclan:cassino-entry';
@@ -589,6 +843,16 @@
           retry21=undefined;
           void request21({action:'status'});
           loadGambit();
+          tradePending=restoreMarketAction('trade');
+          const pendingChest=restoreMarketAction('chest');
+          void loadTradeHall(tradePending ? 'Retry your last action to confirm its result.' : '').then(()=>{
+            if (market?.rules && Number.isInteger(pendingChest?.chest_number) && pendingChest.chest_number>=1 && pendingChest.chest_number<=5) {
+              setGambitMode(true);
+              gambitPending=pendingChest;
+              gambitResult.textContent='Retry the selected chest to confirm its reveal.';
+              lockGambitControls();
+            }
+          });
         }
       });
     }
