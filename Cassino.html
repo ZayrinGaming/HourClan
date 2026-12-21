@@ -41,7 +41,11 @@
     .symbol[data-symbol="emblem"]::before { content:"HOUR"; width:85%; aspect-ratio:1.04; display:grid; place-items:center; border:1px solid var(--gold); border-radius:38% 38% 45% 45%; background:#2d173d; box-shadow:inset 0 0 0 3px #160d20; font:bold clamp(10px,2.4vw,15px)/1 Georgia,serif; }
     .reel.is-spinning .symbol { animation:reel-roll .13s linear infinite; }
     @keyframes reel-roll { from { transform:translateY(-7px); opacity:.6; } to { transform:translateY(7px); opacity:1; } }
-    .spin { min-height:46px; margin-top:22px; padding:7px clamp(32px,9vw,64px); border:1px solid var(--gold); color:var(--ink); background:var(--gold); font:inherit; font-weight:800; cursor:pointer; }
+    .bet-controls { display:flex; flex-wrap:wrap; align-items:end; justify-content:center; gap:10px; margin-top:22px; }
+    .bet-controls label { display:grid; gap:4px; text-align:left; color:var(--muted); font-size:12px; }
+    .bet-controls select { min-height:46px; padding:7px 12px; border:1px solid var(--line); color:var(--paper); background:var(--ink); font:inherit; }
+    .bet-odds { margin:12px 0 0; color:var(--muted); font-size:12px; }
+    .spin { min-height:46px; padding:7px clamp(32px,9vw,64px); border:1px solid var(--gold); color:var(--ink); background:var(--gold); font:inherit; font-weight:800; cursor:pointer; }
     .spin:hover:not(:disabled) { background:#ffe3b0; }
     .spin:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
     .spin:disabled { opacity:.55; cursor:wait; }
@@ -72,13 +76,23 @@
       </div>
       <section class="slot" id="sands-of-fortune" aria-labelledby="sands-title">
         <h2 id="sands-title">Sands of Fortune</h2>
-        <p class="slot-rule">Land three Golden Hourglasses for the jackpot.</p>
+        <p class="slot-rule">Match three symbols to win. Three Golden Hourglasses pay 2,500 Clan-Points.</p>
         <div class="reels" aria-label="Three reels">
           <div class="reel"><span class="symbol" data-symbol="hourglass" aria-hidden="true"></span><span class="reel-name">Golden Hourglass</span></div>
           <div class="reel"><span class="symbol" data-symbol="gem" aria-hidden="true"></span><span class="reel-name">Purple Gem</span></div>
           <div class="reel"><span class="symbol" data-symbol="clock" aria-hidden="true"></span><span class="reel-name">Golden Clock</span></div>
         </div>
-        <button class="spin" id="sands-spin" type="button">Spin for free</button>
+        <div class="bet-controls">
+          <label>Clan-Points bet
+            <select id="sands-bet">
+              <option value="10">10 points · 2× payout</option>
+              <option value="50">50 points · 5× payout</option>
+              <option value="100">100 points · 10× payout</option>
+            </select>
+          </label>
+          <button class="spin" id="sands-spin" type="button" disabled>Place bet &amp; spin</button>
+        </div>
+        <p class="bet-odds">Jackpot odds per spin: 0.0002% (1 in 500,000). Regular match odds: about 4.76%.</p>
         <p class="spin-result" id="sands-result" role="status"></p>
       </section>
       <a class="back" href="index.html#home">Back to the hourglass</a>
@@ -89,6 +103,33 @@
     const sands = document.querySelector('#sands-of-fortune');
     const reels = [...sands.querySelectorAll('.reel')];
     const spin = document.querySelector('#sands-spin');
+    const bet = document.querySelector('#sands-bet');
+    const points = document.querySelector('#cassino-points');
+    const balance = points.querySelector('strong');
+    let client, refreshBalance, playerId, pending;
+    let spinning = false;
+
+    function readPending() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('hourclan:sands:'+playerId));
+        return typeof saved?.id === 'string' && /^[a-f0-9-]{36}$/i.test(saved.id)
+          && [10,50,100].includes(saved.bet) ? saved : null;
+      } catch { return null; }
+    }
+
+    function savePending() {
+      try {
+        const key = 'hourclan:sands:'+playerId;
+        if (pending) sessionStorage.setItem(key,JSON.stringify(pending));
+        else sessionStorage.removeItem(key);
+      } catch { /* Keep the request in memory if browser storage is unavailable. */ }
+    }
+
+    function renderBetControls() {
+      bet.disabled = spinning || Boolean(pending);
+      spin.disabled = spinning || !playerId;
+      spin.textContent = pending && !spinning ? 'Confirm last spin' : 'Place bet & spin';
+    }
     const result = document.querySelector('#sands-result');
     const symbols = [
       ['hourglass','Golden Hourglass'],
@@ -98,7 +139,7 @@
     ];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-    function drawSymbol() {
+    function drawPreviewSymbol() {
       return symbols[Math.floor(Math.random()*symbols.length)];
     }
 
@@ -113,7 +154,7 @@
         return Promise.resolve();
       }
       reel.classList.add('is-spinning');
-      const animation = setInterval(() => paintReel(reel,drawSymbol()),95);
+      const animation = setInterval(() => paintReel(reel,drawPreviewSymbol()),95);
       return new Promise(resolve => {
         setTimeout(() => {
           clearInterval(animation);
@@ -125,22 +166,66 @@
     }
 
     spin.addEventListener('click',async () => {
-      if (spin.disabled) return;
-      spin.disabled = true;
+      if (spinning || !playerId) return;
+      const member = playerId;
+      if (!pending) {
+        pending = {id:crypto.randomUUID(),bet:Number(bet.value)};
+        savePending();
+      }
+      spinning = true;
+      renderBetControls();
       sands.classList.remove('jackpot');
       result.textContent = 'Spinning…';
-      const outcomes = reels.map(drawSymbol);
-      await Promise.all(reels.map((reel,index) => spinReel(reel,outcomes[index],580+index*230)));
-      const jackpot = outcomes.every(([symbol]) => symbol === 'hourglass');
-      sands.classList.toggle('jackpot',jackpot);
-      const landed = outcomes.map(([,label]) => label).join(', ');
-      result.textContent = jackpot ? 'Jackpot! Three Golden Hourglasses.' : landed+'. No jackpot this spin.';
-      spin.disabled = false;
+      try {
+        const {data,error} = await client.rpc('spin_sands_of_fortune',{spin_id:pending.id,bet:pending.bet});
+        if (member !== playerId) return;
+        if (error?.code === 'P0001' || error?.code === '22023') {
+          pending = null;
+          savePending();
+          result.textContent = error.code === 'P0001'
+            ? 'You do not have enough Clan-Points for this bet.'
+            : 'That wager could not be used. Choose a bet and try again.';
+          void refreshBalance();
+          return;
+        }
+        if (error || !data) throw error ?? new Error('No spin result');
+        const outcomes = data.reels.map(index => symbols[index]);
+        await Promise.all(reels.map((reel,index) => spinReel(reel,outcomes[index],580+index*230)));
+        if (member !== playerId) return;
+        pending = null;
+        savePending();
+        balance.textContent = BigInt(data.balance).toLocaleString();
+        void refreshBalance();
+        sands.classList.toggle('jackpot',data.jackpot);
+        if (data.jackpot) result.textContent = 'Jackpot! 2,500 Clan-Points paid.';
+        else if (data.payout) result.textContent = data.payout.toLocaleString()+' Clan-Points paid.';
+        else result.textContent = 'No match. '+data.stake+' Clan-Points spent.';
+      } catch {
+        if (member === playerId) result.textContent = 'Could not confirm the spin. Confirm it again to recover the same result.';
+      } finally {
+        if (member === playerId) {
+          spinning = false;
+          renderBetControls();
+        }
+      }
     });
 
     void window.hourClanAccount.observe({
       button:document.querySelector('#cassino-account'),
-      points:document.querySelector('#cassino-points')
+      points,
+      onReady(supabase,refresh) {
+        client = supabase;
+        refreshBalance = refresh;
+      },
+      onSession(user) {
+        if (playerId === user?.id) return;
+        playerId = user?.id;
+        spinning = false;
+        pending = playerId ? readPending() : null;
+        if (pending) bet.value = String(pending.bet);
+        result.textContent = pending ? 'Confirm your last spin to see its result.' : '';
+        renderBetControls();
+      }
     });
   </script>
 </body>
