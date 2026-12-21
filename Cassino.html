@@ -32,6 +32,33 @@
     .game-tabs a:hover,.game-tabs a[aria-selected="true"] { border-bottom-color:var(--gold); color:var(--gold); }
     .slot { margin:24px auto 0; max-width:620px; }
     .slot h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .gambit { max-width:700px; margin:24px auto 0; }
+    .gambit h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .gambit-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.6vw,12px); margin:18px 0 0; }
+    .gambit-chest { --metal:#ba8867; --trim:#5f3e35; position:relative; min-width:0; min-height:106px; display:grid; grid-template-rows:1fr auto; align-items:end; justify-items:center; gap:5px; padding:7px 4px; color:var(--paper); border:1px solid var(--line); border-radius:5px; background:radial-gradient(ellipse at 50% 69%,#552c6b,#201329 70%); cursor:pointer; font:inherit; }
+    .gambit-chest:nth-child(2) { --metal:#c2a4cc; --trim:#695170; }
+    .gambit-chest:nth-child(3) { --metal:#f2cb77; --trim:#82511e; }
+    .gambit-chest:nth-child(4) { --metal:#a77ed7; --trim:#4d3363; }
+    .gambit-chest:nth-child(5) { --metal:#ead394; --trim:#874b65; }
+    .gambit-chest:hover:not(:disabled),.gambit-chest:focus-visible,.gambit-chest.is-open { border-color:var(--metal); box-shadow:0 0 14px #a86cd04d; }
+    .gambit-chest:disabled:not(.is-open) { opacity:.48; }
+    .gambit-chest:disabled { cursor:default; }
+    .gambit-art { position:relative; display:block; width:min(100%,90px); aspect-ratio:1.12; color:var(--metal); }
+    .gambit-base,.gambit-lid { position:absolute; inset-inline:5%; border:2px solid var(--metal); box-shadow:inset 0 0 0 3px #17111d,0 3px 4px #110c15ab; background:linear-gradient(90deg,transparent 14%,var(--trim) 15% 21%,transparent 22% 78%,var(--trim) 79% 85%,transparent 86%),linear-gradient(#35213d,#160e21); }
+    .gambit-base { inset-block:43% 5%; border-radius:2px 2px 5px 5px; }
+    .gambit-lid { inset-block:17% 48%; z-index:1; border-radius:35% 35% 3px 3px; transform-origin:50% 100%; transition:transform .3s ease; }
+    .gambit-lock { position:absolute; top:41%; left:50%; z-index:2; transform:translateX(-50%); min-width:21%; background:#1c1026; border:1px solid var(--metal); border-radius:3px; font-size:clamp(8px,1.8vw,15px); }
+    .gambit-chest.is-open .gambit-lid { transform:perspective(80px) rotateX(53deg) translateY(-22%); }
+    .gambit-chest.is-open .gambit-base { box-shadow:inset 0 8px 12px var(--metal),0 -7px 16px #bf73e975; }
+    .gambit-choice { color:var(--muted); font-size:11px; }
+    .gambit-result { min-height:48px; margin:14px 0 4px; color:var(--gold); }
+    .gambit-result[data-kind="trap"] { color:#f4aac1; }
+    .gambit-result[data-kind="rare"] { color:#ffe5a5; font-weight:750; }
+    .gambit-collection { margin:18px 0 0; text-align:left; background:#170f20; border:1px solid var(--line); padding:10px 14px; }
+    .gambit-collection summary { color:var(--gold); cursor:pointer; }
+    .gambit-collection ul { margin:8px 0 0; padding-left:19px; color:var(--muted); }
+    @media (max-width:520px) { .gambit-board { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (prefers-reduced-motion:reduce) { .gambit-lid { transition:none; } }
     .hour21 { max-width:620px; margin:24px auto 0; }
     .hour21 h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
     .hour21-table { margin-top:20px; padding:clamp(10px,3vw,22px); border:1px solid var(--line); border-radius:8px; background:radial-gradient(ellipse at top,#463053,#24172d 70%); }
@@ -99,6 +126,7 @@
       <nav class="game-tabs" id="casino-game-tabs" role="tablist" aria-label="Cassino games">
         <a id="sands-tab" href="#sands-of-fortune" role="tab" aria-controls="sands-of-fortune" aria-selected="true">Sands of Fortune</a>
         <a id="hour21-tab" href="#hour-21" role="tab" aria-controls="hour-21" aria-selected="false" tabindex="-1">HOUR 21</a>
+        <a id="gambit-tab" href="#shadows-gambit" role="tab" aria-controls="shadows-gambit" aria-selected="false" tabindex="-1">Shadow’s Gambit</a>
       </nav>
       <section class="slot" id="sands-of-fortune" role="tabpanel" aria-labelledby="sands-tab">
         <h2 id="sands-title">Sands of Fortune</h2>
@@ -141,6 +169,25 @@
         </div>
         <p class="spin-result" id="hour21-result" role="status"></p>
         <p class="bet-odds">Aces count as 1 or 11. Face cards count as 10. The dealer stands on all 17s.</p>
+      </section>
+      <section class="gambit" id="shadows-gambit" role="tabpanel" aria-labelledby="gambit-tab" hidden>
+        <h2>Shadow’s Gambit</h2>
+        <p class="slot-rule">Choose one of five chests. You could find treasure, a trap, or a rare relic. Practice rounds use no Clan-Points.</p>
+        <div class="gambit-board" id="gambit-board"></div>
+        <p class="gambit-result" id="gambit-result" role="status"></p>
+        <div class="hour21-controls"><button id="gambit-shuffle" type="button" hidden>Shuffle chests</button></div>
+        <details class="gambit-collection">
+          <summary>Practice relic collection</summary>
+          <ul id="gambit-collection"></ul>
+        </details>
+        <template id="gambit-chest-template">
+          <button type="button" class="gambit-chest">
+            <span class="gambit-art" aria-hidden="true">
+              <span class="gambit-base"></span><span class="gambit-lid"></span><span class="gambit-lock">&#10710;</span>
+            </span>
+            <span class="gambit-choice"></span>
+          </button>
+        </template>
       </section>
       <a class="back" href="index.html#home">Back to the hourglass</a>
     </main>
@@ -417,6 +464,86 @@
       });
     }
 
+    const gambitBoard = document.getElementById('gambit-board');
+    const gambitResult = document.getElementById('gambit-result');
+    const gambitShuffle = document.getElementById('gambit-shuffle');
+    const gambitTemplate = document.getElementById('gambit-chest-template');
+    const gambitRelics = ['Founder’s Key','Obsidian Hourglass','Shadow’s Seal'];
+    let gambitOpened = false;
+    let gambitCollection = {};
+
+    function renderGambitCollection() {
+      const list = document.getElementById('gambit-collection');
+      const rows = gambitRelics.filter(relic=>gambitCollection[relic]>0)
+        .map(relic=>relic+' × '+gambitCollection[relic]);
+      list.replaceChildren(...(rows.length ? rows : ['No relics found yet.']).map(label=>{
+        const item=document.createElement('li');
+        item.textContent=label;
+        return item;
+      }));
+    }
+
+    function revealGambit(chest,treasure) {
+      if (!playerId || gambitOpened) return;
+      gambitOpened=true;
+      chest.classList.add('is-open');
+      for (const choice of gambitBoard.querySelectorAll('button')) choice.disabled=true;
+      gambitResult.dataset.kind=treasure.kind;
+      gambitResult.textContent=treasure.label+' · '+treasure.message;
+      if (treasure.kind==='rare') {
+        gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
+        try { localStorage.setItem('hourclan:gambit-relics:'+playerId,JSON.stringify(gambitCollection)); }
+        catch { /* The current collection stays available for this visit. */ }
+        renderGambitCollection();
+      }
+      gambitShuffle.hidden=false;
+      gambitShuffle.focus();
+    }
+
+    function dealGambit() {
+      if (!playerId) return;
+      gambitOpened=false;
+      gambitShuffle.hidden=true;
+      delete gambitResult.dataset.kind;
+      gambitResult.textContent='Choose a chest.';
+      const rewards = [
+        {kind:'reward',label:'Golden Sands',message:'You found a pouch of enchanted sand.'},
+        {kind:'reward',label:'Purple Shards',message:'You found a cache of amethyst.'},
+        {kind:'trap',label:'Shadow Snare',message:'A burst of shadow mist swallowed the treasure.'},
+        {kind:'trap',label:'Shattered Seal',message:'The hourglass crumbled into dust.'},
+        Math.random()<.2
+          ? {kind:'rare',label:gambitRelics[Math.floor(Math.random()*gambitRelics.length)],message:'Rare relic added to your practice collection.'}
+          : {kind:'reward',label:'Lost Medallion',message:'You uncovered an old HOUR medallion.'}
+      ];
+      for (let index=rewards.length-1;index>0;index--) {
+        const other=Math.floor(Math.random()*(index+1));
+        [rewards[index],rewards[other]]=[rewards[other],rewards[index]];
+      }
+      gambitBoard.replaceChildren(...rewards.map((treasure,index)=>{
+        const chest=gambitTemplate.content.firstElementChild.cloneNode(true);
+        chest.querySelector('.gambit-choice').textContent='Chest '+(index+1);
+        chest.addEventListener('click',()=>revealGambit(chest,treasure));
+        return chest;
+      }));
+    }
+
+    gambitShuffle.addEventListener('click',()=>{
+      dealGambit();
+      gambitBoard.querySelector('button')?.focus();
+    });
+
+    function loadGambit() {
+      gambitCollection={};
+      try {
+        const saved=JSON.parse(localStorage.getItem('hourclan:gambit-relics:'+playerId));
+        for (const relic of gambitRelics) {
+          if (Number.isSafeInteger(saved?.[relic]) && saved[relic]>0) gambitCollection[relic]=saved[relic];
+        }
+      } catch { /* An unavailable collection starts empty. */ }
+      renderGambitCollection();
+      dealGambit();
+    }
+
     function takeEntryTicket() {
       const key = 'hourclan:cassino-entry';
       try {
@@ -461,6 +588,7 @@
           busy21=false;
           retry21=undefined;
           void request21({action:'status'});
+          loadGambit();
         }
       });
     }
