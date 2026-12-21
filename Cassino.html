@@ -123,7 +123,7 @@
       </section>
       <section class="hour21" id="hour-21" role="tabpanel" aria-labelledby="hour21-tab" hidden>
         <h2>HOUR 21</h2>
-        <p class="slot-rule">Get closer to 21 than the dealer without going over. Practice hands use no Clan-Points.</p>
+        <p class="slot-rule">Get closer to 21 than the dealer without going over. Each hand costs 5 Clan-Points. A win pays 8, and a tie returns your 5.</p>
         <div class="hour21-table">
           <section class="hour21-hand" aria-labelledby="hour21-dealer-heading">
             <h3 id="hour21-dealer-heading">Dealer <output id="hour21-dealer-total"></output></h3>
@@ -135,7 +135,7 @@
           </section>
         </div>
         <div class="hour21-controls">
-          <button id="hour21-deal" type="button">Deal hand</button>
+          <button id="hour21-deal" type="button" disabled>Deal hand · 5 points</button>
           <button id="hour21-hit" type="button" disabled>Hit</button>
           <button id="hour21-stand" type="button" disabled>Stand</button>
         </div>
@@ -304,30 +304,16 @@
     const stand21 = document.getElementById('hour21-stand');
     const ranks21 = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
     const suits21 = [['♠','spades'],['♥','hearts'],['♣','clubs'],['♦','diamonds']];
-    let deck21 = [];
-    let dealer21 = [];
-    let player21 = [];
-    let playing21 = false;
+    const result21 = document.getElementById('hour21-result');
+    let round21;
+    let busy21 = false;
+    let retry21;
 
-    function shuffle21() {
-      const deck = suits21.flatMap(([suit,label],index) =>
-        ranks21.map(rank => ({rank,suit,label,red:index%2===1})));
-      for (let index=deck.length-1;index>0;index--) {
-        const other=Math.floor(Math.random()*(index+1));
-        [deck[index],deck[other]]=[deck[other],deck[index]];
-      }
-      return deck;
-    }
-
-    function count21(hand) {
-      let total=0;
-      let aces=0;
-      for (const {rank} of hand) {
-        if (rank==='A') { total+=11; aces++; }
-        else total+=Math.min(10,ranks21.indexOf(rank)+1);
-      }
-      while (total>21 && aces>0) { total-=10; aces--; }
-      return total;
+    function decode21(code) {
+      if (code===null) return null;
+      const index=Math.floor(code/13);
+      const [suit,label]=suits21[index];
+      return {rank:ranks21[code%13],suit,label,red:index%2===1};
     }
 
     function card21(card) {
@@ -366,55 +352,70 @@
     }
 
     function render21(message) {
-      const visibleDealer = playing21 ? [dealer21[0],null] : dealer21;
-      document.getElementById('hour21-dealer-cards').replaceChildren(...visibleDealer.map(card21));
-      document.getElementById('hour21-player-cards').replaceChildren(...player21.map(card21));
-      document.getElementById('hour21-dealer-total').textContent = playing21 ? count21(dealer21.slice(0,1))+' + hidden' : count21(dealer21);
-      document.getElementById('hour21-player-total').textContent = count21(player21);
-      document.getElementById('hour21-result').textContent = message;
-      deal21.disabled=playing21;
-      hit21.disabled=stand21.disabled=!playing21;
+      const inPlay=round21?.outcome==='playing';
+      if (round21?.id) {
+        document.getElementById('hour21-dealer-cards').replaceChildren(...round21.dealer.map(code=>card21(decode21(code))));
+        document.getElementById('hour21-player-cards').replaceChildren(...round21.player.map(code=>card21(decode21(code))));
+        document.getElementById('hour21-dealer-total').textContent = round21.dealer_total+(inPlay ? ' + hidden' : '');
+        document.getElementById('hour21-player-total').textContent = round21.player_total;
+      }
+      result21.textContent=message;
+      deal21.disabled=busy21 || !playerId || (inPlay && !retry21);
+      deal21.textContent=retry21 ? 'Retry last action' : 'Deal hand · 5 points';
+      hit21.disabled=stand21.disabled=busy21 || !inPlay || Boolean(retry21);
     }
 
-    function finish21(message) {
-      playing21=false;
+    async function request21(args) {
+      if (busy21 || !playerId) return;
+      const member=playerId;
+      busy21=true;
+      retry21=undefined;
+      let message='Loading hand…';
       render21(message);
-    }
-
-    function dealerTurn21() {
-      while (count21(dealer21)<17) dealer21.push(deck21.pop());
-      const dealer=count21(dealer21);
-      const player=count21(player21);
-      finish21(dealer>21 ? 'Dealer busts. You win!' : player>dealer ? 'You win!' :
-        player===dealer ? 'Push. It’s a tie.' : 'Dealer wins.');
+      try {
+        const {data,error}=await client.rpc('play_clan_hour21',args);
+        if (member!==playerId) return;
+        if (error?.code==='P0001') {
+          message='You need 5 Clan-Points to deal a hand.';
+          void refreshBalance();
+          return;
+        }
+        if (error || !data) throw error ?? new Error('No HOUR 21 result');
+        round21=data;
+        const text={
+          playing:'Hit to draw, or stand to keep your total.',
+          win:'You win! 8 Clan-Points paid.',
+          loss:'Dealer wins. 5 Clan-Points spent.',
+          push:'Push. Your 5 Clan-Points were returned.'
+        };
+        message=text[data.outcome] ?? 'Deal a hand to play.';
+        if (data.outcome==='loss' && data.player_total>21) message='Bust. 5 Clan-Points spent.';
+        void refreshBalance();
+      } catch {
+        if (member!==playerId) return;
+        retry21=args;
+        message='Could not confirm that action. Retry to recover the same hand.';
+      } finally {
+        if (member===playerId) {
+          busy21=false;
+          render21(message);
+        }
+      }
     }
 
     deal21.addEventListener('click',()=>{
-      if (playing21) return;
-      deck21=shuffle21();
-      player21=[deck21.pop()];
-      dealer21=[deck21.pop()];
-      player21.push(deck21.pop());
-      dealer21.push(deck21.pop());
-      const playerNatural=count21(player21)===21;
-      const dealerNatural=count21(dealer21)===21;
-      if (playerNatural || dealerNatural) {
-        finish21(playerNatural && dealerNatural ? 'Both have blackjack. Push.' :
-          playerNatural ? 'Blackjack! You win.' : 'Dealer has blackjack.');
-        return;
-      }
-      playing21=true;
-      render21('Hit to draw a card, or stand to keep your total.');
+      if (retry21) void request21(retry21);
+      else if (round21?.outcome!=='playing') void request21({
+        action:'deal',hand_id:crypto.randomUUID(),previous_hand_id:round21?.id ?? null
+      });
     });
-    hit21.addEventListener('click',()=>{
-      if (!playing21) return;
-      player21.push(deck21.pop());
-      const total=count21(player21);
-      if (total>21) finish21('Bust. You went over 21.');
-      else if (total===21) dealerTurn21();
-      else render21('Hit or stand.');
-    });
-    stand21.addEventListener('click',()=>{ if (playing21) dealerTurn21(); });
+    for (const [button,action] of [[hit21,'hit'],[stand21,'stand']]) {
+      button.addEventListener('click',()=>{
+        if (round21?.outcome==='playing') void request21({
+          action,hand_id:round21.id,expected_count:round21.player.length
+        });
+      });
+    }
 
     function takeEntryTicket() {
       const key = 'hourclan:cassino-entry';
@@ -456,6 +457,10 @@
           if (pending) bet.value = String(pending.bet);
           result.textContent = pending ? 'Confirm your last spin to see its result.' : '';
           renderBetControls();
+          round21=undefined;
+          busy21=false;
+          retry21=undefined;
+          void request21({action:'status'});
         }
       });
     }
