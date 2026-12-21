@@ -30,12 +30,12 @@ create function public.hour21_total(cards integer[])
 returns integer language sql immutable set search_path='' as $$
   with totals as (
     select coalesce(sum(least(card%13+1,10)),0)::integer as low,
-      bool_or(card%13=0) as has_ace from unnest(cards) as codes(card)
+      bool_or(card%13=0) as has_ace from unnest(cards) as codes(card) where card is not null
   )
   select low+case when has_ace and low<=11 then 10 else 0 end from totals;
 $$;
 
-create function public.play_clan_hour21(action text,hand_id uuid default null,expected_count integer default null)
+create function public.play_clan_hour21(action text,hand_id uuid default null,expected_count integer default null,previous_hand_id uuid default null)
 returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare
   caller uuid:=auth.uid();
@@ -60,8 +60,9 @@ begin
   elsif action='deal' then
     select * into round from public.clan_hour21_rounds h where h.id=hand_id and h.member_id=caller;
     if not found then
-      select * into round from public.clan_hour21_rounds h where h.member_id=caller and h.outcome='playing';
-      if not found then
+      select * into round from public.clan_hour21_rounds h where h.member_id=caller
+      order by (h.outcome='playing') desc,h.created_at desc,h.id desc limit 1;
+      if round.outcome is distinct from 'playing' and round.id is not distinct from previous_hand_id then
         if public.clan_points_balance_for(caller)<5 then
           raise exception 'You need 5 Clan-Points to deal a hand.' using errcode='P0001';
         end if;
@@ -112,7 +113,7 @@ begin
 end;
 $$;
 
-revoke execute on function public.hour21_total(integer[]),public.play_clan_hour21(text,uuid,integer) from public,anon,authenticated;
-grant execute on function public.play_clan_hour21(text,uuid,integer) to authenticated;
+revoke execute on function public.hour21_total(integer[]),public.play_clan_hour21(text,uuid,integer,uuid) from public,anon,authenticated;
+grant execute on function public.play_clan_hour21(text,uuid,integer,uuid) to authenticated;
 notify pgrst, 'reload schema';
 commit;
