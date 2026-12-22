@@ -1,4 +1,5 @@
 export { GamingAccounts } from './gaming-accounts-worker.mjs';
+export { MerchAnnouncements } from './merch-announcements-worker.mjs';
 import { discordChallengeRequest, sendDiscordChallenges } from './discord-challenges-worker.mjs';
 
 const project = 'https://ozebgrshnucrjodqnely.supabase.co';
@@ -76,6 +77,12 @@ async function rpc(name,input,authorization) {
 export default {
   scheduled(_event,env,ctx) {
     ctx.waitUntil(sendDiscordChallenges(env,project));
+    if (env.DISCORD_MERCH_WEBHOOK) {
+      const announcements = env.MERCH_ANNOUNCEMENTS.get(env.MERCH_ANNOUNCEMENTS.idFromName('shop'));
+      ctx.waitUntil(announcements.fetch('https://merch.internal/announce',{method:'POST'}).then(response=>{
+        if (!response.ok) throw new Error('Merch announcements failed ('+response.status+')');
+      }));
+    }
   },
   async fetch(request,env,ctx) {
     const url = new URL(request.url);

@@ -17,11 +17,13 @@
   "durable_objects": {
     "bindings": [
       { "name": "CHALLENGE_POSTERS", "class_name": "ChallengePoster" },
-      { "name": "GAMING_ACCOUNTS", "class_name": "GamingAccounts" }
+      { "name": "GAMING_ACCOUNTS", "class_name": "GamingAccounts" },
+      { "name": "MERCH_ANNOUNCEMENTS", "class_name": "MerchAnnouncements" }
     ]
   },
   "migrations": [
     { "tag": "challenger-v1", "new_sqlite_classes": ["ChallengePoster"] },
-    { "tag": "gaming-accounts-v1", "new_sqlite_classes": ["GamingAccounts"] }
+    { "tag": "gaming-accounts-v1", "new_sqlite_classes": ["GamingAccounts"] },
+    { "tag": "merch-announcements-v1", "new_sqlite_classes": ["MerchAnnouncements"] }
   ]
 }
