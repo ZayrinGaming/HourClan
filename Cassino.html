@@ -554,16 +554,26 @@
     const relicTitles=new Map(gambitRelics);
     const relicKeys=new Map(gambitRelics.map(([key,title])=>[title,key]));
 
-    function relicArtwork(key,className) {
-      if (!relicTitles.has(key)) return null;
+    const gambitOutcomeArt=new Map([
+      ['Golden Sands','golden-sands'],
+      ['Lost Medallion','lost-medallion'],
+      ['Shadow Snare','shadow-snare'],
+      ['Purple Shards','purple-shards']
+    ]);
+
+    function gambitArtwork(filename,className) {
       const icon=document.createElement('img');
       icon.className=className;
-      icon.src='gambit-media/relic-'+key+'.webp';
+      icon.src='gambit-media/'+filename+'.webp';
       icon.alt='';
       icon.width=512;
       icon.height=512;
       icon.decoding='async';
       return icon;
+    }
+
+    function relicArtwork(key,className) {
+      return relicTitles.has(key) ? gambitArtwork('relic-'+key,className) : null;
     }
     let gambitOpened = false;
     let gambitRevealing = false;
@@ -636,10 +646,11 @@
       const label=document.createElement('span');
       label.textContent=treasure.label+' · '+treasure.message;
       gambitResult.replaceChildren(label);
-      if (treasure.kind==='rare') {
-        const artwork=relicArtwork(treasure.key ?? relicKeys.get(treasure.label),'gambit-relic-icon');
-        if (artwork) gambitResult.prepend(artwork);
-      }
+      const outcomeArt=gambitOutcomeArt.get(treasure.label);
+      const artwork=treasure.kind==='rare'
+        ? relicArtwork(treasure.key ?? relicKeys.get(treasure.label),'gambit-relic-icon')
+        : outcomeArt ? gambitArtwork('outcome-'+outcomeArt,'gambit-relic-icon') : null;
+      if (artwork) gambitResult.prepend(artwork);
       if (treasure.kind==='rare' && !gambitEarn) {
         gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
         try { localStorage.setItem('hourclan:gambit-relics:'+playerId,JSON.stringify(gambitCollection)); }
