@@ -231,8 +231,11 @@
         <section class="trade-panel">
           <h3>Your relics</h3>
           <ul class="trade-items" id="trade-inventory"></ul>
-          <p class="bet-odds">The 40-point set contains one Founder’s Key, one Obsidian Hourglass, and one Shadow’s Seal.</p>
-          <button type="button" id="trade-set" disabled>Sell complete set</button>
+        </section>
+        <section class="trade-panel">
+          <h3>Relic sets</h3>
+          <p class="bet-odds">Sell one of each listed relic together for the set payout.</p>
+          <ul class="trade-items" id="trade-sets"></ul>
         </section>
         <section class="trade-panel">
           <h3>List a relic</h3>
@@ -573,7 +576,7 @@
     let gambitPending;
     const tradeStatus = document.getElementById('trade-status');
     const tradeForm = document.getElementById('trade-form');
-    const tradeSet = document.getElementById('trade-set');
+    const tradeSets = document.getElementById('trade-sets');
     const tradeRetry = document.getElementById('trade-retry');
     let market;
     let tradeBusy = false;
@@ -813,7 +816,7 @@
     function renderTradeHall() {
       lockGambitControls();
       if (!market?.rules) return;
-      const {rules,relics,listings}=market;
+      const {rules,relics,listings,sets}=market;
       const locked=tradeBusy || Boolean(tradePending);
       gambitEarnButton.textContent='Collect relics · '+rules.chest_cost+' points';
       tradeRetry.hidden=!tradePending;
@@ -822,13 +825,21 @@
       inventory.replaceChildren(...relics.map(relic=>{
         const row=document.createElement('li');
         row.append(tradeRelicTitle(relic.key,relic.title+' × '+relic.quantity),
-          tradeButton('Sell for '+rules.relic_price,()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:relic.key}),
+          tradeButton('Sell for '+relic.value+' points',()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:relic.key}),
             locked || relic.quantity===0));
         return row;
       }));
-      tradeSet.textContent='Sell complete set · '+rules.set_price+' points';
-      const setRelics=relics.filter(relic=>relic.in_set);
-      tradeSet.disabled=locked || !setRelics.length || setRelics.some(relic=>relic.quantity===0);
+      tradeSets.replaceChildren(...sets.map(set=>{
+        const members=relics.filter(relic=>relic.set_key===set.key);
+        const owned=members.filter(relic=>relic.quantity>0).length;
+        const row=document.createElement('li');
+        const label=tradeText('span',set.title+' · '+owned+'/'+members.length+' collected');
+        label.append(tradeText('small',members.map(relic=>relic.title).join(' · ')));
+        row.append(label,tradeButton('Sell '+set.title+' · '+set.payout+' points',
+          ()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:set.key}),
+          locked || !members.length || owned!==members.length));
+        return row;
+      }));
       const menu=tradeForm.elements.item;
       const selected=menu.value;
       const owned=relics.filter(relic=>relic.quantity>0);
@@ -896,7 +907,6 @@
     }
 
     tradeRetry.addEventListener('click',()=>{ if (tradePending) void runTrade(tradePending); });
-    tradeSet.addEventListener('click',()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:'set'}));
     document.getElementById('trade-refresh').addEventListener('click',()=>void loadTradeHall());
     tradeForm.elements.price.addEventListener('input',()=>{
       const price=tradeForm.elements.price.valueAsNumber;
