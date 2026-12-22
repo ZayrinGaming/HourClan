@@ -204,6 +204,19 @@
               </div>
             </a>
           </article>
+          <article class="product" id="product-ultimate-collectors-pack" data-category="Stickers">
+            <a class="product-card" href="Shop.html?product=ultimate-collectors-pack" aria-labelledby="ultimate-collectors-pack-title">
+              <div class="product-media">
+                <img class="product-photo" src="hour-ultimate-collectors-pack.webp" alt="" width="1254" height="1254" loading="lazy">
+              </div>
+              <div class="product-info">
+                <span class="kind">Stickers</span>
+                <h2 id="ultimate-collectors-pack-title">HOUR Ultimate Collector's Pack</h2>
+                <p class="price">$6.99</p>
+                <span class="card-more" aria-hidden="true">View product →</span>
+              </div>
+            </a>
+          </article>
           <article class="product" id="product-clan-shop">
             <a class="product-card" href="Shop.html?product=birthday-tee" aria-labelledby="birthday-title" aria-describedby="birthday-summary">
               <div class="product-media">
@@ -289,6 +302,25 @@
             </ul>
             <p><strong>Total: 5 unique stickers</strong></p>
           </div>
+          <div class="product-detail-copy" id="ultimate-collectors-pack-checkout" hidden>
+            <span class="kind">Stickers</span>
+            <h1>HOUR Ultimate Collector's Pack</h1>
+            <p class="price">$6.99</p>
+            <paypal-add-to-cart-button data-id="3W3Y9ZNFZTKF2"></paypal-add-to-cart-button>
+            <p class="checkout-status" role="status">Loading PayPal checkout.</p>
+            <p class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
+            <p>Why choose one collection when you can own them all? The Ultimate Collector's Pack combines the Gaming and Elite Collections into one complete set featuring all nine original HOUR Clan sticker designs.</p>
+            <p>Perfect for dedicated clan members, collectors, and supporters looking to represent HOUR wherever they go.</p>
+            <h2>What's included</h2>
+            <ul>
+              <li>All 4 Gaming Collection stickers</li>
+              <li>All 5 Elite Collection stickers</li>
+              <li>No duplicate designs</li>
+            </ul>
+            <p><strong>Total: 9 unique stickers</strong></p>
+            <p>Save $1.99 compared to purchasing both collections separately.</p>
+            <p><strong>Nine designs. One collection. One Clan. Time Is Ours.</strong></p>
+          </div>
         </div>
       </section>
       <section class="points-shop" id="merch-drops" aria-labelledby="merch-drops-heading" hidden>
@@ -359,7 +391,7 @@
   <script>
     const $ = selector => document.querySelector(selector);
     const requestedProduct = new URLSearchParams(location.search).get('product');
-    const stickerProducts = ['gaming-collection','elite-collection'];
+    const stickerProducts = ['gaming-collection','elite-collection','ultimate-collectors-pack'];
     const productPage = ['black-widow',...stickerProducts,'birthday-tee'].includes(requestedProduct) ? requestedProduct : '';
     const blackWidowPhotos = [
       'https://pics.paypal.com/00/p/YTVjZGQ1YmQtM2IyZi00MGY3LThhMTAtNjU0NTg5NDhjMDhk/image_3.PNG',
