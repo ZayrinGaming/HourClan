@@ -70,7 +70,11 @@
     .gambit-chest.is-opening .gambit-open-art { animation:gambit-glow .75s ease-in-out infinite alternate; }
     @keyframes gambit-spark { 0% { opacity:0; transform:translate(-50%,-50%) scale(.3); } 20% { opacity:1; } 100% { opacity:0; transform:translate(var(--spark-x),var(--spark-y)) scale(.2); } }
     @keyframes gambit-glow { to { filter:drop-shadow(0 0 18px #ce6afa); } }
-    .gambit-relic-icon { width:34px; aspect-ratio:1; display:inline-grid; place-items:center; margin:0 0 7px; border:1px solid #df9df1; border-radius:8px; background:#321947; color:#ffe2a7; box-shadow:0 0 14px #ba6ddd88; }
+    .gambit-relic-icon { display:block; width:clamp(88px,17vw,138px); height:auto; margin:0 auto 6px; filter:drop-shadow(0 0 14px #ba6ddd88); animation:relic-lift .32s ease-out both; }
+    @keyframes relic-lift { from { opacity:0; transform:translateY(8px) scale(.86); } }
+    .trade-relic-title { display:flex; align-items:center; gap:8px; }
+    .trade-relic-icon { flex:none; width:38px; height:38px; object-fit:contain; }
+    @media (prefers-reduced-motion:reduce) { .gambit-relic-icon { animation:none; } }
     .gambit-choice { color:var(--muted); font-size:11px; }
     .gambit-result { min-height:48px; margin:14px 0 4px; color:var(--gold); }
     .gambit-result[data-kind="trap"] { color:#f4aac1; }
@@ -227,7 +231,7 @@
         <section class="trade-panel">
           <h3>Your relics</h3>
           <ul class="trade-items" id="trade-inventory"></ul>
-          <p class="bet-odds">A complete set contains one of each relic.</p>
+          <p class="bet-odds">The 40-point set contains one Founder’s Key, one Obsidian Hourglass, and one Shadow’s Seal.</p>
           <button type="button" id="trade-set" disabled>Sell complete set</button>
         </section>
         <section class="trade-panel">
@@ -532,7 +536,32 @@
       ['Shadow Chest','shadow'],
       ['Founder’s Chest','founder']
     ];
-    const gambitRelics = ['Founder’s Key','Obsidian Hourglass','Shadow’s Seal'];
+    const gambitRelics = [
+      ['founders-crown','Founder’s Crown'],
+      ['timekeepers-medallion','Timekeeper’s Medallion'],
+      ['book-of-eternity','Book of Eternity'],
+      ['time-crystal','Time Crystal'],
+      ['eternal-watch','Eternal Watch'],
+      ['shadow-blade','Shadow Blade'],
+      ['shadows-seal','Shadow’s Seal'],
+      ['obsidian-hourglass','Obsidian Hourglass'],
+      ['founders-key','Founder’s Key'],
+      ['golden-sand-vial','Golden Sand Hourglass Vial']
+    ];
+    const relicTitles=new Map(gambitRelics);
+    const relicKeys=new Map(gambitRelics.map(([key,title])=>[title,key]));
+
+    function relicArtwork(key,className) {
+      if (!relicTitles.has(key)) return null;
+      const icon=document.createElement('img');
+      icon.className=className;
+      icon.src='gambit-media/relic-'+key+'.webp';
+      icon.alt='';
+      icon.width=512;
+      icon.height=512;
+      icon.decoding='async';
+      return icon;
+    }
     let gambitOpened = false;
     let gambitRevealing = false;
     let gambitCollection = {};
@@ -553,13 +582,14 @@
 
     function renderGambitCollection() {
       const list = document.getElementById('gambit-collection');
-      const rows = gambitRelics.filter(relic=>gambitCollection[relic]>0)
-        .map(relic=>relic+' × '+gambitCollection[relic]);
-      list.replaceChildren(...(rows.length ? rows : ['No relics found yet.']).map(label=>{
+      const owned=gambitRelics.filter(([,title])=>gambitCollection[title]>0);
+      list.replaceChildren(...owned.map(([key,title])=>{
         const item=document.createElement('li');
-        item.textContent=label;
+        item.className='trade-relic-title';
+        item.append(relicArtwork(key,'trade-relic-icon'),title+' × '+gambitCollection[title]);
         return item;
       }));
+      if (!owned.length) list.append(tradeText('li','No relics found yet.'));
     }
 
     function playGambitMagic() {
@@ -604,11 +634,8 @@
       label.textContent=treasure.label+' · '+treasure.message;
       gambitResult.replaceChildren(label);
       if (treasure.kind==='rare') {
-        const emblem=document.createElement('span');
-        emblem.className='gambit-relic-icon';
-        emblem.setAttribute('aria-hidden','true');
-        emblem.textContent='✧';
-        gambitResult.prepend(emblem,document.createElement('br'));
+        const artwork=relicArtwork(treasure.key ?? relicKeys.get(treasure.label),'gambit-relic-icon');
+        if (artwork) gambitResult.prepend(artwork);
       }
       if (treasure.kind==='rare' && !gambitEarn) {
         gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
@@ -633,7 +660,7 @@
         {kind:'trap',label:'Shadow Snare',message:'A burst of shadow mist swallowed the treasure.'},
         {kind:'trap',label:'Shattered Seal',message:'The hourglass crumbled into dust.'},
         Math.random()<.2
-          ? {kind:'rare',label:gambitRelics[Math.floor(Math.random()*gambitRelics.length)],message:'Rare relic added to your practice collection.'}
+          ? {kind:'rare',label:gambitRelics[Math.floor(Math.random()*gambitRelics.length)][1],message:'Rare relic added to your practice collection.'}
           : {kind:'reward',label:'Lost Medallion',message:'You uncovered an old HOUR medallion.'}
       ];
       for (let index=rewards.length-1;index>0;index--) {
@@ -673,7 +700,7 @@
       gambitCollection={};
       try {
         const saved=JSON.parse(localStorage.getItem('hourclan:gambit-relics:'+playerId));
-        for (const relic of gambitRelics) {
+        for (const [,relic] of gambitRelics) {
           if (Number.isSafeInteger(saved?.[relic]) && saved[relic]>0) gambitCollection[relic]=saved[relic];
         }
       } catch { /* An unavailable collection starts empty. */ }
@@ -739,7 +766,7 @@
         if (error || !data) throw error ?? new Error('Chest result unavailable');
         gambitPending=undefined;
           storeMarketAction('chest');
-        const reward=data.kind==='relic' ? {kind:'rare',label:data.title,message:'Sellable relic added to your Trade Hall inventory.'}
+        const reward=data.kind==='relic' ? {kind:'rare',key:data.key,label:relicTitles.get(data.key) ?? data.title,message:'Sellable relic added to your Trade Hall inventory.'}
           : data.kind==='trap' ? {kind:'trap',label:'Shadow Snare',message:'The chest held a trap.'}
           : {kind:'reward',label:'Golden Sands',message:'Treasure found. No sellable relic in this chest.'};
         void refreshBalance();
@@ -772,6 +799,17 @@
       return button;
     }
 
+    function tradeRelicTitle(key,title,description) {
+      const row=document.createElement('span');
+      row.className='trade-relic-title';
+      const icon=relicArtwork(key,'trade-relic-icon');
+      if (icon) row.append(icon);
+      const label=tradeText('span',title);
+      if (description) label.append(tradeText('small',description));
+      row.append(label);
+      return row;
+    }
+
     function renderTradeHall() {
       lockGambitControls();
       if (!market?.rules) return;
@@ -783,13 +821,14 @@
       const inventory=document.getElementById('trade-inventory');
       inventory.replaceChildren(...relics.map(relic=>{
         const row=document.createElement('li');
-        row.append(tradeText('span',relic.title+' × '+relic.quantity),
+        row.append(tradeRelicTitle(relic.key,relic.title+' × '+relic.quantity),
           tradeButton('Sell for '+rules.relic_price,()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:relic.key}),
             locked || relic.quantity===0));
         return row;
       }));
       tradeSet.textContent='Sell complete set · '+rules.set_price+' points';
-      tradeSet.disabled=locked || relics.some(relic=>relic.quantity===0);
+      const setRelics=relics.filter(relic=>relic.in_set);
+      tradeSet.disabled=locked || !setRelics.length || setRelics.some(relic=>relic.quantity===0);
       const menu=tradeForm.elements.item;
       const selected=menu.value;
       const owned=relics.filter(relic=>relic.quantity>0);
@@ -799,8 +838,8 @@
       const list=document.getElementById('trade-listings');
       list.replaceChildren(...listings.map(listing=>{
         const row=document.createElement('li');
-        const description=tradeText('span',listing.title+' · '+number(listing.price)+' points');
-        description.append(tradeText('small',listing.own ? 'You receive '+number(listing.price-listing.fee)+' after the fee' : 'Listed by '+listing.seller));
+        const description=tradeRelicTitle(listing.key,listing.title+' · '+number(listing.price)+' points',
+          listing.own ? 'You receive '+number(listing.price-listing.fee)+' after the fee' : 'Listed by '+listing.seller);
         row.append(description,tradeButton(listing.own ? 'Cancel listing' : 'Buy for '+number(listing.price),
           ()=>void runTrade({action:listing.own?'cancel':'buy',request_id:listing.id}),locked));
         return row;
