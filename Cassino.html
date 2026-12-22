@@ -207,7 +207,6 @@
         <div class="gambit-board" id="gambit-board"></div>
         <p class="gambit-result" id="gambit-result" role="status"></p>
         <audio id="gambit-magic" src="gambit-media/magic.mp3" preload="auto"></audio>
-        <div class="hour21-controls"><button id="gambit-shuffle" type="button" hidden>Shuffle chests</button></div>
         <details class="gambit-collection" id="practice-collection">
           <summary>Practice relic collection</summary>
           <ul id="gambit-collection"></ul>
@@ -529,7 +528,6 @@
 
     const gambitBoard = document.getElementById('gambit-board');
     const gambitResult = document.getElementById('gambit-result');
-    const gambitShuffle = document.getElementById('gambit-shuffle');
     const gambitTemplate = document.getElementById('gambit-chest-template');
     const gambitMagic = document.getElementById('gambit-magic');
     const gambitArt = [
@@ -577,6 +575,7 @@
     }
     let gambitOpened = false;
     let gambitRevealing = false;
+    let gambitOrder = gambitArt.map((_,index)=>index);
     let gambitCollection = {};
     const gambitEarnButton = document.getElementById('gambit-earn');
     const gambitPracticeButton = document.getElementById('gambit-practice');
@@ -641,7 +640,6 @@
       ]);
       chest.classList.remove('is-opening');
       if (member!==playerId) return;
-      gambitRevealing=false;
       gambitResult.dataset.kind=treasure.kind;
       const label=document.createElement('span');
       label.textContent=treasure.label+' · '+treasure.message;
@@ -657,17 +655,31 @@
         catch { /* The current collection stays available for this visit. */ }
         renderGambitCollection();
       }
-      lockGambitControls();
-      gambitShuffle.hidden=false;
-      if (!gambitShuffle.closest('[hidden]')) gambitShuffle.focus();
+      await new Promise(resolve=>setTimeout(resolve,3000));
+      if (member!==playerId) return;
+      gambitRevealing=false;
+      dealGambit({keepResult:true});
     }
 
-    function dealGambit() {
+    function shuffleGambit(items) {
+      for (let index=items.length-1;index>0;index--) {
+        const other=Math.floor(Math.random()*(index+1));
+        [items[index],items[other]]=[items[other],items[index]];
+      }
+      return items;
+    }
+
+    function dealGambit({keepResult=false}={}) {
       if (!playerId || gambitRevealing) return;
       gambitOpened=false;
-      gambitShuffle.hidden=true;
-      delete gambitResult.dataset.kind;
-      gambitResult.textContent=gambitEarn ? 'Opening a chest spends '+market.rules.chest_cost+' Clan-Points.' : 'Choose a chest.';
+      if (!keepResult) {
+        delete gambitResult.dataset.kind;
+        gambitResult.textContent=gambitEarn ? 'Opening a chest spends '+market.rules.chest_cost+' Clan-Points.' : 'Choose a chest.';
+      }
+      const previousOrder=gambitOrder;
+      do {
+        gambitOrder=shuffleGambit([...previousOrder]);
+      } while (gambitOrder.every((chest,index)=>chest===previousOrder[index]));
       const rewards = [
         {kind:'reward',label:'Golden Sands',message:'You found a pouch of enchanted sand.'},
         {kind:'reward',label:'Purple Shards',message:'You found a cache of amethyst.'},
@@ -677,13 +689,12 @@
           ? {kind:'rare',label:gambitRelics[Math.floor(Math.random()*gambitRelics.length)][1],message:'Rare relic added to your practice collection.'}
           : {kind:'reward',label:'Lost Medallion',message:'You uncovered an old HOUR medallion.'}
       ];
-      for (let index=rewards.length-1;index>0;index--) {
-        const other=Math.floor(Math.random()*(index+1));
-        [rewards[index],rewards[other]]=[rewards[other],rewards[index]];
-      }
+      shuffleGambit(rewards);
       gambitBoard.replaceChildren(...rewards.map((treasure,index)=>{
         const chest=gambitTemplate.content.firstElementChild.cloneNode(true);
-        const [name,asset]=gambitArt[index];
+        const chestIndex=gambitOrder[index];
+        const [name,asset]=gambitArt[chestIndex];
+        chest.dataset.chestNumber=String(chestIndex+1);
         chest.querySelector('.gambit-choice').textContent=name;
         chest.querySelector('.gambit-closed-art').src='gambit-media/'+asset+'.webp';
         chest.querySelector('.gambit-open-art').src='gambit-media/'+asset+'-open.webp';
@@ -698,17 +709,13 @@
           sparks.append(spark);
         }
         chest.addEventListener('click',()=>{
-          if (gambitEarn) void openSellableChest(chest,index+1);
+          if (gambitEarn) void openSellableChest(chest,chestIndex+1);
           else void revealGambit(chest,treasure);
         });
         return chest;
       }));
+      lockGambitControls();
     }
-
-    gambitShuffle.addEventListener('click',()=>{
-      dealGambit();
-      gambitBoard.querySelector('button')?.focus();
-    });
 
     function loadGambit() {
       gambitCollection={};
@@ -754,9 +761,10 @@
     function lockGambitControls() {
       gambitEarnButton.disabled=!market?.rules || gambitBusy || gambitRevealing || Boolean(gambitPending);
       gambitPracticeButton.disabled=gambitBusy || gambitRevealing || Boolean(gambitPending);
-      if (!gambitOpened) for (const [index,chest] of [...gambitBoard.children].entries()) {
-        chest.disabled=gambitBusy || Boolean(gambitPending && gambitPending.chest_number!==index+1);
-        chest.querySelector('.gambit-choice').textContent=(gambitPending && !chest.disabled ? 'Retry · ' : '')+gambitArt[index][0];
+      if (!gambitOpened) for (const chest of gambitBoard.children) {
+        const chestNumber=Number(chest.dataset.chestNumber);
+        chest.disabled=gambitBusy || Boolean(gambitPending && gambitPending.chest_number!==chestNumber);
+        chest.querySelector('.gambit-choice').textContent=(gambitPending && !chest.disabled ? 'Retry · ' : '')+gambitArt[chestNumber-1][0];
       }
     }
 
