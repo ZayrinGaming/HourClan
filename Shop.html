@@ -178,7 +178,7 @@
               </div>
             </a>
           </article>
-          <article class="product" id="product-gaming-collection">
+          <article class="product" id="product-gaming-collection" data-category="Stickers">
             <a class="product-card" href="Shop.html?product=gaming-collection" aria-labelledby="gaming-collection-title">
               <div class="product-media">
                 <img class="product-photo" src="hour-gaming-collection.webp" alt="" width="1254" height="1254" loading="lazy">
@@ -187,6 +187,19 @@
                 <span class="kind">Stickers</span>
                 <h2 id="gaming-collection-title">HOUR Gaming Collection</h2>
                 <p class="price">$3.99</p>
+                <span class="card-more" aria-hidden="true">View product →</span>
+              </div>
+            </a>
+          </article>
+          <article class="product" id="product-elite-collection" data-category="Stickers">
+            <a class="product-card" href="Shop.html?product=elite-collection" aria-labelledby="elite-collection-title">
+              <div class="product-media">
+                <img class="product-photo" src="hour-elite-collection.webp" alt="" width="1254" height="1254" loading="lazy">
+              </div>
+              <div class="product-info">
+                <span class="kind">Stickers</span>
+                <h2 id="elite-collection-title">HOUR Elite Collection</h2>
+                <p class="price">$4.99</p>
                 <span class="card-more" aria-hidden="true">View product →</span>
               </div>
             </a>
@@ -258,6 +271,24 @@
             </ul>
             <p><strong>Total: 4 unique stickers</strong></p>
           </div>
+          <div class="product-detail-copy" id="elite-collection-checkout" hidden>
+            <span class="kind">Stickers</span>
+            <h1>HOUR Elite Collection</h1>
+            <p class="price">$4.99</p>
+            <paypal-add-to-cart-button data-id="L5YXV3NSPZXBW"></paypal-add-to-cart-button>
+            <p class="checkout-status" role="status">Loading PayPal checkout.</p>
+            <p class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
+            <p>Represent HOUR Clan with five bold designs that capture the strength, identity, and spirit of our community. From striking purple lightning to metallic gold and iridescent artwork, the Elite Collection is designed for those who want to stand out.</p>
+            <h2>What's included</h2>
+            <ul>
+              <li>Black Widow Hourglass</li>
+              <li>HC Tactical Emblem</li>
+              <li>Iridescent HOUR Clan Crown</li>
+              <li>Legendary Golden Hourglass</li>
+              <li>Time Is Ours Crest</li>
+            </ul>
+            <p><strong>Total: 5 unique stickers</strong></p>
+          </div>
         </div>
       </section>
       <section class="points-shop" id="merch-drops" aria-labelledby="merch-drops-heading" hidden>
@@ -328,7 +359,8 @@
   <script>
     const $ = selector => document.querySelector(selector);
     const requestedProduct = new URLSearchParams(location.search).get('product');
-    const productPage = ['black-widow','gaming-collection','birthday-tee'].includes(requestedProduct) ? requestedProduct : '';
+    const stickerProducts = ['gaming-collection','elite-collection'];
+    const productPage = ['black-widow',...stickerProducts,'birthday-tee'].includes(requestedProduct) ? requestedProduct : '';
     const blackWidowPhotos = [
       'https://pics.paypal.com/00/p/YTVjZGQ1YmQtM2IyZi00MGY3LThhMTAtNjU0NTg5NDhjMDhk/image_3.PNG',
       'https://pics.paypal.com/00/p/MTk4NzQ2ZmUtNGNmYi00MDZjLWI5OTAtNjM2NDM1NzQwZmQ3/image_3.PNG',
@@ -456,7 +488,9 @@
     function filterMerch() {
       const category=$('#merch-category').value;
       $('#product-tactical-tee').hidden=Boolean(category && category!=='Apparel');
-      $('#product-gaming-collection').hidden=Boolean(category && category!=='Stickers');
+      for (const product of document.querySelectorAll('#merch-shop [data-category]')) {
+        product.hidden=Boolean(category && category!==product.dataset.category);
+      }
       $('#product-clan-shop').hidden=Boolean(category && category!==published.category);
     }
 
@@ -548,11 +582,12 @@
       document.title = title+' | H.O.U.R. Clan';
       $('#black-widow-checkout').hidden = false;
       renderGallery(title,blackWidowPhotos);
-    } else if (productPage === 'gaming-collection') {
-      const title = $('#gaming-collection-title').textContent;
+    } else if (stickerProducts.includes(productPage)) {
+      const title = document.getElementById(productPage+'-title').textContent;
       document.title = title+' | H.O.U.R. Clan';
-      $('#gaming-collection-checkout').hidden = false;
-      renderGallery(title,[$('#product-gaming-collection img').getAttribute('src')]);
+      document.getElementById(productPage+'-checkout').hidden = false;
+      const photo = document.getElementById('product-'+productPage).querySelector('.product-photo');
+      renderGallery(title,[photo.getAttribute('src')]);
     } else if (productPage === 'birthday-tee') {
       $('#birthday-details').hidden = false;
       renderDetails();
