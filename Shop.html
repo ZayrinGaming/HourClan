@@ -178,6 +178,19 @@
               </div>
             </a>
           </article>
+          <article class="product" id="product-gaming-collection">
+            <a class="product-card" href="Shop.html?product=gaming-collection" aria-labelledby="gaming-collection-title">
+              <div class="product-media">
+                <img class="product-photo" src="hour-gaming-collection.webp" alt="" width="1254" height="1254" loading="lazy">
+              </div>
+              <div class="product-info">
+                <span class="kind">Stickers</span>
+                <h2 id="gaming-collection-title">HOUR Gaming Collection</h2>
+                <p class="price">$3.99</p>
+                <span class="card-more" aria-hidden="true">View product →</span>
+              </div>
+            </a>
+          </article>
           <article class="product" id="product-clan-shop">
             <a class="product-card" href="Shop.html?product=birthday-tee" aria-labelledby="birthday-title" aria-describedby="birthday-summary">
               <div class="product-media">
@@ -227,6 +240,23 @@
             <paypal-add-to-cart-button id="paypal-tactical" data-id="KTLQ3CHD777VW"></paypal-add-to-cart-button>
             <p id="shop-availability" class="checkout-status" role="status">Loading PayPal checkout.</p>
             <p id="paypal-status" class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
+          </div>
+          <div class="product-detail-copy" id="gaming-collection-checkout" hidden>
+            <span class="kind">Stickers</span>
+            <h1>HOUR Gaming Collection</h1>
+            <p class="price">$3.99</p>
+            <paypal-add-to-cart-button data-id="6CGMP2CULYVFA"></paypal-add-to-cart-button>
+            <p class="checkout-status" role="status">Loading PayPal checkout.</p>
+            <p class="checkout-status" role="status" hidden>PayPal checkout could not load. Refresh the page to try again.</p>
+            <p>Show off your passion for gaming with the official HOUR Gaming Collection. Featuring four purple and gold designs inspired by the HOUR Clan gaming community, this pack is perfect for personalizing your gaming setup, laptop, water bottle, or favorite gear.</p>
+            <h2>What's included</h2>
+            <ul>
+              <li>HOUR Signature Hourglass</li>
+              <li>HOUR Gaming Headset</li>
+              <li>HOUR Gamer Skull</li>
+              <li>HOUR Gaming Controller</li>
+            </ul>
+            <p><strong>Total: 4 unique stickers</strong></p>
           </div>
         </div>
       </section>
@@ -298,7 +328,7 @@
   <script>
     const $ = selector => document.querySelector(selector);
     const requestedProduct = new URLSearchParams(location.search).get('product');
-    const productPage = ['black-widow','birthday-tee'].includes(requestedProduct) ? requestedProduct : '';
+    const productPage = ['black-widow','gaming-collection','birthday-tee'].includes(requestedProduct) ? requestedProduct : '';
     const blackWidowPhotos = [
       'https://pics.paypal.com/00/p/YTVjZGQ1YmQtM2IyZi00MGY3LThhMTAtNjU0NTg5NDhjMDhk/image_3.PNG',
       'https://pics.paypal.com/00/p/MTk4NzQ2ZmUtNGNmYi00MDZjLWI5OTAtNjM2NDM1NzQwZmQ3/image_3.PNG',
@@ -417,7 +447,7 @@
     function renderMerchFilter() {
       const filter = $('#merch-category');
       const selected = filter.value;
-      const categories = [...new Set(['Apparel',published.category])];
+      const categories = [...new Set(['Apparel','Stickers',published.category])];
       filter.replaceChildren(new Option('All merchandise',''),...categories.map(label=>new Option(label,label)));
       if (categories.includes(selected)) filter.value = selected;
       filterMerch();
@@ -426,6 +456,7 @@
     function filterMerch() {
       const category=$('#merch-category').value;
       $('#product-tactical-tee').hidden=Boolean(category && category!=='Apparel');
+      $('#product-gaming-collection').hidden=Boolean(category && category!=='Stickers');
       $('#product-clan-shop').hidden=Boolean(category && category!==published.category);
     }
 
@@ -517,6 +548,11 @@
       document.title = title+' | H.O.U.R. Clan';
       $('#black-widow-checkout').hidden = false;
       renderGallery(title,blackWidowPhotos);
+    } else if (productPage === 'gaming-collection') {
+      const title = $('#gaming-collection-title').textContent;
+      document.title = title+' | H.O.U.R. Clan';
+      $('#gaming-collection-checkout').hidden = false;
+      renderGallery(title,[$('#product-gaming-collection img').getAttribute('src')]);
     } else if (productPage === 'birthday-tee') {
       $('#birthday-details').hidden = false;
       renderDetails();
@@ -578,27 +614,31 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const cart = document.querySelector('.paypal-cart');
+      const checkout = document.getElementById(productPage+'-checkout');
+      const button = checkout?.querySelector('paypal-add-to-cart-button');
+      const [loading,unavailable] = checkout?.querySelectorAll('.checkout-status') ?? [];
       try {
         cart.hidden = false;
         await window.cartPaypal.Cart({id:"pp-view-cart"});
       } catch {
         cart.hidden = true;
-        if (productPage === 'black-widow') {
-          $('#shop-availability').hidden = true;
-          $('#paypal-status').hidden = false;
+        if (button) {
+          button.hidden = true;
+          loading.hidden = true;
+          unavailable.hidden = false;
         }
         return;
       }
 
-      if (productPage !== 'black-widow') return;
+      if (!button) return;
       try {
-        await window.cartPaypal.AddToCart({id:"KTLQ3CHD777VW"});
-        $('#paypal-loading-title').hidden = true;
+        await window.cartPaypal.AddToCart({id:button.dataset.id});
+        if (productPage === 'black-widow') $('#paypal-loading-title').hidden = true;
       } catch {
-        document.querySelector('#paypal-tactical').hidden = true;
-        document.querySelector('#paypal-status').hidden = false;
+        button.hidden = true;
+        unavailable.hidden = false;
       } finally {
-        document.querySelector('#shop-availability').hidden = true;
+        loading.hidden = true;
       }
     });
   </script>

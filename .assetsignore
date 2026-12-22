@@ -4,6 +4,7 @@
 !/Forums.html
 !/Events.html
 !/Shop.html
+!/hour-gaming-collection.webp
 !/Cassino.html
 !/Sponsors.html
 !/clan-points-shop.css
@@ -16,13 +17,15 @@
 !/clan-profile.css
 !/war-room.js
 !/war-room.css
+!/clan-discord.js
 !/event-rsvps.js
 !/Challenger.html
 !/challenger.css
 !/challenger.js
 !/_redirects
-!/founders.webp
-!/shadows.webp
-!/clan-discord.js
+!/Join.html
+!/join.css
+!/join-hero.jpg
+!/join-hero.mp4
 !/gambit-media/
 !/gambit-media/*
