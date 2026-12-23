@@ -59,6 +59,16 @@
     .readout small { display:block; color:var(--muted); line-height:1.3; font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
     .readout time { display:block; color:var(--gold); font:16px/1.6 ui-monospace,monospace; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
     .flip svg { width:14px; height:14px; color:var(--gold); }
+    :root[data-storm] { --ink:#050309; --paper:#f7f1f4; --gold:#d88cff; --muted:#d1bddb; --line:#b287d54a; }
+    :root[data-storm] body::before { background:radial-gradient(ellipse at 72% 49%,#2b0d43 0%,#12071f 34%,transparent 68%); }
+    :root[data-storm] .eyebrow::before { box-shadow:0 0 12px #d88cff96; }
+    :root[data-storm] h1 em { text-shadow:0 0 44px #bd51f573; }
+    :root[data-storm] .enter { background:linear-gradient(110deg,#ae55e0,#e19cff); }
+    :root[data-storm] .enter:hover { background:#ebbdff; }
+    :root[data-storm] .audio,:root[data-storm] .flip { background:#110918b8; }
+    :root[data-storm] .brand svg,:root[data-storm] .header-tools a { border-color:#a478bc64; }
+    :root[data-storm] .orbits .dial { stroke:#cd97ed73; }
+    :root[data-storm] .orbits .guide { stroke:#b380d559; }
     .header-tools { display:flex; align-items:center; gap:8px; }
     .clan-nav { display:flex; flex-wrap:wrap; gap:clamp(12px,2vw,31px); }
     .clan-nav a { color:var(--muted); text-decoration:none; padding:9px 0; font-size:11px; font-weight:760; letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid transparent; }
@@ -263,6 +273,9 @@
     let zeroSince = null;
     let flip = null;
     let shownSeconds = 60;
+    let stormStarted = null;
+    let lightning = null;
+    const lightningDuration = 640;
 
     function fit(canvas) {
       const {width,height} = canvas.getBoundingClientRect();
@@ -288,27 +301,90 @@
       return ((position+margin)%span+span)%span-margin;
     }
 
-    function drawFireflies() {
+    function drawFireflies(now=performance.now()) {
       if (!fireflyContext) return;
       const {width,height,ratio} = fireflySize;
       const ctx = fireflyContext;
       ctx.setTransform(ratio,0,0,ratio,0,0);
       ctx.clearRect(0,0,width,height);
-      for (const firefly of fireflies) {
-        const x = wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
-        const y = wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
-        const alpha = motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45;
-        const aura = firefly.radius+12;
+      const fade = stormStarted===null ? 1 : Math.max(0,1-(now-stormStarted)/190);
+      const violet = fade===0;
+      const lights = violet ? fireflies.slice(0,24) : fireflies;
+      for (const firefly of lights) {
+        const x = violet ? firefly.x*width : wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
+        const y = violet ? firefly.y*height : wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
+        const alpha = violet ? .64 : (motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45)*fade;
+        const aura = firefly.radius+(violet ? 10 : 12);
         const glow = ctx.createRadialGradient(x,y,0,x,y,aura);
-        glow.addColorStop(0,`rgba(255,230,80,${alpha*.75})`);
-        glow.addColorStop(1,'rgba(255,230,80,0)');
+        const color = violet ? '179,70,255' : '255,230,80';
+        glow.addColorStop(0,`rgba(${color},${alpha*.75})`);
+        glow.addColorStop(1,`rgba(${color},0)`);
         ctx.fillStyle = glow;
         ctx.fillRect(x-aura,y-aura,aura*2,aura*2);
-        ctx.fillStyle = `rgba(255,240,120,${alpha})`;
+        ctx.fillStyle = violet ? '#dfb4ff' : `rgba(255,240,120,${alpha})`;
         ctx.beginPath();
-        ctx.arc(x,y,firefly.radius,0,Math.PI*2);
+        ctx.arc(x,y,violet ? firefly.radius*.55 : firefly.radius,0,Math.PI*2);
         ctx.fill();
       }
+      if (lightning && now-lightning.started>=lightningDuration) lightning = null;
+      if (lightning && !motion.matches) drawLightning(ctx,width,height,now);
+    }
+
+    function lightningPath(from,to,steps,spread) {
+      return Array.from({length:steps+1},(_,index)=>{
+        if (index===0) return from;
+        if (index===steps) return to;
+        const progress = index/steps;
+        return [
+          from[0]+(to[0]-from[0])*progress+random(-spread,spread),
+          from[1]+(to[1]-from[1])*progress+random(-spread,spread)*.55
+        ];
+      });
+    }
+
+    function strike(now) {
+      stormStarted ??= motion.matches ? now-190 : now;
+      document.documentElement.dataset.storm = '';
+      if (motion.matches) return;
+      const rect = hourglass.getBoundingClientRect();
+      const x = Math.max(.2,Math.min(.86,(rect.left+rect.width*.5)/innerWidth));
+      const y = Math.max(.28,Math.min(.78,(rect.top+rect.height*.48)/innerHeight));
+      const bolts = [
+        lightningPath([x-.25,-.04],[x-.14,y*.82],14,.031),
+        lightningPath([1.015,.06],[x+.1,y],15,.027),
+        lightningPath([x+.18,1.02],[x+.13,y+.12],12,.021)
+      ];
+      const branches = bolts.flatMap(bolt=>[4,8].map((point,index)=>{
+        const [bx,by] = bolt[point];
+        return lightningPath([bx,by],[bx+(index ? .09 : -.10),by+.12],7,.016);
+      }));
+      lightning = {started:now,bolts,branches};
+    }
+
+    function drawLightning(ctx,width,height,now) {
+      const progress = (now-lightning.started)/lightningDuration;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0,1-progress)**2*.75;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const path of [...lightning.branches,...lightning.bolts]) {
+        const branch = path.length<10;
+        ctx.beginPath();
+        path.forEach(([x,y],index)=>{
+          if (index===0) ctx.moveTo(x*width,y*height);
+          else ctx.lineTo(x*width,y*height);
+        });
+        ctx.strokeStyle = '#a445ff';
+        ctx.shadowColor = '#b95bff';
+        ctx.shadowBlur = 20;
+        ctx.lineWidth = branch ? 2.1 : 4.3;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#f6dfff';
+        ctx.lineWidth = branch ? .65 : 1.35;
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function bulb(direction) {
@@ -327,19 +403,25 @@
     const lowerBulb = bulb(-1);
 
     function paintSand(ctx, chamber, edge, yStart, yEnd) {
+      const stormMode = stormStarted!==null;
       const material = ctx.createLinearGradient(0,yStart,0,yEnd);
-      material.addColorStop(0,'#ffdc90');
-      material.addColorStop(.14,'#edab58');
-      material.addColorStop(.57,'#b76130');
-      material.addColorStop(1,'#66343a');
+      material.addColorStop(0,stormMode ? '#f1b3ff' : '#ffdc90');
+      material.addColorStop(.14,stormMode ? '#b855ff' : '#edab58');
+      material.addColorStop(.57,stormMode ? '#6c1bd3' : '#b76130');
+      material.addColorStop(1,stormMode ? '#31075e' : '#66343a');
       ctx.save();
       ctx.clip(chamber);
+      if (stormMode) {
+        ctx.shadowColor = '#c044ff';
+        ctx.shadowBlur = 20;
+      }
       ctx.fillStyle = material;
       ctx.fill(edge);
+      ctx.shadowBlur = 0;
       ctx.clip(edge);
       for (const [x,y,size,alpha] of grains) {
         if (y < yStart || y > yEnd) continue;
-        ctx.fillStyle = `rgba(255,217,151,${alpha})`;
+        ctx.fillStyle = stormMode ? `rgba(227,174,255,${alpha})` : `rgba(255,217,151,${alpha})`;
         ctx.fillRect(x,y,size,size*.8);
       }
       ctx.restore();
@@ -387,6 +469,7 @@
 
     function drawGlass(progress, angle, seconds) {
       if (!glassContext) return;
+      const stormMode = stormStarted!==null;
       const {width,height,ratio} = glassSize;
       const ctx = glassContext;
       ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -397,22 +480,22 @@
       ctx.rotate(angle);
 
       const aura = ctx.createRadialGradient(0,16,6,0,16,201);
-      aura.addColorStop(0,'#f7a25843');
-      aura.addColorStop(.55,'#e88b4120');
-      aura.addColorStop(1,'#e88b4100');
+      aura.addColorStop(0,stormMode ? '#bc5bff73' : '#f7a25843');
+      aura.addColorStop(.55,stormMode ? '#8429e730' : '#e88b4120');
+      aura.addColorStop(1,stormMode ? '#8429e700' : '#e88b4100');
       ctx.fillStyle = aura;
       ctx.fillRect(-215,-194,430,425);
 
       const glass = ctx.createLinearGradient(-100,-90,100,50);
-      glass.addColorStop(0,'#efbdd249');
+      glass.addColorStop(0,stormMode ? '#d69aff52' : '#efbdd249');
       glass.addColorStop(.19,'#b8a5d321');
       glass.addColorStop(.65,'#210e29a8');
-      glass.addColorStop(1,'#efb89655');
+      glass.addColorStop(1,stormMode ? '#a854ed60' : '#efb89655');
       const rim = ctx.createLinearGradient(-100,-125,100,125);
-      rim.addColorStop(0,'#ffe2be');
+      rim.addColorStop(0,stormMode ? '#f0c9ff' : '#ffe2be');
       rim.addColorStop(.42,'#b99bc7a0');
-      rim.addColorStop(.72,'#ffcc8dab');
-      rim.addColorStop(1,'#ffe3b2');
+      rim.addColorStop(.72,stormMode ? '#b85affd9' : '#ffcc8dab');
+      rim.addColorStop(1,stormMode ? '#e4b0ff' : '#ffe3b2');
       for (const chamber of [upperBulb,lowerBulb]) {
         ctx.fillStyle = glass;
         ctx.fill(chamber);
@@ -446,15 +529,15 @@
 
       if (progress < 1) {
         ctx.save();
-        ctx.shadowColor = '#ffb45e';
+        ctx.shadowColor = stormMode ? '#c653ff' : '#ffb45e';
         ctx.shadowBlur = 12*scale;
-        ctx.strokeStyle = '#ffd89d75';
+        ctx.strokeStyle = stormMode ? '#e7b0ffbd' : '#ffd89d75';
         ctx.lineWidth = 1.15;
         ctx.beginPath();
         ctx.moveTo(0,-2);
         ctx.quadraticCurveTo(1,tip*.55,0,tip);
         ctx.stroke();
-        ctx.fillStyle = '#ffe2a6';
+        ctx.fillStyle = stormMode ? '#f5d0ff' : '#ffe2a6';
         for (const grain of fallingSand) {
           const portion = (grain.offset+seconds*1.7)%1;
           const x = grain.side*(1.6+portion*2.2);
@@ -527,7 +610,7 @@
       const elapsed = Math.min(Math.max(0,now-lastFireflyFrame),50)/1000;
       lastFireflyFrame = now;
       fireflyTime += elapsed*(motion.matches ? .65 : 1);
-      drawFireflies();
+      drawFireflies(now);
       if (!landing.hidden && (!motion.matches || flip || zeroSince !== null || now-lastGlassFrame >= 1000)) render(now);
       if (entry && now-entry.started >= spinLength) drawShatter(now);
       requestAnimationFrame(tick);
@@ -541,13 +624,15 @@
 
     flipButton.addEventListener('click',() => {
       if (entry) return;
-      if (flip) return;
+      if (flip && !flip.automatic) return;
       const now = performance.now();
+      strike(now);
       if (motion.matches) {
         resetGlass(now);
         render(now);
         return;
       }
+      if (flip) return;
       startFlip(now,Math.min((now-started)/runLength,1));
     });
 
