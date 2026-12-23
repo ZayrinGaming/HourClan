@@ -57,6 +57,10 @@
     .gambit-chest:nth-child(4) { --metal:#a77ed7; }
     .gambit-chest:nth-child(5) { --metal:#ead394; }
     .gambit-chest:hover:not(:disabled),.gambit-chest:focus-visible,.gambit-chest.is-open { border-color:var(--metal); box-shadow:0 0 14px #a86cd04d; }
+    .gambit-chest[aria-pressed="true"] { border-color:#e3b0ff; box-shadow:inset 0 0 0 2px #bb79f0; }
+    .gambit-bundle { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px 14px; margin-top:14px; }
+    .gambit-bundle p { margin:0; }
+    .gambit-outcome { margin:8px 0; }
     .gambit-chest:disabled:not(.is-open) { opacity:.48; }
     .gambit-chest:disabled { cursor:default; }
     .gambit-art { position:relative; display:block; width:min(100%,130px); aspect-ratio:1; }
@@ -199,13 +203,17 @@
       </section>
       <section class="gambit" id="shadows-gambit" role="tabpanel" aria-labelledby="gambit-tab" hidden>
         <h2>Shadow’s Gambit</h2>
-        <p class="slot-rule">Choose one of five chests. You could find treasure, a trap, or a rare relic.</p>
+        <p class="slot-rule">Find treasure, traps, or rare relics. Open one chest in free practice or choose up to three in Collect Relics.</p>
         <div class="gambit-modes">
           <button type="button" id="gambit-practice" aria-pressed="true">Free practice</button>
           <button type="button" id="gambit-earn" aria-pressed="false" disabled>Collect sellable relics</button>
         </div>
         <p class="bet-odds" id="gambit-odds" hidden></p>
         <div class="gambit-board" id="gambit-board"></div>
+        <div class="gambit-modes gambit-bundle" id="gambit-bundle" hidden>
+          <p id="gambit-selection" role="status">0 of 3 selected</p>
+          <button type="button" id="gambit-open-selected" disabled>Open selected chests</button>
+        </div>
         <p class="gambit-result" id="gambit-result" role="status"></p>
         <audio id="gambit-magic" src="gambit-media/magic.mp3" preload="auto"></audio>
         <details class="gambit-collection" id="practice-collection">
@@ -598,6 +606,10 @@
     const gambitEarnButton = document.getElementById('gambit-earn');
     const gambitPracticeButton = document.getElementById('gambit-practice');
     const gambitOdds = document.getElementById('gambit-odds');
+    const gambitBundle = document.getElementById('gambit-bundle');
+    const gambitSelection = document.getElementById('gambit-selection');
+    const gambitOpenSelected = document.getElementById('gambit-open-selected');
+    const gambitSelected = new Set();
     let gambitEarn = false;
     let gambitBusy = false;
     let gambitPending;
@@ -644,35 +656,42 @@
       });
     }
 
-    async function revealGambit(chest,treasure) {
+    async function revealGambit(results) {
       if (!playerId || gambitOpened) return;
       const member=playerId;
       gambitOpened=true;
       gambitRevealing=true;
-      chest.classList.add('is-open','is-opening');
+      for (const {chest} of results) chest.classList.add('is-open','is-opening');
       for (const choice of gambitBoard.querySelectorAll('button')) choice.disabled=true;
       lockGambitControls();
-      gambitResult.textContent='Opening chest…';
+      gambitResult.textContent=results.length===1 ? 'Opening chest…' : 'Opening '+results.length+' chests…';
       await Promise.all([
         playGambitMagic(),
         new Promise(resolve=>setTimeout(resolve,window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850))
       ]);
-      chest.classList.remove('is-opening');
+      for (const {chest} of results) chest.classList.remove('is-opening');
       if (member!==playerId) return;
-      gambitResult.dataset.kind=treasure.kind;
-      const label=document.createElement('span');
-      label.textContent=treasure.label+' · '+treasure.message;
-      gambitResult.replaceChildren(label);
-      const outcomeArt=gambitOutcomeArt.get(treasure.label);
-      const artwork=treasure.kind==='rare'
-        ? relicArtwork(treasure.key ?? relicKeys.get(treasure.label),'gambit-relic-icon')
-        : outcomeArt ? gambitArtwork('outcome-'+outcomeArt,'gambit-relic-icon') : null;
-      if (artwork) gambitResult.prepend(artwork);
-      if (treasure.kind==='rare' && !gambitEarn) {
-        gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
-        try { localStorage.setItem('hourclan:gambit-relics:'+playerId,JSON.stringify(gambitCollection)); }
-        catch { /* The current collection stays available for this visit. */ }
-        renderGambitCollection();
+      gambitResult.dataset.kind=results.some(({treasure})=>treasure.kind==='rare') ? 'rare' : results[0].treasure.kind;
+      gambitResult.replaceChildren();
+      for (const {chest,treasure} of results) {
+        const outcome=document.createElement('div');
+        outcome.className='gambit-outcome';
+        const chestName=gambitArt[Number(chest.dataset.chestNumber)-1][0];
+        const label=document.createElement('span');
+        label.textContent=(results.length>1 ? chestName+': ' : '')+treasure.label+' · '+treasure.message;
+        const outcomeArt=gambitOutcomeArt.get(treasure.label);
+        const artwork=treasure.kind==='rare'
+          ? relicArtwork(treasure.key ?? relicKeys.get(treasure.label),'gambit-relic-icon')
+          : outcomeArt ? gambitArtwork('outcome-'+outcomeArt,'gambit-relic-icon') : null;
+        if (artwork) outcome.append(artwork);
+        outcome.append(label);
+        gambitResult.append(outcome);
+        if (treasure.kind==='rare' && !gambitEarn) {
+          gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
+          try { localStorage.setItem('hourclan:gambit-relics:'+playerId,JSON.stringify(gambitCollection)); }
+          catch { /* The current collection stays available for this visit. */ }
+          renderGambitCollection();
+        }
       }
       await new Promise(resolve=>setTimeout(resolve,3000));
       if (member!==playerId) return;
@@ -691,9 +710,10 @@
     function dealGambit({keepResult=false}={}) {
       if (!playerId || gambitRevealing) return;
       gambitOpened=false;
+      gambitSelected.clear();
       if (!keepResult) {
         delete gambitResult.dataset.kind;
-        gambitResult.textContent=gambitEarn ? 'Opening a chest spends '+market.rules.chest_cost+' Clan-Points.' : 'Choose a chest.';
+        gambitResult.textContent=gambitEarn ? 'Select up to three chests, then open them together.' : 'Choose a chest.';
       }
       const previousOrder=gambitOrder;
       do {
@@ -714,6 +734,7 @@
         const chestIndex=gambitOrder[index];
         const [name,asset]=gambitArt[chestIndex];
         chest.dataset.chestNumber=String(chestIndex+1);
+        if (gambitEarn) chest.setAttribute('aria-pressed','false');
         chest.querySelector('.gambit-choice').textContent=name;
         chest.querySelector('.gambit-closed-art').src='gambit-media/'+asset+'.webp';
         chest.querySelector('.gambit-open-art').src='gambit-media/'+asset+'-open.webp';
@@ -728,8 +749,8 @@
           sparks.append(spark);
         }
         chest.addEventListener('click',()=>{
-          if (gambitEarn) void openSellableChest(chest,chestIndex+1);
-          else void revealGambit(chest,treasure);
+          if (gambitEarn) toggleSellableChest(chestIndex+1);
+          else void revealGambit([{chest,treasure}]);
         });
         return chest;
       }));
@@ -773,47 +794,77 @@
       gambitPracticeButton.setAttribute('aria-pressed',String(!earn));
       document.getElementById('practice-collection').hidden=earn;
       gambitOdds.hidden=!earn;
+      gambitBundle.hidden=!earn;
       dealGambit();
+    }
+
+    function gambitCost(count) {
+      const {chest_cost,two_chest_cost,three_chest_cost}=market.rules;
+      return [0,chest_cost,two_chest_cost,three_chest_cost][count];
+    }
+
+    function toggleSellableChest(chestNumber) {
+      if (!gambitEarn || gambitBusy || gambitOpened || gambitPending) return;
+      if (!gambitSelected.delete(chestNumber) && gambitSelected.size<3) gambitSelected.add(chestNumber);
+      lockGambitControls();
     }
 
     function lockGambitControls() {
       gambitEarnButton.disabled=!market?.rules || gambitBusy || gambitRevealing || Boolean(gambitPending);
       gambitPracticeButton.disabled=gambitBusy || gambitRevealing || Boolean(gambitPending);
-      if (!gambitOpened) for (const chest of gambitBoard.children) {
+      const count=gambitSelected.size;
+      gambitOpenSelected.disabled=!gambitEarn || !count || gambitBusy || gambitOpened;
+      if (gambitEarn) {
+        gambitSelection.textContent=count+' of 3 selected';
+        gambitOpenSelected.textContent=gambitPending ? 'Retry opening chests'
+          : count ? 'Open '+count+(count===1 ? ' chest' : ' chests')+' · '+gambitCost(count)+' points' : 'Open selected chests';
+      }
+      for (const chest of gambitBoard.children) {
         const chestNumber=Number(chest.dataset.chestNumber);
-        chest.disabled=gambitBusy || Boolean(gambitPending && gambitPending.chest_number!==chestNumber);
-        chest.querySelector('.gambit-choice').textContent=(gambitPending && !chest.disabled ? 'Retry · ' : '')+gambitArt[chestNumber-1][0];
+        const selected=gambitSelected.has(chestNumber);
+        chest.disabled=gambitBusy || gambitOpened || Boolean(gambitPending) || (gambitEarn && count===3 && !selected);
+        if (gambitEarn) chest.setAttribute('aria-pressed',String(selected));
       }
     }
 
-    async function openSellableChest(chest,chestNumber) {
-      if (!playerId || gambitBusy || gambitOpened || (gambitPending && gambitPending.chest_number!==chestNumber)) return;
+    async function openSellableChests() {
+      if (!playerId || !gambitEarn || gambitBusy || gambitOpened || !gambitSelected.size) return;
       const member=playerId;
-      gambitPending ??= {request_id:crypto.randomUUID(),chest_number:chestNumber};
+      gambitPending ??= {request_id:crypto.randomUUID(),chest_numbers:[...gambitSelected]};
+      const legacyChest=gambitPending.chest_number;
       storeMarketAction('chest',gambitPending);
       gambitBusy=true;
       lockGambitControls();
       try {
-        const {data,error}=await client.rpc('open_clan_relic_chest',gambitPending);
+        const {data,error}=await client.rpc(legacyChest ? 'open_clan_relic_chest' : 'open_clan_relic_bundle',gambitPending);
         if (member!==playerId) return;
         if (error?.code==='P0001') {
           gambitPending=undefined;
-        storeMarketAction('chest');
-          gambitResult.textContent='You need '+market.rules.chest_cost+' Clan-Points to open this chest.';
+          storeMarketAction('chest');
+          gambitResult.textContent='You need '+gambitCost(gambitSelected.size)+' Clan-Points to open the selected chests.';
           void refreshBalance();
           return;
         }
         if (error || !data) throw error ?? new Error('Chest result unavailable');
+        const outcomes=legacyChest ? [{...data,chest_number:legacyChest}] : data.outcomes;
+        if (!Array.isArray(outcomes) || outcomes.length!==gambitSelected.size ||
+          new Set(outcomes.map(outcome=>outcome.chest_number)).size!==gambitSelected.size ||
+          outcomes.some(outcome=>!gambitSelected.has(outcome.chest_number))) throw new Error('Chest results unavailable');
+        const results=outcomes.map(outcome=>{
+          const chest=gambitBoard.querySelector('[data-chest-number="'+outcome.chest_number+'"]');
+          const treasure=outcome.kind==='relic'
+            ? {kind:'rare',key:outcome.key,label:relicTitles.get(outcome.key) ?? outcome.title,message:'Sellable relic added to your Trade Hall inventory.'}
+            : outcome.kind==='trap' ? {kind:'trap',label:'Shadow Snare',message:'The chest held a trap.'}
+              : {kind:'reward',label:'Golden Sands',message:'Treasure found. No sellable relic in this chest.'};
+          return {chest,treasure};
+        });
         gambitPending=undefined;
-          storeMarketAction('chest');
-        const reward=data.kind==='relic' ? {kind:'rare',key:data.key,label:relicTitles.get(data.key) ?? data.title,message:'Sellable relic added to your Trade Hall inventory.'}
-          : data.kind==='trap' ? {kind:'trap',label:'Shadow Snare',message:'The chest held a trap.'}
-          : {kind:'reward',label:'Golden Sands',message:'Treasure found. No sellable relic in this chest.'};
+        storeMarketAction('chest');
         void refreshBalance();
-        await revealGambit(chest,reward);
+        await revealGambit(results);
         void loadTradeHall();
       } catch {
-        if (member===playerId) gambitResult.textContent='Could not confirm this chest. Retry it to recover the same reveal.';
+        if (member===playerId) gambitResult.textContent='Could not confirm the selected chests. Retry to recover the same results.';
       } finally {
         if (member===playerId) {
           gambitBusy=false;
@@ -824,6 +875,7 @@
 
     gambitEarnButton.addEventListener('click',()=>setGambitMode(true));
     gambitPracticeButton.addEventListener('click',()=>setGambitMode(false));
+    gambitOpenSelected.addEventListener('click',()=>void openSellableChests());
 
     function tradeText(tag,value) {
       const element=document.createElement(tag);
@@ -854,9 +906,10 @@
       lockGambitControls();
       if (!market?.rules) return;
       const {rules,relics,listings,sets}=market;
-      gambitOdds.textContent=(rules.relic_drop_percent ?? 4)+'% chance of a sellable relic per chest. Treasure and traps pay no points.';
       const locked=tradeBusy || Boolean(tradePending);
-      gambitEarnButton.textContent='Collect relics · '+rules.chest_cost+' points';
+      gambitEarnButton.textContent='Collect Relics';
+      gambitOdds.textContent=(rules.relic_drop_percent ?? 4)+'% relic chance per chest. 1 chest: '+rules.chest_cost+
+        ' points · 2 chests: '+rules.two_chest_cost+' points · 3 chests: '+rules.three_chest_cost+' points.';
       tradeRetry.hidden=!tradePending;
       const number = points=>points.toLocaleString();
       const inventory=document.getElementById('trade-inventory');
@@ -1004,10 +1057,13 @@
           tradePending=restoreMarketAction('trade');
           const pendingChest=restoreMarketAction('chest');
           void loadTradeHall(tradePending ? 'Retry your last action to confirm its result.' : '').then(()=>{
-            if (market?.rules && Number.isInteger(pendingChest?.chest_number) && pendingChest.chest_number>=1 && pendingChest.chest_number<=5) {
+            const selection=pendingChest?.chest_numbers ?? [pendingChest?.chest_number];
+            if (market?.rules && Array.isArray(selection) && selection.length>=1 && selection.length<=3 &&
+              new Set(selection).size===selection.length && selection.every(chest=>Number.isInteger(chest) && chest>=1 && chest<=5)) {
               setGambitMode(true);
               gambitPending=pendingChest;
-              gambitResult.textContent='Retry the selected chest to confirm its reveal.';
+              selection.forEach(chest=>gambitSelected.add(chest));
+              gambitResult.textContent='Retry the selected chests to confirm their results.';
               lockGambitControls();
             }
           });
