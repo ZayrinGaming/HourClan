@@ -48,7 +48,6 @@
     .section-access input { width:auto; accent-color:var(--gold); }
   </style>
   <link rel="stylesheet" href="clan-hunt.css">
-  <link rel="stylesheet" href="daily-login.css">
 </head>
 <body>
   <header>
@@ -60,7 +59,10 @@
     <a data-guest-link href="index.html#aboutus">About Us</a></nav>
   </header>
   <main aria-labelledby="account-title">
-    <h1 id="account-title">Login</h1>
+    <div class="daily-account-title">
+      <h1 id="account-title">Login</h1>
+      <span id="daily-account-action"></span>
+    </div>
     <div data-account-forms hidden></div>
     <output id="login-status" role="status"></output>
     <div id="profile" hidden>
@@ -70,15 +72,6 @@
         <a href="#shop-admin" id="account-shop-tab" hidden>Shop Announcements</a>
       </nav>
       <div id="account-member-view" class="account-member-view">
-      <section class="daily-login" id="daily-login" aria-labelledby="daily-login-title" hidden>
-        <h2 id="daily-login-title">Daily Login</h2>
-        <p class="daily-login-copy">Visit while signed in each day to earn Clan-Points. Missing a day restarts the streak.</p>
-        <ol aria-label="Seven-day login streak"></ol>
-        <div class="daily-login-actions">
-          <button class="button primary" type="button" hidden>Try again</button>
-          <p role="status"></p>
-        </div>
-      </section>
       <div class="account-sidebar">
         <div class="account-overview">
         <div id="account-identity">
@@ -281,8 +274,7 @@
     </div>
   </main>
   <script src="clan-hunt.js"></script>
-  <script src="daily-login.js"></script>
-  <script src="account.js?v=daily-login"></script>
+  <script src="account.js?v=daily-popup"></script>
   <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js?v=birthday-calendar"></script>
@@ -785,7 +777,7 @@
     });
 
     window.hourClanAccount.connect({
-      points:$('#points'), profile:$('#profile'), onSession(user) {
+      points:$('#points'), profile:$('#profile'), dailyHost:$('#daily-account-action'), onSession(user) {
         window.hourClanProfile.sync(client,user);
         void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);

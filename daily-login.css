@@ -1,10 +1,27 @@
+.daily-account-links, .daily-account-title { display:inline-flex; align-items:center; gap:6px; }
+.daily-account-title { gap:12px; margin-bottom:18px; }
+.daily-account-title h1 { margin:0; }
+.daily-popup-button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:38px;
+  padding:5px clamp(7px,1.3vw,11px); border:1px solid #b58c647d; border-radius:4px;
+  color:#f1ca91; background:#201527; font:700 12px system-ui,sans-serif;
+  white-space:nowrap; cursor:pointer;
+}
+.daily-popup-button:hover { border-color:#f1ca91; }
+.daily-popup-button:focus-visible { outline:2px solid #f1ca91; outline-offset:2px; }
+.daily-popup-button[hidden] { display:none; }
 .daily-login {
-  grid-column:1 / -1; min-width:0; padding:clamp(12px,3vw,20px);
-  border:1px solid var(--line); border-radius:12px;
+  --paper:#f5ebdc; --muted:#c4b4cb; --gold:#f1ca91;
+  box-sizing:border-box; width:min(760px,calc(100% - 24px)); max-height:calc(100dvh - 24px);
+  overflow:auto; min-width:0; padding:clamp(12px,3vw,20px); color:var(--paper);
+  border:1px solid #b58c647d; border-radius:12px; box-shadow:0 16px 50px #09060e;
   background:radial-gradient(ellipse at top,#462554,#1b1323 68%);
 }
-.daily-login h2 { margin:0 0 4px; }
-.daily-login[hidden], .daily-login button[hidden] { display:none; }
+.daily-login::backdrop { background:#09050cbb; }
+.daily-login-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px; }
+.daily-login-header h2 { margin:0; font:400 clamp(23px,5vw,30px)/1.2 Georgia,serif; }
+.daily-login-header form { margin:0; }
+.daily-login-header button { min-height:44px; }
 .daily-login-copy { margin:0; color:var(--muted); }
 .daily-login ol {
   display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px;
@@ -34,11 +51,17 @@
 .daily-login li[data-state="claimed"] .daily-login-state,
 .daily-login li[data-state="available"] .daily-login-state { color:var(--gold); }
 .daily-login-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
-.daily-login-actions .button { min-height:44px; }
+.daily-login-actions button { min-height:44px; }
 .daily-login-actions [role="status"] { margin:0; color:var(--muted); overflow-wrap:anywhere; }
 @media (max-width:600px) {
   .daily-login ol { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
-  .daily-login-actions .button { width:100%; }
+  .daily-login-actions button { width:100%; }
+}
+@media (max-width:380px) {
+  header:has(.header-tools .daily-account-links) .header-tools {
+    grid-column:1 / -1; grid-row:2; justify-self:end;
+  }
+  header:has(.header-tools .daily-account-links) .clan-nav { grid-row:3; }
 }
 @media (max-width:350px) {
   .daily-login ol { grid-template-columns:repeat(3,minmax(0,1fr)); }

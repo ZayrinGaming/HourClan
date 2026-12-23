@@ -3,7 +3,7 @@
   const accountUrl = 'https://hourclan.com/Account.html';
   const publishableKey = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 
-  async function observe({button, points, onSession, onReady, onError, verifyMember=false}) {
+  async function observe({button, points, dailyHost, onSession, onReady, onError, verifyMember=false}) {
     const memberPage = document.body.dataset.membersOnly;
     const loginUrl = () => 'Account.html?return='+encodeURIComponent(memberPage+location.search+location.hash);
     const sendToLogin = () => location.replace(loginUrl());
@@ -44,10 +44,18 @@
     let revision = 0;
     let verifiedUser;
     let verifiedToken;
-    let dailyRequest, checkedDate;
+    let dailyRequest, checkedDate, dailyData, dailyPopup, loadingDailyPopup;
     const easternDay = new Intl.DateTimeFormat('en-US',{
       timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric'
     });
+    function showDailyPopup() {
+      dailyPopup?.sync(Boolean(user),dailyData);
+      if (!user || dailyPopup || loadingDailyPopup || (!button && !dailyHost)) return;
+      loadingDailyPopup = import('./daily-login.js?v=popup').then(({mountDailyLogin})=>{
+        dailyPopup = mountDailyLogin({accountButton:button,host:dailyHost,checkIn});
+        dailyPopup.sync(Boolean(user),dailyData);
+      }).catch(()=>{}).finally(()=>{ loadingDailyPopup = undefined; });
+    }
     async function checkIn() {
       const today = easternDay.format(new Date());
       if (!user || dailyRequest || checkedDate===today) return;
@@ -58,10 +66,14 @@
         if (dailyRequest!==ticket) return;
         if (error || !data) throw new Error('Daily check-in unavailable');
         checkedDate = today;
-        window.hourClanDailyLogin?.show(data);
+        dailyData = data;
+        dailyPopup?.sync(true,dailyData);
         if (data.claimed_now) void refreshBalance();
       } catch {
-        if (dailyRequest===ticket) window.hourClanDailyLogin?.show(null);
+        if (dailyRequest===ticket) {
+          dailyData = null;
+          dailyPopup?.sync(true,dailyData);
+        }
       } finally {
         if (dailyRequest===ticket) dailyRequest = undefined;
       }
@@ -69,11 +81,6 @@
     document.addEventListener('visibilitychange',() => {
       if (!document.hidden) void checkIn();
     });
-    if (window.hourClanDailyLogin) {
-      window.setInterval(() => {
-        if (!document.hidden && checkedDate) void checkIn();
-      },60000);
-    }
     if (ready) onReady?.(client,refreshBalance);
     client.auth.onAuthStateChange((event,session) => {
       const callback = ++revision;
@@ -111,8 +118,8 @@
         if (changed) {
           ++balanceRequest;
           balance.textContent = '-';
-          dailyRequest = checkedDate = undefined;
-          window.hourClanDailyLogin?.sync(user,checkIn);
+          dailyRequest = checkedDate = dailyData = undefined;
+          showDailyPopup();
         }
         if (user) void refreshBalance();
         if (user) void checkIn();
@@ -122,7 +129,7 @@
     });
   }
 
-  function connect({points, profile, onSession, onReady}) {
+  function connect({points, profile, dailyHost, onSession, onReady}) {
     const title = document.querySelector('#account-title');
     const name = document.querySelector('#profile-name');
     const status = document.querySelector('#login-status');
@@ -238,7 +245,7 @@
 
     status.textContent = 'Loading account service…';
     void observe({
-      points,
+      points,dailyHost,
       onReady(accountClient,refreshBalance) {
         client = accountClient;
         status.textContent = '';
