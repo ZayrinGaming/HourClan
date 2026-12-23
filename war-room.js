@@ -13,11 +13,21 @@
   const bountyAmount = bountyForm.elements.amount;
   const bountySubmit = bountyForm.querySelector('button');
   const bountyStatus = $('#bounty-funding-status');
+  const betForm = $('#fund-match-bet');
+  const betSelect = betForm.elements.match;
+  const betAmount = betForm.elements.amount;
+  const betSubmit = betForm.querySelector('button');
+  const betStatus = $('#match-bet-status');
+  const bountyMode = $('#bounty-mode');
   const pointFormat = new Intl.NumberFormat('en-US');
   let bountyBusy = false;
   let bountyPending;
   let potLoad = 0;
   let lastBountyBoard;
+  let matchBetMode = false;
+  let matchBetLoad = 0;
+  let matchBetBusy = false;
+  let matchBetSnapshot;
   const challengeForm = $('#challenge-result-form');
   const challengeResultStatus = $('#challenge-result-status');
   let chosenChallenge = new URL(location.href).searchParams.get('challenge');
@@ -138,6 +148,124 @@
     $('#player-bounty-results').hidden = !paid.length;
   }
 
+  function betMatchName(match) {
+    return match.mode+' · '+match.team_one.join(' & ')+' vs '+match.team_two.join(' & ');
+  }
+
+  function updateBetFields() {
+    betSelect.disabled = betAmount.disabled = betSubmit.disabled = matchBetBusy || betSelect.options.length<2;
+  }
+
+  async function loadMatchBets() {
+    const revision = ++matchBetLoad;
+    const member = session?.id;
+    if (!member) return;
+    let rows;
+    try {
+      const {data,error} = await client.rpc('list_clan_match_bets');
+      if (!error) rows = data;
+    } catch { /* Keep the previous result if a refresh fails. */ }
+    if (revision!==matchBetLoad || session?.id!==member) return;
+    const board = $('#match-bet-pots');
+    if (!rows) {
+      if (matchBetSnapshot===undefined) board.textContent = 'Could not load match pots. Try again in a moment.';
+      return;
+    }
+    const snapshot = JSON.stringify(rows);
+    if (snapshot===matchBetSnapshot) return;
+    if (matchBetSnapshot!==undefined) void refreshBalance();
+    matchBetSnapshot = snapshot;
+    const eligible = rows.filter(match=>match.status==='accepted');
+    const selection = betSelect.value;
+    betSelect.replaceChildren(new Option(eligible.length ? 'Choose a challenge' : 'No accepted challenges',''),
+      ...eligible.map(match=>new Option(betMatchName(match),match.id)));
+    if (eligible.some(match=>match.id===selection)) betSelect.value=selection;
+    updateBetFields();
+    const cards = rows.filter(match=>!match.finished_at).map(match=>{
+      const card = node('article','');
+      card.append(node('strong',betMatchName(match)),node('span',pointFormat.format(match.points)+' Clan-Points'));
+      if (match.status==='accepted') {
+        const add = node('button','Add points');
+        add.type = 'button';
+        add.className = 'button';
+        add.addEventListener('click',()=>{
+          if (matchBetBusy) return;
+          betSelect.value = match.id;
+          betAmount.focus();
+        });
+        card.append(add);
+      } else {
+        card.append(node('small','Waiting for players to accept.'));
+      }
+      return card;
+    });
+    board.replaceChildren(...cards);
+    if (!cards.length) board.textContent = 'No accepted matches to fund. Members can create and accept challenges on the Challenger page.';
+    const recent = rows.filter(match=>match.finished_at && (match.refunded || match.winners.length)).slice(0,8);
+    $('#match-bet-paid').replaceChildren(...recent.map(match=>{
+      let outcome;
+      if (match.refunded) {
+        outcome = pointFormat.format(match.points)+' Clan-Points returned to contributors.';
+      } else {
+        const share = Math.floor(match.points/match.winners.length);
+        outcome = match.winners.map((winner,index)=>winner+' received '+
+          pointFormat.format(share+(index===0 ? match.points%match.winners.length : 0))).join(' and ')+' Clan-Points.';
+      }
+      return node('li',betMatchName(match)+' · '+outcome);
+    }));
+    $('#match-bet-results').hidden = !recent.length;
+  }
+
+  bountyMode.addEventListener('click',()=>{
+    matchBetMode = !matchBetMode;
+    $('#player-bounties-title').textContent = matchBetMode ? 'Bet-Bounties' : 'Clan-Points Bounties';
+    bountyMode.textContent = matchBetMode ? 'Clan-Points Bounties' : 'Bet-Bounties';
+    $('#player-bounties-view').hidden = matchBetMode;
+    $('#match-bets-view').hidden = !matchBetMode;
+    if (matchBetMode) void loadMatchBets();
+  });
+
+  betForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (!session || matchBetBusy || !betForm.reportValidity()) return;
+    const member = session.id;
+    const match_id = betSelect.value;
+    const amount = Number(betAmount.value);
+    if (!match_id || !Number.isInteger(amount) || amount<1 || amount>2147483647) return;
+    const key = 'hourclan:match-bet:'+member;
+    let pending;
+    try { pending = JSON.parse(sessionStorage.getItem(key)); } catch {}
+    if (pending?.match_id!==match_id || pending?.amount!==amount) {
+      pending = {request_id:crypto.randomUUID(),match_id,amount};
+    }
+    try { sessionStorage.setItem(key,JSON.stringify(pending)); } catch {}
+    matchBetBusy = true;
+    updateBetFields();
+    betStatus.textContent = 'Confirming your contribution.';
+    try {
+      const {error} = await client.rpc('fund_clan_match_bet',pending);
+      if (session?.id!==member) return;
+      if (error && !['P0001','P0002','22023'].includes(error.code)) throw error;
+      try { sessionStorage.removeItem(key); } catch {}
+      if (error) {
+        betStatus.textContent = error.code==='P0001' ? 'You don’t have enough Clan-Points.'
+          : error.code==='P0002' ? 'That challenge is no longer accepting contributions.' : 'Choose a challenge and enter a valid amount.';
+      } else {
+        betStatus.textContent = pointFormat.format(amount)+' Clan-Points added to the match pot.';
+        betAmount.value = '';
+        void refreshBalance();
+      }
+      void loadMatchBets();
+    } catch {
+      if (session?.id===member) betStatus.textContent = 'Could not confirm the contribution. Retry with the same match and amount.';
+    } finally {
+      if (session?.id===member) {
+        matchBetBusy = false;
+        updateBetFields();
+      }
+    }
+  });
+
   bountyForm.addEventListener('submit',async event=>{
     event.preventDefault();
     if (!session || bountyBusy || !bountyForm.reportValidity()) return;
@@ -227,6 +355,7 @@
       if (revision!==authRevision) return;
       page = 0;
       matchDeleteStatus.textContent = 'Match deleted.';
+      if (matchBetMode) void loadMatchBets();
       await Promise.all([loadPlayers().then(loadMatches),loadBountyPots(),refreshBalance(),loadChallenges()]);
     } catch {
       if (revision===authRevision) matchDeleteStatus.textContent = 'Could not confirm the update. Reload the page to check the match.';
@@ -324,10 +453,11 @@
         target.reset();
         syncOneOnOneFields();
         status.textContent=resultMessage(data,challenge);
+        if (matchBetMode) void loadMatchBets();
+        void refreshBalance();
         if (target===form) {
           page=0;
           void loadBountyPots();
-          void refreshBalance();
           await loadPlayers();
           void loadMatches();
         }
@@ -347,7 +477,9 @@
   $('#matches-back').addEventListener('click',() => { page--; void loadMatches(); });
   $('#matches-more').addEventListener('click',() => { page++; void loadMatches(); });
   function refreshVisibleBounties() {
-    if (session && !document.hidden) void loadBountyPots();
+    if (!session || document.hidden) return;
+    void loadBountyPots();
+    if (matchBetMode) void loadMatchBets();
   }
   document.addEventListener('visibilitychange',refreshVisibleBounties);
   window.addEventListener('pageshow',event=>{ if (event.persisted) refreshVisibleBounties(); });
@@ -365,11 +497,21 @@
       canDeleteMatch = false;
       matches.querySelectorAll('.war-match-delete').forEach(button => button.remove());
       matchDeleteStatus.textContent = '';
-      if (session?.id!==user?.id) lastBountyBoard = undefined;
+      if (session?.id!==user?.id) {
+        lastBountyBoard = matchBetSnapshot = undefined;
+        matchBetBusy = false;
+        betForm.reset();
+        betSelect.replaceChildren(new Option('Loading challenges',''));
+        updateBetFields();
+        betStatus.textContent = '';
+        $('#match-bet-pots').textContent = 'Loading match pots.';
+        $('#match-bet-results').hidden = true;
+      }
       session = user;
       bountyBusy = false;
       bountyPending = undefined;
       if (user) void loadBountyPots();
+      if (user && matchBetMode) void loadMatchBets();
       $('#war-admin').hidden = $('#challenge-results').hidden = true;
       ++challengeRequest;
       if (!user) {
