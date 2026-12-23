@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="H.O.U.R. Clan 1v1 records, active bounties, and bounty dog tags.">
   <title>Bounties | H.O.U.R. Clan</title>
-  <link rel="stylesheet" href="war-room.css">
+  <link rel="stylesheet" href="war-room.css?v=player-bounties">
   <link rel="stylesheet" href="clan-hunt.css">
   <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
@@ -27,6 +27,18 @@
     <section class="panel" aria-labelledby="active-title">
       <h2 id="active-title">Active bounties<button class="hunt-secret hunt-tag" type="button" data-hunt="dog-tag" aria-label="Inspect the old bounty dog tag" title="Hold to inspect">◈</button></h2>
       <div class="bounties" id="bounties">Loading bounties…</div>
+    </section>
+    <section class="panel" aria-labelledby="player-bounties-title">
+      <h2 id="player-bounties-title">Clan-Points Bounties</h2>
+      <p>Put points on a registered player or add to a pot. The next registered opponent who beats that player in a recorded War Room 1v1 wins the full pot.</p>
+      <form id="fund-player-bounty" class="bounty-funding">
+        <label>Target player <select name="target" required disabled><option value="">Choose a player</option></select></label>
+        <label>Clan-Points <input name="amount" type="number" inputmode="numeric" min="1" max="2147483647" step="1" required></label>
+        <button type="submit" class="button primary" disabled>Fund bounty</button>
+      </form>
+      <p id="bounty-funding-status" role="status"></p>
+      <div class="bounties" id="player-bounty-pots">Loading bounty pots.</div>
+      <div id="player-bounty-results" hidden><h3>Recently paid</h3><ul id="player-bounty-paid"></ul></div>
     </section>
     <section class="panel" id="war-admin" aria-labelledby="admin-title" hidden>
       <h2 id="admin-title">Record a 1v1 result</h2>
@@ -80,6 +92,6 @@
   <script src="clan-hunt.js"></script>
   <script src="account.js?v=daily-popup"></script>
   <script src="clan-discord.js"></script>
-  <script src="war-room.js?v=registered"></script>
+  <script src="war-room.js?v=player-bounties"></script>
 </body>
 </html>

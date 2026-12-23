@@ -8,6 +8,15 @@
   }
 
   const form = $('#record-match');
+  const bountyForm = $('#fund-player-bounty');
+  const bountyTarget = bountyForm.elements.target;
+  const bountyAmount = bountyForm.elements.amount;
+  const bountySubmit = bountyForm.querySelector('button');
+  const bountyStatus = $('#bounty-funding-status');
+  const pointFormat = new Intl.NumberFormat('en-US');
+  let bountyBusy = false;
+  let bountyPending;
+  let potLoad = 0;
   const challengeForm = $('#challenge-result-form');
   const challengeResultStatus = $('#challenge-result-status');
   let chosenChallenge = new URL(location.href).searchParams.get('challenge');
@@ -70,6 +79,10 @@
     }
     players = all;
     playerNames = new Map(players.map(player => [player.tag_key,player.gamertag]));
+    const savedTarget = bountyTarget.value;
+    bountyTarget.replaceChildren(new Option('Choose a player',''),...players.map(player=>new Option(player.gamertag,player.tag_key)));
+    if (playerNames.has(savedTarget)) bountyTarget.value = savedTarget;
+    bountyTarget.disabled = bountySubmit.disabled = !players.length || bountyBusy;
     $('#gamertags').replaceChildren(...players.map(player => new Option(player.gamertag)));
     const active = players.filter(player => player.win_streak >= 5).sort((a,b) => b.win_streak-a.win_streak);
     $('#bounties').replaceChildren(...active.map(player => {
@@ -80,6 +93,84 @@
     if (!active.length) $('#bounties').textContent = 'No active bounties yet.';
     renderPlayers();
   }
+
+  async function loadBountyPots() {
+    const revision = ++potLoad;
+    let rows;
+    try {
+      const {data,error} = await client.rpc('list_clan_player_bounties');
+      if (!error) rows = data;
+    } catch { /* Show the load error below. */ }
+    if (revision!==potLoad || !session) return;
+    const board = $('#player-bounty-pots');
+    if (!rows) { board.textContent = 'Could not load bounty pots.'; return; }
+    const cards = rows.filter(pot=>!pot.paid_at).map(pot=>{
+      const card = node('article','');
+      card.append(node('strong',pot.gamertag),node('span',pointFormat.format(pot.points)+' Clan-Points'));
+      if (pot.tag_key) {
+        const add = node('button','Add points');
+        add.type = 'button';
+        add.className = 'button';
+        add.addEventListener('click',()=>{
+          bountyTarget.value = pot.tag_key;
+          bountyAmount.focus();
+        });
+        card.append(add);
+      }
+      return card;
+    });
+    board.replaceChildren(...cards);
+    if (!cards.length) board.textContent='No player-funded bounties yet.';
+    const paid = rows.filter(pot=>pot.paid_at).slice(0,8);
+    $('#player-bounty-paid').replaceChildren(...paid.map(pot=>
+      node('li',(pot.winner || 'Clan member')+' won '+pointFormat.format(pot.points)+' Clan-Points by beating '+pot.gamertag+'.')));
+    $('#player-bounty-results').hidden = !paid.length;
+  }
+
+  bountyForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (!session || bountyBusy || !bountyForm.reportValidity()) return;
+    const member = session.id;
+    const revision = authRevision;
+    const target_tag = bountyTarget.value;
+    const amount = Number(bountyAmount.value);
+    if (!playerNames.has(target_tag) || !Number.isSafeInteger(amount) || amount<1) return;
+    const key = 'hourclan:bounty-funding:'+member;
+    let pending = bountyPending;
+    try { pending ??= JSON.parse(sessionStorage.getItem(key)); } catch {}
+    if (pending?.target_tag!==target_tag || pending?.amount!==amount) {
+      pending = {request_id:crypto.randomUUID(),target_tag,amount};
+    }
+    bountyPending = pending;
+    try { sessionStorage.setItem(key,JSON.stringify(pending)); } catch {}
+    bountyBusy = true;
+    bountySubmit.disabled = true;
+    bountyStatus.textContent='Confirming your contribution…';
+    try {
+      const {error} = await client.rpc('fund_clan_player_bounty',pending);
+      if (revision!==authRevision) return;
+      if (error && !['P0001','P0002','22023'].includes(error.code)) throw error;
+      bountyPending = undefined;
+      try { sessionStorage.removeItem(key); } catch {}
+      if (error) {
+        bountyStatus.textContent = error.code==='P0001' ? 'You don’t have enough Clan-Points.'
+          : error.code==='P0002' ? 'That player is no longer available.'
+          : 'Choose another registered player and enter a valid amount.';
+        return;
+      }
+      bountyStatus.textContent=pointFormat.format(amount)+' Clan-Points added to '+playerNames.get(target_tag)+'’s bounty.';
+      bountyAmount.value='';
+      void refreshBalance();
+      void loadBountyPots();
+    } catch {
+      if (revision===authRevision) bountyStatus.textContent='Could not confirm the contribution. Retry with the same player and amount.';
+    } finally {
+      if (revision===authRevision) {
+        bountyBusy = false;
+        bountySubmit.disabled = false;
+      }
+    }
+  });
 
   async function loadMatches() {
     const revision = ++matchesRevision;
@@ -193,6 +284,7 @@
           page=0;
           await loadPlayers();
           void loadMatches();
+          void loadBountyPots();
           void refreshBalance();
         }
       } catch {
@@ -221,6 +313,9 @@
       void window.hourClanDiscord.sync(client,user);
       const revision = ++authRevision;
       session = user;
+      bountyBusy = false;
+      bountyPending = undefined;
+      if (user) void loadBountyPots();
       $('#war-admin').hidden = $('#challenge-results').hidden = true;
       ++challengeRequest;
       if (!user) {

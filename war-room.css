@@ -65,3 +65,11 @@ th { color:var(--gold); }
   .result-form,.manual-players { grid-template-columns:1fr; }
   #record-match:has(.manual-players:not([hidden])) > button { grid-column:1; grid-row:4; }
 }
+.bounty-funding { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; gap:10px; align-items:end; }
+.bounty-funding label { min-width:0; }
+.bounty-funding input,.bounty-funding select { width:100%; min-height:44px; }
+#player-bounty-pots .button { margin-top:8px; width:fit-content; }
+@media(max-width:560px) {
+  .bounty-funding { grid-template-columns:1fr; }
+  .bounty-funding .button { width:100%; min-height:44px; }
+}
