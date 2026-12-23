@@ -1,0 +1,45 @@
+.daily-login {
+  grid-column:1 / -1; min-width:0; padding:clamp(12px,3vw,20px);
+  border:1px solid var(--line); border-radius:12px;
+  background:radial-gradient(ellipse at top,#462554,#1b1323 68%);
+}
+.daily-login h2 { margin:0 0 4px; }
+.daily-login[hidden], .daily-login button[hidden] { display:none; }
+.daily-login-copy { margin:0; color:var(--muted); }
+.daily-login ol {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px;
+  list-style:none; margin:14px 0; padding:0;
+}
+.daily-login li {
+  min-width:0; display:flex; flex-direction:column; align-items:center;
+  border:1px solid #76538a; border-radius:8px; padding:4px 2px 7px;
+  background:#201527; color:var(--paper); line-height:1.25; font-weight:700;
+}
+.daily-login li:last-child { border-color:#bc9065; }
+.daily-login li[data-state="available"] { border-color:var(--gold); box-shadow:0 0 10px #b863e66d; }
+.daily-login-art { position:relative; width:100%; max-width:106px; aspect-ratio:5 / 4; border-radius:5px; }
+.daily-login-art::before, .daily-login li[data-state="claimed"] .daily-login-art::after {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+}
+.daily-login-art::before {
+  background:url("daily-login-bar.webp") var(--hourglass-x) 39.1% / 819.2% 341.5% no-repeat;
+}
+.daily-login li[data-state="claimed"] .daily-login-art::before { opacity:.55; filter:saturate(1.3) brightness(1.3); }
+.daily-login li[data-state="claimed"] { border-color:#b384e6; box-shadow:inset 0 0 14px #7e2fc96b; }
+.daily-login li[data-state="claimed"] .daily-login-art::after {
+  background:url("daily-login-claimed.webp") center 45% / 122% auto no-repeat;
+}
+.daily-login-state { color:var(--muted); font-size:11px; font-weight:500; }
+.daily-login-points { color:var(--gold); font-size:clamp(10px,2.1vw,13px); white-space:nowrap; }
+.daily-login li[data-state="claimed"] .daily-login-state,
+.daily-login li[data-state="available"] .daily-login-state { color:var(--gold); }
+.daily-login-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.daily-login-actions .button { min-height:44px; }
+.daily-login-actions [role="status"] { margin:0; color:var(--muted); overflow-wrap:anywhere; }
+@media (max-width:600px) {
+  .daily-login ol { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .daily-login-actions .button { width:100%; }
+}
+@media (max-width:350px) {
+  .daily-login ol { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

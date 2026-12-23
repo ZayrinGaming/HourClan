@@ -44,6 +44,36 @@
     let revision = 0;
     let verifiedUser;
     let verifiedToken;
+    let dailyRequest, checkedDate;
+    const easternDay = new Intl.DateTimeFormat('en-US',{
+      timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric'
+    });
+    async function checkIn() {
+      const today = easternDay.format(new Date());
+      if (!user || dailyRequest || checkedDate===today) return;
+      const ticket = {};
+      dailyRequest = ticket;
+      try {
+        const {data,error} = await client.rpc('clan_daily_check_in',{claim_today:true});
+        if (dailyRequest!==ticket) return;
+        if (error || !data) throw new Error('Daily check-in unavailable');
+        checkedDate = today;
+        window.hourClanDailyLogin?.show(data);
+        if (data.claimed_now) void refreshBalance();
+      } catch {
+        if (dailyRequest===ticket) window.hourClanDailyLogin?.show(null);
+      } finally {
+        if (dailyRequest===ticket) dailyRequest = undefined;
+      }
+    }
+    document.addEventListener('visibilitychange',() => {
+      if (!document.hidden) void checkIn();
+    });
+    if (window.hourClanDailyLogin) {
+      window.setInterval(() => {
+        if (!document.hidden && checkedDate) void checkIn();
+      },60000);
+    }
     if (ready) onReady?.(client,refreshBalance);
     client.auth.onAuthStateChange((event,session) => {
       const callback = ++revision;
@@ -81,8 +111,11 @@
         if (changed) {
           ++balanceRequest;
           balance.textContent = '-';
+          dailyRequest = checkedDate = undefined;
+          window.hourClanDailyLogin?.sync(user,checkIn);
         }
         if (user) void refreshBalance();
+        if (user) void checkIn();
         window.hourClanHunt?.sync(client,user,refreshBalance);
         if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
       },0);
