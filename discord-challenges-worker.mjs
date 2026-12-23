@@ -78,7 +78,9 @@ function slashChallenge(payload,actor,ctx,call) {
       'opponent-unlinked':'That player must link Discord to their HourClan account before they can be challenged.',
       'self-challenge':'Choose another player to challenge.'
     };
-    if (result?.status==='created' && uuid.test(result.id)) return `1v1 created for <t:${Math.floor(Date.parse(start)/1000)}:F> (proposed).\n${site}/Challenger.html?challenge=${result.id}`;
+    if (result?.status==='created' && uuid.test(result.id)) {
+      return `**1v1 invitation queued**\nProposed for <t:${Math.floor(Date.parse(start)/1000)}:F>. Once your opponent accepts, open Challenger to confirm the time.\n[Open Challenger](${site}/Challenger.html?challenge=${result.id})`;
+    }
     return messages[result?.status] ?? result?.message ?? 'Could not create the challenge. Try again.';
   });
 }
@@ -108,17 +110,18 @@ async function interaction(request,env,ctx,call,readUpload) {
   if (!uuid.test(challenge ?? '')) return privateReply('This challenge action is unavailable.');
   return deferredReply(ctx,payload,async()=>{
     const messages = {
-      accepted:'Everyone has accepted. Open the challenge to propose or confirm a time.',
-      waiting:'Your acceptance is saved. Scheduling opens when everyone accepts.',
-      declined:'Challenge declined and updated on HourClan.com.',
-      'link-account':'Link this Discord account in your HourClan.com profile first, then try again.',
+      accepted:'**Everyone accepted.** Open Challenger to propose or confirm the match time.',
+      waiting:'**You accepted.** Scheduling opens after the other invited players accept.',
+      declined:'**Challenge declined.** This match invitation is now closed.',
+      'link-account':'Link Discord under Account on HourClan.com, then use the invitation buttons again.',
       inactive:'This challenge has already ended.',
       unavailable:'This button is only available to players invited to this challenge.'
     };
     const result = await call('respond_to_discord_challenge',{challenge,account_id:actor,decision,
       guild_id:payload.guild_id,channel_id:payload.channel_id});
     const link = result==='link-account' ? site+'/Account.html' : site+'/Challenger.html?challenge='+challenge;
-    return (messages[result] ?? 'Could not update the challenge. Try again.')+'\n'+link;
+    const label = result==='link-account' ? 'Open Account' : 'Open Challenger';
+    return (messages[result] ?? 'Could not update the challenge. Try again.')+`\n[${label}](${link})`;
   });
 }
 
@@ -179,28 +182,48 @@ export async function discordChallengeRequest(request,env,ctx,project,key,readUp
 
 function challengePlayer({discord_id,name}) {
   if (discordId.test(discord_id ?? '')) return '<@'+discord_id+'>';
-  return name.replace(/\s+/g,' ').replace(/([\\`*_~|\[\]<>])/g,'\\$1').replace(/@/g,'@\u200b');
+  return (name || 'Clan member').replace(/\s+/g,' ').replace(/([\\`*_~|\[\]<>])/g,'\\$1').replace(/@/g,'@\u200b');
+}
+
+function challengeInvite({challenge,format,team_one,team_two,mentions,starts_at}) {
+  const players = team => team.map(challengePlayer).join('\n');
+  const teamMatch = format==='2v2';
+  const users = [...new Set(mentions.filter(id=>discordId.test(id)))];
+  const start = starts_at ? Math.floor(Date.parse(starts_at)/1000) : NaN;
+  const url = site+'/Challenger.html?challenge='+challenge;
+  return {
+    ...(users.length ? {content:'Invited: '+users.map(id=>'<@'+id+'>').join(' ')} : {}),
+    allowed_mentions:{parse:[],users},
+    nonce:challenge.replaceAll('-','').slice(0,24),
+    enforce_nonce:true,
+    embeds:[{
+      color:0x8e54c7,
+      title:teamMatch ? '2v2 Challenge Invitation' : '1v1 Challenge Invitation',
+      fields:[
+        {name:teamMatch ? 'Challenging team' : 'Challenger',value:players(team_one),inline:true},
+        {name:teamMatch ? 'Invited team' : 'Opponent',value:players(team_two),inline:true},
+        {name:'Match time',value:Number.isFinite(start) ? `<t:${start}:F> · Proposed` : 'Choose a time after everyone accepts.'},
+        {name:'How to respond',value:'Invited players can accept or decline below. Once everyone accepts, use **Open Challenger** to confirm the match time.'}
+      ]
+    }],
+    components:[{type:1,components:[
+      {type:2,style:3,label:'Accept',custom_id:'hour:accept:'+challenge},
+      {type:2,style:2,label:'Decline',custom_id:'hour:decline:'+challenge},
+      {type:2,style:5,label:'Open Challenger',url}
+    ]}]
+  };
 }
 
 export async function sendDiscordChallenges(env,project) {
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_SUPABASE_SECRET) return;
   const call = (name,args) => database(project,env.DISCORD_SUPABASE_SECRET,name,args);
   const notifications = await call('claim_discord_challenge_command_announcements',{});
-  await Promise.allSettled(notifications.map(async ({challenge,format,channel,team_one,team_two,mentions,starts_at})=>{
+  await Promise.allSettled(notifications.map(async notification=>{
+    const {challenge,channel} = notification;
     if (!uuid.test(challenge) || !discordId.test(channel)) return;
-    const users = mentions.filter(id=>discordId.test(id));
-    const challengers = team_one.map(challengePlayer).join(' and ');
-    const opponents = team_two.map(challengePlayer).join(' and ');
-    const verb = team_one.length===1 ? 'wants' : 'want';
-    const start=starts_at ? Math.floor(Date.parse(starts_at)/1000) : null;
-    const proposed=Number.isFinite(start) ? `\nProposed time: <t:${start}:F>` : '';
-    const content = `${challengers} ${verb} to challenge ${opponents} to a ${format}.${proposed}`;
     await requestJson(discord+'/channels/'+channel+'/messages',{method:'POST',
-      headers:{...discordJson,Authorization:'Bot '+env.DISCORD_BOT_TOKEN},body:JSON.stringify({content,
-        allowed_mentions:{parse:[],users},nonce:challenge.replaceAll('-','').slice(0,24),enforce_nonce:true,
-        components:[{type:1,components:[{type:2,style:3,label:'Accept',custom_id:'hour:accept:'+challenge},
-          {type:2,style:4,label:'Decline',custom_id:'hour:decline:'+challenge}]}]
-      })});
+      headers:{...discordJson,Authorization:'Bot '+env.DISCORD_BOT_TOKEN},
+      body:JSON.stringify(challengeInvite(notification))});
     await call('mark_discord_challenge_delivered',{challenge});
   }));
 }
