@@ -15,6 +15,7 @@
   const bountyStatus = $('#bounty-funding-status');
   const betForm = $('#fund-match-bet');
   const betSelect = betForm.elements.match;
+  const betSide = betForm.elements.side;
   const betAmount = betForm.elements.amount;
   const betSubmit = betForm.querySelector('button');
   const betStatus = $('#match-bet-status');
@@ -28,6 +29,7 @@
   let matchBetLoad = 0;
   let matchBetBusy = false;
   let matchBetSnapshot;
+  let eligibleBets = new Map();
   const challengeForm = $('#challenge-result-form');
   const challengeResultStatus = $('#challenge-result-status');
   let chosenChallenge = new URL(location.href).searchParams.get('challenge');
@@ -153,8 +155,26 @@
   }
 
   function updateBetFields() {
-    betSelect.disabled = betAmount.disabled = betSubmit.disabled = matchBetBusy || betSelect.options.length<2;
+    betSelect.disabled = matchBetBusy || !eligibleBets.size;
+    betSide.disabled = betAmount.disabled = matchBetBusy || !eligibleBets.has(betSelect.value);
+    betSubmit.disabled = betSide.disabled || !betSide.value;
   }
+
+  function updateBetSides() {
+    const selected = eligibleBets.get(betSelect.value);
+    const previous = betSide.dataset.match===betSelect.value ? betSide.value : '';
+    betSide.dataset.match = betSelect.value;
+    betSide.replaceChildren(new Option(selected ? 'Choose a side' : 'Choose a challenge first',''));
+    if (selected) {
+      for (const [side,names] of [['one',selected.team_one],['two',selected.team_two]]) {
+        if (!selected.your_side || selected.your_side===side) betSide.add(new Option(names.join(' & '),side));
+      }
+      betSide.value = selected.your_side || previous;
+    }
+    updateBetFields();
+  }
+  betSelect.addEventListener('change',updateBetSides);
+  betSide.addEventListener('change',updateBetFields);
 
   async function loadMatchBets() {
     const revision = ++matchBetLoad;
@@ -162,7 +182,7 @@
     if (!member) return;
     let rows;
     try {
-      const {data,error} = await client.rpc('list_clan_match_bets');
+      const {data,error} = await client.rpc('list_clan_match_predictions');
       if (!error) rows = data;
     } catch { /* Keep the previous result if a refresh fails. */ }
     if (revision!==matchBetLoad || session?.id!==member) return;
@@ -176,22 +196,28 @@
     if (matchBetSnapshot!==undefined) void refreshBalance();
     matchBetSnapshot = snapshot;
     const eligible = rows.filter(match=>match.status==='accepted');
+    eligibleBets = new Map(eligible.map(match=>[match.id,match]));
     const selection = betSelect.value;
     betSelect.replaceChildren(new Option(eligible.length ? 'Choose a challenge' : 'No accepted challenges',''),
       ...eligible.map(match=>new Option(betMatchName(match),match.id)));
     if (eligible.some(match=>match.id===selection)) betSelect.value=selection;
-    updateBetFields();
+    updateBetSides();
     const cards = rows.filter(match=>!match.finished_at).map(match=>{
       const card = node('article','');
-      card.append(node('strong',betMatchName(match)),node('span',pointFormat.format(match.points)+' Clan-Points'));
+      card.append(node('strong',betMatchName(match)),node('span','Jackpot: '+pointFormat.format(match.points)+' Clan-Points'));
+      if (match.your_side) {
+        const pick = match.your_side==='one' ? match.team_one : match.team_two;
+        card.append(node('small','Your pick: '+pick.join(' & ')+' · '+pointFormat.format(match.your_points)+' Clan-Points'));
+      }
       if (match.status==='accepted') {
-        const add = node('button','Add points');
+        const add = node('button',match.your_side ? 'Add to bet' : 'Pick a side');
         add.type = 'button';
         add.className = 'button';
         add.addEventListener('click',()=>{
           if (matchBetBusy) return;
           betSelect.value = match.id;
-          betAmount.focus();
+          updateBetSides();
+          (match.your_side ? betAmount : betSide).focus();
         });
         card.append(add);
       } else {
@@ -200,16 +226,17 @@
       return card;
     });
     board.replaceChildren(...cards);
-    if (!cards.length) board.textContent = 'No accepted matches to fund. Members can create and accept challenges on the Challenger page.';
-    const recent = rows.filter(match=>match.finished_at && (match.refunded || match.winners.length)).slice(0,8);
+    if (!cards.length) board.textContent = 'No accepted matches to bet on. Members can create and accept challenges on the Challenger page.';
+    const recent = rows.filter(match=>match.finished_at && match.points>0).slice(0,8);
     $('#match-bet-paid').replaceChildren(...recent.map(match=>{
       let outcome;
       if (match.refunded) {
-        outcome = pointFormat.format(match.points)+' Clan-Points returned to contributors.';
+        outcome = pointFormat.format(match.points)+' Clan-Points returned to bettors.';
       } else {
-        const share = Math.floor(match.points/match.winners.length);
-        outcome = match.winners.map((winner,index)=>winner+' received '+
-          pointFormat.format(share+(index===0 ? match.points%match.winners.length : 0))).join(' and ')+' Clan-Points.';
+        const winner = match.outcome==='one' ? match.team_one : match.team_two;
+        const bettors = match.correct_count===1 ? '1 correct bettor' : pointFormat.format(match.correct_count)+' correct bettors';
+        outcome = winner.join(' & ')+' won. '+pointFormat.format(match.points)+' Clan-Points paid to '+bettors+'.';
+        if (match.your_payout>0) outcome += ' You received '+pointFormat.format(match.your_payout)+' Clan-Points.';
       }
       return node('li',betMatchName(match)+' · '+outcome);
     }));
@@ -230,34 +257,36 @@
     if (!session || matchBetBusy || !betForm.reportValidity()) return;
     const member = session.id;
     const match_id = betSelect.value;
+    const side = betSide.value;
     const amount = Number(betAmount.value);
-    if (!match_id || !Number.isInteger(amount) || amount<1 || amount>2147483647) return;
+    if (!eligibleBets.has(match_id) || !side || !Number.isInteger(amount) || amount<1 || amount>2147483647) return;
     const key = 'hourclan:match-bet:'+member;
     let pending;
     try { pending = JSON.parse(sessionStorage.getItem(key)); } catch {}
-    if (pending?.match_id!==match_id || pending?.amount!==amount) {
-      pending = {request_id:crypto.randomUUID(),match_id,amount};
+    if (pending?.match_id!==match_id || pending?.side!==side || pending?.amount!==amount) {
+      pending = {request_id:crypto.randomUUID(),match_id,side,amount};
     }
     try { sessionStorage.setItem(key,JSON.stringify(pending)); } catch {}
     matchBetBusy = true;
     updateBetFields();
-    betStatus.textContent = 'Confirming your contribution.';
+    betStatus.textContent = 'Confirming your bet.';
     try {
-      const {error} = await client.rpc('fund_clan_match_bet',pending);
+      const {error} = await client.rpc('place_clan_match_prediction',pending);
       if (session?.id!==member) return;
-      if (error && !['P0001','P0002','22023'].includes(error.code)) throw error;
+      if (error && !['P0001','P0002','22023','23514'].includes(error.code)) throw error;
       try { sessionStorage.removeItem(key); } catch {}
       if (error) {
         betStatus.textContent = error.code==='P0001' ? 'You don’t have enough Clan-Points.'
-          : error.code==='P0002' ? 'That challenge is no longer accepting contributions.' : 'Choose a challenge and enter a valid amount.';
+          : error.code==='P0002' ? 'That challenge is no longer accepting bets.'
+          : error.code==='23514' ? 'You already picked the other side.' : 'Choose a challenge, a side, and a valid amount.';
       } else {
-        betStatus.textContent = pointFormat.format(amount)+' Clan-Points added to the match pot.';
+        betStatus.textContent = 'Bet placed for '+pointFormat.format(amount)+' Clan-Points.';
         betAmount.value = '';
         void refreshBalance();
       }
       void loadMatchBets();
     } catch {
-      if (session?.id===member) betStatus.textContent = 'Could not confirm the contribution. Retry with the same match and amount.';
+      if (session?.id===member) betStatus.textContent = 'Could not confirm the bet. Retry with the same match, side, and amount.';
     } finally {
       if (session?.id===member) {
         matchBetBusy = false;
@@ -499,10 +528,11 @@
       matchDeleteStatus.textContent = '';
       if (session?.id!==user?.id) {
         lastBountyBoard = matchBetSnapshot = undefined;
+        eligibleBets = new Map();
         matchBetBusy = false;
         betForm.reset();
         betSelect.replaceChildren(new Option('Loading challenges',''));
-        updateBetFields();
+        updateBetSides();
         betStatus.textContent = '';
         $('#match-bet-pots').textContent = 'Loading match pots.';
         $('#match-bet-results').hidden = true;

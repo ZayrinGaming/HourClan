@@ -74,6 +74,7 @@ th { color:var(--gold); }
 .bounty-heading button { min-height:44px; }
 .bounty-funding label { min-width:0; }
 .bounty-funding input,.bounty-funding select { width:100%; min-height:44px; }
+.match-bet-funding { grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) minmax(0,1fr) auto; }
 #player-bounty-pots .button { margin-top:8px; width:fit-content; }
 @media(max-width:560px) {
   .bounty-funding { grid-template-columns:1fr; }
