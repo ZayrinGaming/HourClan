@@ -130,7 +130,6 @@
     @media (prefers-reduced-motion:reduce) { .product-media .alternate-photo { transition:none; } }
   </style>
   <link rel="stylesheet" href="clan-points-shop.css">
-  <link rel="stylesheet" href="clan-hunt.css">
   <script defer src="https://www.paypalobjects.com/ncp/cart/cart.js" data-merchant-id="WH9MCCS7SSNXE"></script>
   <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
@@ -387,7 +386,6 @@
       <button class="button primary" type="submit">Redeem with Clan-Points</button>
     </form>
   </dialog>
-  <script src="clan-hunt.js"></script>
   <script src="account.js?v=founders-puzzle"></script>
   <script src="clan-points-shop.js?v=merch-links"></script>
   <script>
@@ -622,17 +620,6 @@
       document.getElementById(productPage+'-checkout').hidden = false;
       const photo = document.getElementById('product-'+productPage).querySelector('.product-photo');
       renderGallery(title,[photo.getAttribute('src')]);
-      if (productPage === 'elite-collection') {
-        const gallery = $('#gallery');
-        const engraving = document.createElement('button');
-        engraving.type = 'button';
-        engraving.className = 'hunt-secret hunt-engraving';
-        engraving.dataset.hunt = 'engraving';
-        engraving.setAttribute('aria-label','Inspect the engraving on the Legendary Golden Hourglass');
-        engraving.textContent = '◇';
-        gallery.classList.add('hunt-engraved');
-        gallery.append(engraving);
-      }
     } else if (productPage === 'birthday-tee') {
       $('#birthday-details').hidden = false;
       renderDetails();

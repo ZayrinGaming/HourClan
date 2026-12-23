@@ -124,7 +124,6 @@
         }
         if (user) void refreshBalance();
         if (user) void checkIn();
-        window.hourClanHunt?.sync(client,user,refreshBalance);
         if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
         if (changed || event === 'INITIAL_SESSION') {
           if (puzzleView) void puzzleView.sync(client,user,refreshBalance);

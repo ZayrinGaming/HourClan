@@ -14,6 +14,7 @@
     header { width:min(100% - 32px,1120px); min-height:76px; margin:auto; padding:10px 0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 24px; border-bottom:1px solid var(--line); }
     a { text-decoration:none; color:var(--gold); }
     .brand { font-weight:800; font-size:13px; letter-spacing:.18em; }
+    .timekeeper-badge { width:fit-content; padding:4px 9px; border:1px solid var(--line); color:var(--gold); }
     nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px clamp(12px,3vw,28px); }
     nav a { color:var(--muted); padding:5px 0; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
     nav a:hover,nav [aria-current] { color:var(--gold); }
@@ -47,13 +48,10 @@
     .section-access label { display:flex; align-items:center; gap:5px; }
     .section-access input { width:auto; accent-color:var(--gold); }
   </style>
-  <link rel="stylesheet" href="clan-hunt.css">
 </head>
 <body>
   <header>
-    <div class="brand hunt-wordmark">
-      H<button class="hunt-secret" type="button" data-hunt="wordmark" data-dot="1" aria-label="Dot after H">.</button>O<button class="hunt-secret" type="button" data-hunt="wordmark" data-dot="2" aria-label="Dot after O">.</button>U<button class="hunt-secret" type="button" data-hunt="wordmark" data-dot="3" aria-label="Dot after U">.</button>R<button class="hunt-secret" type="button" data-hunt="wordmark" data-dot="4" aria-label="Dot after R">.</button><a href="index.html#home" aria-label="H.O.U.R. Clan home">CLAN</a>
-    </div>
+    <a class="brand" href="index.html#home" aria-label="H.O.U.R. Clan home">H.O.U.R. CLAN</a>
     <nav aria-label="Clan navigation">
       <a href="index.html#home">Home</a><a hidden data-member-link href="Forums.html">Forums</a><a hidden data-member-link href="Bounties.html">Bounties</a><a hidden data-member-link href="Challenger.html">Challenger</a><a hidden data-member-link href="Events.html">Events</a><a href="Sponsors.html">Partners</a><a hidden data-member-link href="Shop.html">Shop</a>
     <a data-guest-link href="index.html#aboutus">About Us</a></nav>
@@ -77,7 +75,8 @@
         <div id="account-identity">
       <p id="profile-name"></p>
       <p id="points" hidden>Clan-Points <strong>-</strong></p>
-      <p class="hunt-badge" data-hunt-badge hidden>✦ Timekeeper</p>
+      <p class="timekeeper-badge" id="timekeeper-badge" hidden>✦ Timekeeper</p>
+      <a id="timekeeper-wallpaper" href="hour-clan-secret-wallpaper.webp" download hidden>Download your Timekeeper wallpaper</a>
       <div class="account-actions">
         <a class="button primary" id="return-to-page" hidden></a>
         <button class="button" id="sign-out" type="button">Sign out</button>
@@ -273,7 +272,6 @@
       </section>
     </div>
   </main>
-  <script src="clan-hunt.js"></script>
   <script src="account.js?v=founders-puzzle"></script>
   <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
@@ -776,11 +774,25 @@
       } catch { $('#signup-code-status').textContent = 'Select the code to copy it.'; }
     });
 
+    let rewardRequest = 0;
+    async function loadEarnedRewards(user) {
+      const revision = ++rewardRequest;
+      const badge = $('#timekeeper-badge');
+      const wallpaper = $('#timekeeper-wallpaper');
+      badge.hidden = wallpaper.hidden = true;
+      if (!user) return;
+      const {data,error} = await client.rpc('advance_clan_hunt',{discovery:'status'});
+      if (revision!==rewardRequest || error) return;
+      badge.hidden = !data?.badge;
+      wallpaper.hidden = !data?.wallpaper;
+    }
+
     window.hourClanAccount.connect({
       points:$('#points'), profile:$('#profile'), dailyHost:$('#daily-account-action'), onSession(user) {
         window.hourClanProfile.sync(client,user);
         void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);
+        void loadEarnedRewards(user).catch(()=>{});
       },
       onReady(accountClient,refreshBalance) {
         client = accountClient;
