@@ -25,6 +25,9 @@
   const submitting = new Set();
   let challengeRequest = 0;
   const matches = $('#recent-matches');
+  const matchDeleteStatus = $('#match-delete-status');
+  const deletingMatches = new Set();
+  let canDeleteMatch = false;
   const matchStatus = $('#match-status');
   const pageSize = 12;
   let players = [];
@@ -196,7 +199,40 @@
       const outcome = match.outcome === 'draw' ? one+' drew with '+two
         : match.outcome === 'one' ? one+' defeated '+two : two+' defeated '+one;
       const day = new Date(match.recorded_at).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'});
-      matches.append(node('li',outcome+(match.claimed_bounty ? ' · Bounty claimed' : '')+' · '+day));
+      const row = document.createElement('li');
+      row.append(node('span',outcome+(match.claimed_bounty ? ' · Bounty claimed' : '')+' · '+day));
+      if (canDeleteMatch) {
+        const button = node('button','Delete');
+        button.className = 'button war-match-delete';
+        button.type = 'button';
+        button.disabled = deletingMatches.has(match.id);
+        button.setAttribute('aria-label','Delete match: '+outcome);
+        button.addEventListener('click',() => void deleteMatch(match.id,outcome,button));
+        row.append(button);
+      }
+      matches.append(row);
+    }
+  }
+
+  async function deleteMatch(id,outcome,button) {
+    if (!canDeleteMatch || deletingMatches.has(id)) return;
+    if (!window.confirm('Delete this 1v1 result?\n\n'+outcome+'\n\nAny points awarded for this result will be reversed.')) return;
+    const revision = authRevision;
+    deletingMatches.add(id);
+    button.disabled = true;
+    matchDeleteStatus.textContent = 'Deleting match…';
+    try {
+      const {data,error} = await client.rpc('void_war_room_match',{match_key:id});
+      if (error || data!==true) throw error ?? new Error('Match deletion was not confirmed.');
+      if (revision!==authRevision) return;
+      page = 0;
+      matchDeleteStatus.textContent = 'Match deleted.';
+      await Promise.all([loadPlayers().then(loadMatches),loadBountyPots(),refreshBalance(),loadChallenges()]);
+    } catch {
+      if (revision===authRevision) matchDeleteStatus.textContent = 'Could not confirm the update. Reload the page to check the match.';
+    } finally {
+      deletingMatches.delete(id);
+      button.disabled = false;
     }
   }
 
@@ -326,6 +362,9 @@
     async onSession(user) {
       void window.hourClanDiscord.sync(client,user);
       const revision = ++authRevision;
+      canDeleteMatch = false;
+      matches.querySelectorAll('.war-match-delete').forEach(button => button.remove());
+      matchDeleteStatus.textContent = '';
       if (session?.id!==user?.id) lastBountyBoard = undefined;
       session = user;
       bountyBusy = false;
@@ -339,8 +378,12 @@
       }
       const {data,error} = await client.rpc('can_admin_site_section',{section_name:'war-room'});
       if (revision !== authRevision) return;
-      $('#war-admin').hidden = $('#challenge-results').hidden = !!error || data !== true;
-      if (!error && data===true) void loadChallenges();
+      canDeleteMatch = !error && data===true;
+      $('#war-admin').hidden = $('#challenge-results').hidden = !canDeleteMatch;
+      if (canDeleteMatch) {
+        void loadChallenges();
+        void loadMatches();
+      }
     }
   });
 })();

@@ -56,7 +56,10 @@ table { width:100%; border-collapse:collapse; text-align:left; }
 th,td { padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
 th { color:var(--gold); }
 .matches { padding:0; list-style:none; }
-.matches li { padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.matches li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.matches span { min-width:0; }
+.war-match-delete { flex:none; min-height:44px; }
+#match-delete-status:empty { margin:0; }
 .pages { display:flex; gap:8px; }
 @media(max-width:670px) {
   .site-header { display:grid; grid-template-columns:1fr auto; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="H.O.U.R. Clan 1v1 records, active bounties, and bounty dog tags.">
   <title>Bounties | H.O.U.R. Clan</title>
-  <link rel="stylesheet" href="war-room.css?v=player-bounties">
+  <link rel="stylesheet" href="war-room.css?v=match-corrections">
   <link rel="stylesheet" href="clan-hunt.css">
   <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
@@ -67,6 +67,7 @@
     <section class="panel" aria-labelledby="match-title">
       <h2 id="match-title">Recent 1v1 matches</h2>
       <ol class="matches" id="recent-matches"></ol>
+      <p id="match-delete-status" role="status"></p>
       <p id="matches-status" role="status">Loading matches…</p>
       <div class="pages"><button class="button" type="button" id="matches-back" hidden>Previous</button><button class="button" type="button" id="matches-more" hidden>Next</button></div>
     </section>
@@ -92,6 +93,6 @@
   <script src="clan-hunt.js"></script>
   <script src="account.js?v=founders-puzzle"></script>
   <script src="clan-discord.js"></script>
-  <script src="war-room.js?v=bounty-refresh"></script>
+  <script src="war-room.js?v=match-corrections"></script>
 </body>
 </html>
