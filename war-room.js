@@ -17,6 +17,7 @@
   let bountyBusy = false;
   let bountyPending;
   let potLoad = 0;
+  let lastBountyBoard;
   const challengeForm = $('#challenge-result-form');
   const challengeResultStatus = $('#challenge-result-status');
   let chosenChallenge = new URL(location.href).searchParams.get('challenge');
@@ -103,7 +104,14 @@
     } catch { /* Show the load error below. */ }
     if (revision!==potLoad || !session) return;
     const board = $('#player-bounty-pots');
-    if (!rows) { board.textContent = 'Could not load bounty pots.'; return; }
+    if (!rows) {
+      if (lastBountyBoard===undefined) board.textContent = 'Could not load bounty pots.';
+      return;
+    }
+    const snapshot = JSON.stringify(rows);
+    if (snapshot===lastBountyBoard) return;
+    if (lastBountyBoard!==undefined) void refreshBalance();
+    lastBountyBoard = snapshot;
     const cards = rows.filter(pot=>!pot.paid_at).map(pot=>{
       const card = node('article','');
       card.append(node('strong',pot.gamertag),node('span',pointFormat.format(pot.points)+' Clan-Points'));
@@ -282,10 +290,10 @@
         status.textContent=resultMessage(data,challenge);
         if (target===form) {
           page=0;
-          await loadPlayers();
-          void loadMatches();
           void loadBountyPots();
           void refreshBalance();
+          await loadPlayers();
+          void loadMatches();
         }
       } catch {
         if (current===authRevision) status.textContent='Could not confirm the result. Retry with the same match and outcome.';
@@ -302,6 +310,12 @@
   $('#player-search').addEventListener('input',renderPlayers);
   $('#matches-back').addEventListener('click',() => { page--; void loadMatches(); });
   $('#matches-more').addEventListener('click',() => { page++; void loadMatches(); });
+  function refreshVisibleBounties() {
+    if (session && !document.hidden) void loadBountyPots();
+  }
+  document.addEventListener('visibilitychange',refreshVisibleBounties);
+  window.addEventListener('pageshow',event=>{ if (event.persisted) refreshVisibleBounties(); });
+  window.setInterval(refreshVisibleBounties,10000);
   void window.hourClanAccount.observe({
     button:$('#account'),points:$('#points'),
     onReady(supabase,refresh) {
@@ -312,6 +326,7 @@
     async onSession(user) {
       void window.hourClanDiscord.sync(client,user);
       const revision = ++authRevision;
+      if (session?.id!==user?.id) lastBountyBoard = undefined;
       session = user;
       bountyBusy = false;
       bountyPending = undefined;
