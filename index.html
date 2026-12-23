@@ -275,6 +275,7 @@
     let shownSeconds = 60;
     let manualFlips = 0;
     let stormMode = false;
+    let stormRevealAt = null;
     let lightning = null;
     const lightningDuration = 640;
 
@@ -341,6 +342,7 @@
     }
 
     function activateStorm() {
+      stormRevealAt = null;
       lightning = null;
       stormMode = true;
       document.documentElement.dataset.storm = '';
@@ -348,6 +350,8 @@
     }
 
     function strike(now) {
+      stormRevealAt = now+lightningDuration;
+      if (motion.matches) return;
       const rect = hourglass.getBoundingClientRect();
       const x = Math.max(.2,Math.min(.86,(rect.left+rect.width*.5)/innerWidth));
       const y = Math.max(.28,Math.min(.78,(rect.top+rect.height*.48)/innerHeight));
@@ -610,7 +614,7 @@
       const elapsed = Math.min(Math.max(0,now-lastFireflyFrame),50)/1000;
       lastFireflyFrame = now;
       fireflyTime += elapsed*(motion.matches ? .65 : 1);
-      if (lightning && now-lightning.started>=lightningDuration) activateStorm();
+      if (stormRevealAt!==null && now>=stormRevealAt) activateStorm();
       drawFireflies(now);
       if (!landing.hidden && (!motion.matches || flip || zeroSince !== null || now-lastGlassFrame >= 1000)) render(now);
       if (entry && now-entry.started >= spinLength) drawShatter(now);
@@ -619,7 +623,7 @@
 
     function updateMotion() {
       const now = performance.now();
-      if (motion.matches && lightning) activateStorm();
+      if (motion.matches) lightning = null;
       if (motion.matches && flip && !flip.automatic) resetGlass(now);
       if (!landing.hidden) render(now);
     }
@@ -627,10 +631,7 @@
     flipButton.addEventListener('click',() => {
       if (entry) return;
       const now = performance.now();
-      if (manualFlips<5 && ++manualFlips===5) {
-        if (motion.matches) activateStorm();
-        else strike(now);
-      }
+      if (manualFlips<5 && ++manualFlips===5) strike(now);
       if (motion.matches) {
         resetGlass(now);
         render(now);
