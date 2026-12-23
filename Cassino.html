@@ -603,6 +603,7 @@
     let gambitPending;
     const tradeStatus = document.getElementById('trade-status');
     const tradeForm = document.getElementById('trade-form');
+    const tradeRelicMenu = tradeForm.querySelector('select[name="item"]');
     const tradeSets = document.getElementById('trade-sets');
     const tradeRetry = document.getElementById('trade-retry');
     let market;
@@ -772,7 +773,6 @@
       gambitPracticeButton.setAttribute('aria-pressed',String(!earn));
       document.getElementById('practice-collection').hidden=earn;
       gambitOdds.hidden=!earn;
-      if (earn) gambitOdds.textContent='4% chance of a sellable relic per chest. Treasure and traps pay no points.';
       dealGambit();
     }
 
@@ -854,6 +854,7 @@
       lockGambitControls();
       if (!market?.rules) return;
       const {rules,relics,listings,sets}=market;
+      gambitOdds.textContent=(rules.relic_drop_percent ?? 4)+'% chance of a sellable relic per chest. Treasure and traps pay no points.';
       const locked=tradeBusy || Boolean(tradePending);
       gambitEarnButton.textContent='Collect relics · '+rules.chest_cost+' points';
       tradeRetry.hidden=!tradePending;
@@ -877,11 +878,10 @@
           locked || !members.length || owned!==members.length));
         return row;
       }));
-      const menu=tradeForm.elements.item;
-      const selected=menu.value;
+      const selected=tradeRelicMenu.value;
       const owned=relics.filter(relic=>relic.quantity>0);
-      menu.replaceChildren(...owned.map(relic=>new Option(relic.title,relic.key)));
-      if (owned.some(relic=>relic.key===selected)) menu.value=selected;
+      tradeRelicMenu.replaceChildren(...owned.map(relic=>new Option(relic.title,relic.key)));
+      if (owned.some(relic=>relic.key===selected)) tradeRelicMenu.value=selected;
       tradeForm.querySelector('button').disabled=locked || !owned.length;
       const list=document.getElementById('trade-listings');
       list.replaceChildren(...listings.map(listing=>{
@@ -953,7 +953,7 @@
     tradeForm.addEventListener('submit',event=>{
       event.preventDefault();
       if (!tradePending && tradeForm.reportValidity()) void runTrade({action:'list',request_id:crypto.randomUUID(),
-        item:tradeForm.elements.item.value,asking_price:tradeForm.elements.price.valueAsNumber});
+        item:tradeRelicMenu.value,asking_price:tradeForm.elements.price.valueAsNumber});
     });
 
     function takeEntryTicket() {
