@@ -45,6 +45,7 @@
     let verifiedUser;
     let verifiedToken;
     let dailyRequest, checkedDate, dailyData, dailyPopup, loadingDailyPopup;
+    let puzzleView, loadingPuzzle;
     const easternDay = new Intl.DateTimeFormat('en-US',{
       timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric'
     });
@@ -125,6 +126,15 @@
         if (user) void checkIn();
         window.hourClanHunt?.sync(client,user,refreshBalance);
         if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
+        if (changed || event === 'INITIAL_SESSION') {
+          if (puzzleView) void puzzleView.sync(client,user,refreshBalance);
+          else if (user && !loadingPuzzle) {
+            loadingPuzzle = import('./founders-puzzle.js?v=1').then(({mountFoundersPuzzle})=>{
+              puzzleView = mountFoundersPuzzle();
+              void puzzleView.sync(client,user,refreshBalance);
+            }).catch(()=>{}).finally(()=>{ loadingPuzzle = undefined; });
+          }
+        }
       },0);
     });
   }

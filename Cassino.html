@@ -153,6 +153,7 @@
         <a id="hour21-tab" href="#hour-21" role="tab" aria-controls="hour-21" aria-selected="false" tabindex="-1">HOUR 21</a>
         <a id="gambit-tab" href="#shadows-gambit" role="tab" aria-controls="shadows-gambit" aria-selected="false" tabindex="-1">Shadow’s Gambit</a>
         <a id="trade-hall-tab" href="#trade-hall" role="tab" aria-controls="trade-hall" aria-selected="false" tabindex="-1">Trade Hall</a>
+        <a id="founders-puzzle-tab" href="#founders-puzzle" role="tab" aria-controls="founders-puzzle" aria-selected="false" tabindex="-1" hidden>Puzzle</a>
       </nav>
       <section class="slot" id="sands-of-fortune" role="tabpanel" aria-labelledby="sands-tab">
         <h2 id="sands-title">Sands of Fortune</h2>
@@ -251,16 +252,32 @@
           <ul class="trade-items" id="trade-listings"></ul>
         </section>
       </section>
+      <section id="founders-puzzle" role="tabpanel" aria-labelledby="founders-puzzle-tab" hidden>
+        <h2>The Founders &amp; Shadows</h2>
+        <p>Find twelve fragments hidden on the clan site. Assemble them to earn 5,000 Clan-Points.</p>
+        <button class="puzzle-action" type="button" data-puzzle-start>Start the hunt</button>
+        <div data-puzzle-workspace hidden>
+          <p>Look for faint marks where the clan keeps its stories, records, and relics. Hold a mark to reveal its riddle.</p>
+          <p data-puzzle-count></p>
+          <p>Select a piece, then select a board space. Select a filled space to return its piece to the tray.</p>
+          <div class="puzzle-layout">
+            <section aria-labelledby="founders-tray-title"><h3 id="founders-tray-title">Collected pieces</h3><div class="puzzle-tray" data-puzzle-tray></div></section>
+            <section aria-labelledby="founders-board-title"><h3 id="founders-board-title">Puzzle board</h3><div class="puzzle-board" data-puzzle-board></div></section>
+          </div>
+          <p><button class="puzzle-action" type="button" data-puzzle-solve disabled>Check puzzle</button></p>
+        </div>
+        <p data-puzzle-status role="status"></p>
+      </section>
       <a class="back" href="index.html#home">Back to the hourglass</a>
     </main>
   </div>
-  <script src="account.js?v=daily-popup"></script>
+  <script src="account.js?v=founders-puzzle"></script>
   <script>
     const tabBar = document.querySelector('#casino-game-tabs');
     const gameTabs = [...tabBar.querySelectorAll('[role="tab"]')];
 
     function showGameTab() {
-      const activeTab = gameTabs.find(tab => tab.hash === location.hash) ?? gameTabs[0];
+      const activeTab = gameTabs.find(tab => !tab.hidden && tab.hash === location.hash) ?? gameTabs[0];
       for (const tab of gameTabs) {
         const active = tab === activeTab;
         tab.setAttribute('aria-selected',String(active));
@@ -277,23 +294,24 @@
 
     tabBar.addEventListener('click',event => {
       const tab = event.target.closest('[role="tab"]');
-      if (!tab || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (!tab || tab.hidden || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       changeGameTab(tab);
     });
     tabBar.addEventListener('keydown',event => {
-      const index = gameTabs.indexOf(event.target);
+      const visible = gameTabs.filter(tab=>!tab.hidden);
+      const index = visible.indexOf(event.target);
       if (index < 0) return;
       const positions = {
-        ArrowLeft:(index+gameTabs.length-1)%gameTabs.length,
-        ArrowRight:(index+1)%gameTabs.length,
+        ArrowLeft:(index+visible.length-1)%visible.length,
+        ArrowRight:(index+1)%visible.length,
         Home:0,
-        End:gameTabs.length-1,
+        End:visible.length-1,
         ' ':index
       };
       if (!Object.hasOwn(positions,event.key)) return;
       event.preventDefault();
-      changeGameTab(gameTabs[positions[event.key]]);
+      changeGameTab(visible[positions[event.key]]);
     });
     addEventListener('hashchange',showGameTab);
     showGameTab();
