@@ -114,6 +114,7 @@
     @media(prefers-reduced-motion:reduce) { #fireflies i { opacity:.32; } }
   </style>
   <style>body[data-members-only] { visibility:hidden; }</style>
+  <link rel="stylesheet" href="clan-hunt.css">
 </head>
 <body data-members-only="Events.html">
   <div id="fireflies" aria-hidden="true"></div>
@@ -168,7 +169,8 @@
       <button class="button primary" type="submit">Save to calendar</button><output id="event-status" role="status"></output>
     </form>
   </dialog>
-  <script src="account.js?v=monthly-membership"></script>
+  <script src="clan-hunt.js"></script>
+  <script src="account.js?v=treasure-hunt"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-discord.js"></script>
   <script>
@@ -302,7 +304,17 @@
             if (!clicked) (preview.querySelector('button') ?? preview).focus();
           });
         }
-        cells.push(cell);
+        if (day===daysInMonth) {
+          const tile=node('div','hunt-calendar-cell');
+          const hourglass=node('button','hunt-secret hunt-hourglass','⌛︎');
+          hourglass.type='button';
+          hourglass.dataset.hunt='calendar';
+          hourglass.dataset.month=String(month.getMonth()+1);
+          hourglass.setAttribute('aria-label','Inspect the hourglass on '+dateFormatter.format(dateFromKey(key)));
+          hourglass.addEventListener('click',hidePreview);
+          tile.append(cell,hourglass);
+          cells.push(tile);
+        } else cells.push(cell);
       }
       while(cells.length%7) cells.push(node('div','day blank'));
       calendar.replaceChildren(...cells);

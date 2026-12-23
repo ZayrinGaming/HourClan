@@ -83,6 +83,7 @@
           balance.textContent = '-';
         }
         if (user) void refreshBalance();
+        window.hourClanHunt?.sync(client,user,refreshBalance);
         if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
       },0);
     });

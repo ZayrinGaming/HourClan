@@ -1,0 +1,45 @@
+.hunt-secret {
+  appearance:none; display:inline-grid; place-items:center; border:0; padding:0;
+  color:var(--gold,#e8bc83); background:transparent; font:inherit; cursor:pointer;
+}
+.hunt-secret:hover, .hunt-secret:focus-visible { color:#fff1cd; }
+.hunt-secret:focus-visible { outline:2px solid #e8bc83; outline-offset:2px; }
+.hunt-tag {
+  width:39px; height:24px; margin-inline-start:10px; vertical-align:middle;
+  transform:rotate(-12deg); border:1px solid #b58c64; border-radius:8px 4px 4px 8px;
+  background:#312132; box-shadow:0 2px 5px #09060e; font:16px Georgia,serif;
+  touch-action:manipulation; user-select:none;
+}
+.hunt-tag.holding { animation:hunt-hold 3s linear both; }
+.hunt-tag.flipped { transform:rotate(12deg); }
+@keyframes hunt-hold { to { transform:rotate(12deg); background:#5b326d; } }
+.hunt-calendar-cell { position:relative; display:grid; min-width:0; }
+.hunt-calendar-cell > .day { width:100%; height:100%; }
+.hunt-calendar-cell > .hunt-hourglass {
+  position:absolute; inset:2px 2px auto auto; z-index:1; width:24px; height:24px; font-size:11px; opacity:.78;
+}
+.hunt-crest { width:30px; height:30px; border:1px solid #b58c6466; border-radius:50%; font-size:15px; }
+.hunt-wordmark { display:inline-flex; align-items:baseline; gap:0; }
+.hunt-wordmark .hunt-secret { width:15px; min-height:26px; font-weight:inherit; }
+.hunt-wordmark a { color:inherit; text-decoration:none; margin-inline-start:.45em; }
+.hunt-badge { width:fit-content; padding:4px 9px; border:1px solid #b58c647d; color:var(--gold,#e8bc83); }
+.gallery.hunt-engraved { position:relative; }
+.gallery > .hunt-engraving {
+  position:absolute; inset:auto; top:81%; left:23%; transform:translate(-50%,-50%);
+  width:30px; height:30px; font-size:11px; color:#ffe6a2; opacity:.64; text-shadow:0 1px 2px #18091a;
+}
+.hunt-engraving:hover, .hunt-engraving:focus-visible { opacity:1; }
+.hunt-dialog {
+  width:min(440px,calc(100% - 32px)); max-height:calc(100% - 32px); padding:24px;
+  color:#f5ebdc; background:#23172c; border:1px solid #b58c64; border-radius:12px;
+  box-shadow:0 14px 50px #09060e;
+}
+.hunt-dialog::backdrop { background:#0a050ddd; }
+.hunt-dialog h2 { margin:0 0 12px; color:#f1ca91; font:1.65rem Georgia,serif; }
+.hunt-dialog .hunt-riddle { white-space:pre-line; line-height:1.55; }
+.hunt-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:12px; margin-top:20px; }
+.hunt-dialog-actions a, .hunt-dialog-actions button {
+  padding:7px 12px; color:#f1ca91; background:#16101d; border:1px solid #b58c647d;
+  border-radius:6px; font:inherit; cursor:pointer;
+}
+@media (prefers-reduced-motion:reduce) { .hunt-tag.holding { animation:none; background:#5b326d; } }
