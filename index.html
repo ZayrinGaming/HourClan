@@ -242,7 +242,6 @@
     const entryLength = 1650;
     let entry = null;
     let member = null;
-    let consecutiveFlips = 0;
     const runLength = 60000;
     const flipLength = 700;
     const zeroPause = 450;
@@ -542,23 +541,8 @@
       if (!landing.hidden) render(now);
     }
 
-    document.addEventListener('click',event => {
-      if (!flipButton.contains(event.target)) consecutiveFlips = 0;
-    });
-
     flipButton.addEventListener('click',() => {
       if (entry) return;
-      if (member && ++consecutiveFlips === 5) {
-        consecutiveFlips = 0;
-        try {
-          sessionStorage.setItem('hourclan:cassino-entry',JSON.stringify({
-            memberId:member.id,
-            expiresAt:Date.now()+60000
-          }));
-          location.assign('Cassino.html');
-          return;
-        } catch { /* If storage is unavailable, keep the hourglass usable. */ }
-      }
       if (flip) return;
       const now = performance.now();
       if (motion.matches) {
@@ -694,15 +678,14 @@
         navigateTo(link.hash);
       }
     });
-    addEventListener('popstate',() => { consecutiveFlips = 0; clearEntry(); showRoute(true); });
-    addEventListener('hashchange',() => { consecutiveFlips = 0; clearEntry(); showRoute(); });
+    addEventListener('popstate',() => { clearEntry(); showRoute(true); });
+    addEventListener('hashchange',() => { clearEntry(); showRoute(); });
 
     const accountButton = document.querySelector('#account-toggle');
     const clanPoints = document.querySelector('#clan-points');
     void window.hourClanAccount.observe({
       button:accountButton, points:clanPoints, verifyMember:true,
       onSession(user) {
-        if (member?.id !== user?.id) consecutiveFlips = 0;
         member = user;
         if (!member && location.hash === '#clan') {
           location.replace('Account.html?return=index.html');

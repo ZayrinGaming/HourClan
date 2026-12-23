@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="H.O.U.R. Clan 1v1 records, active bounties, and bounty dog tags.">
   <title>Bounties | H.O.U.R. Clan</title>
-  <link rel="stylesheet" href="war-room.css?v=bet-predictions">
+  <link rel="stylesheet" href="war-room.css?v=cassino-dog-tag">
   <link rel="stylesheet" href="clan-hunt.css">
   <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
@@ -99,7 +99,11 @@
       </table></div>
     </section>
     <section class="panel" aria-labelledby="tags-title">
-      <h2 id="tags-title">Bounty Dog Tags</h2>
+      <div class="bounty-heading">
+        <h2 id="tags-title">Bounty Dog Tags</h2>
+        <button id="cassino-dog-tag" class="cassino-dog-tag" type="button" aria-label="Inspect the worn dog tag" hidden></button>
+      </div>
+      <p id="cassino-entry-status" role="status" hidden></p>
       <p>Earn one dog tag by defeating a player on an active 1v1 win streak of five or more.</p>
       <div class="table-scroll"><table>
         <thead><tr><th scope="col">Gamertag</th><th scope="col">Dog tags collected</th></tr></thead>
@@ -110,6 +114,6 @@
   <script src="clan-hunt.js"></script>
   <script src="account.js?v=founders-puzzle"></script>
   <script src="clan-discord.js"></script>
-  <script src="war-room.js?v=bet-predictions"></script>
+  <script src="war-room.js?v=cassino-dog-tag"></script>
 </body>
 </html>
