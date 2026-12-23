@@ -273,7 +273,8 @@
     let zeroSince = null;
     let flip = null;
     let shownSeconds = 60;
-    let stormStarted = null;
+    let manualFlips = 0;
+    let stormMode = false;
     let lightning = null;
     const lightningDuration = 640;
 
@@ -307,27 +308,24 @@
       const ctx = fireflyContext;
       ctx.setTransform(ratio,0,0,ratio,0,0);
       ctx.clearRect(0,0,width,height);
-      const fade = stormStarted===null ? 1 : Math.max(0,1-(now-stormStarted)/190);
-      const violet = fade===0;
-      const lights = violet ? fireflies.slice(0,24) : fireflies;
+      const lights = stormMode ? fireflies.slice(0,24) : fireflies;
       for (const firefly of lights) {
-        const x = violet ? firefly.x*width : wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
-        const y = violet ? firefly.y*height : wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
-        const alpha = violet ? .64 : (motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45)*fade;
-        const aura = firefly.radius+(violet ? 10 : 12);
+        const x = stormMode ? firefly.x*width : wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
+        const y = stormMode ? firefly.y*height : wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
+        const alpha = stormMode ? .64 : motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45;
+        const aura = firefly.radius+(stormMode ? 10 : 12);
         const glow = ctx.createRadialGradient(x,y,0,x,y,aura);
-        const color = violet ? '179,70,255' : '255,230,80';
+        const color = stormMode ? '179,70,255' : '255,230,80';
         glow.addColorStop(0,`rgba(${color},${alpha*.75})`);
         glow.addColorStop(1,`rgba(${color},0)`);
         ctx.fillStyle = glow;
         ctx.fillRect(x-aura,y-aura,aura*2,aura*2);
-        ctx.fillStyle = violet ? '#dfb4ff' : `rgba(255,240,120,${alpha})`;
+        ctx.fillStyle = stormMode ? '#dfb4ff' : `rgba(255,240,120,${alpha})`;
         ctx.beginPath();
-        ctx.arc(x,y,violet ? firefly.radius*.55 : firefly.radius,0,Math.PI*2);
+        ctx.arc(x,y,stormMode ? firefly.radius*.55 : firefly.radius,0,Math.PI*2);
         ctx.fill();
       }
-      if (lightning && now-lightning.started>=lightningDuration) lightning = null;
-      if (lightning && !motion.matches) drawLightning(ctx,width,height,now);
+      if (lightning) drawLightning(ctx,width,height,now);
     }
 
     function lightningPath(from,to,steps,spread) {
@@ -342,10 +340,14 @@
       });
     }
 
-    function strike(now) {
-      stormStarted ??= motion.matches ? now-190 : now;
+    function activateStorm() {
+      lightning = null;
+      stormMode = true;
       document.documentElement.dataset.storm = '';
-      if (motion.matches) return;
+      hourglass.closest('.scene').setAttribute('aria-label','An hourglass with glowing purple sand pouring through its neck');
+    }
+
+    function strike(now) {
       const rect = hourglass.getBoundingClientRect();
       const x = Math.max(.2,Math.min(.86,(rect.left+rect.width*.5)/innerWidth));
       const y = Math.max(.28,Math.min(.78,(rect.top+rect.height*.48)/innerHeight));
@@ -403,7 +405,6 @@
     const lowerBulb = bulb(-1);
 
     function paintSand(ctx, chamber, edge, yStart, yEnd) {
-      const stormMode = stormStarted!==null;
       const material = ctx.createLinearGradient(0,yStart,0,yEnd);
       material.addColorStop(0,stormMode ? '#f1b3ff' : '#ffdc90');
       material.addColorStop(.14,stormMode ? '#b855ff' : '#edab58');
@@ -469,7 +470,6 @@
 
     function drawGlass(progress, angle, seconds) {
       if (!glassContext) return;
-      const stormMode = stormStarted!==null;
       const {width,height,ratio} = glassSize;
       const ctx = glassContext;
       ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -610,6 +610,7 @@
       const elapsed = Math.min(Math.max(0,now-lastFireflyFrame),50)/1000;
       lastFireflyFrame = now;
       fireflyTime += elapsed*(motion.matches ? .65 : 1);
+      if (lightning && now-lightning.started>=lightningDuration) activateStorm();
       drawFireflies(now);
       if (!landing.hidden && (!motion.matches || flip || zeroSince !== null || now-lastGlassFrame >= 1000)) render(now);
       if (entry && now-entry.started >= spinLength) drawShatter(now);
@@ -618,15 +619,18 @@
 
     function updateMotion() {
       const now = performance.now();
+      if (motion.matches && lightning) activateStorm();
       if (motion.matches && flip && !flip.automatic) resetGlass(now);
       if (!landing.hidden) render(now);
     }
 
     flipButton.addEventListener('click',() => {
       if (entry) return;
-      if (flip && !flip.automatic) return;
       const now = performance.now();
-      strike(now);
+      if (manualFlips<5 && ++manualFlips===5) {
+        if (motion.matches) activateStorm();
+        else strike(now);
+      }
       if (motion.matches) {
         resetGlass(now);
         render(now);
