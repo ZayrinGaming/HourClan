@@ -35,6 +35,7 @@
     .audio[data-playing="true"] .equalizer i:nth-child(3) { animation-delay:-.3s; }
     @keyframes pulse { to { transform:scaleY(.35); } }
     main { flex:1; display:grid; align-items:center; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:clamp(10px,3vw,52px); padding:30px 0 42px; }
+    #landing { grid-template-columns:minmax(0,1fr) minmax(188px,.55fr) minmax(0,1.2fr); gap:clamp(14px,2vw,33px); }
     .intro { position:relative; z-index:1; }
     .eyebrow { display:flex; align-items:center; gap:12px; margin:0 0 29px; color:var(--gold); font:650 10px/1.4 system-ui,sans-serif; letter-spacing:.25em; text-transform:uppercase; }
     .eyebrow::before { content:""; width:32px; height:1px; background:var(--gold); box-shadow:0 0 10px #f4c38299; }
@@ -48,6 +49,13 @@
     .shop, footer a { color:inherit; text-underline-offset:5px; text-decoration-color:#c9aa754f; }
     .shop { color:var(--paper); font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.13em; }
     .shop:hover, footer a:hover { color:var(--gold); }
+    .new-year { width:100%; max-width:330px; justify-self:center; padding:18px 8px 15px; border-block:1px solid var(--line); text-align:center; }
+    .new-year h2 { margin:0 0 12px; color:var(--gold); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+    .new-year-clock { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; }
+    .new-year-clock > span + span { border-inline-start:1px solid var(--line); }
+    .new-year-clock strong { display:block; color:var(--paper); font:400 clamp(22px,2.6vw,38px)/1 ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+    .new-year-clock small { display:block; margin-top:6px; color:var(--muted); font-size:clamp(8px,.75vw,10px); letter-spacing:.035em; text-transform:uppercase; }
+    .new-year p { margin:12px 0 0; color:var(--muted); font-size:11px; }
     .scene { margin:0; min-width:0; display:grid; justify-items:center; }
     .stage { position:relative; width:min(100%,600px); aspect-ratio:1.12; display:grid; place-items:center; }
     .orbits { position:absolute; width:100%; height:100%; overflow:visible; pointer-events:none; }
@@ -107,7 +115,7 @@
     .hint { color:var(--muted); font-size:13px; }
     .status { color:var(--gold); min-height:1.3em; }
     .entering .fall { display:inline-block; animation:fall-away 1s ease-in both; animation-delay:var(--delay,0ms); }
-    .entering .readout, .entering .orbits, .entering .eyebrow::before { animation:fade-away .6s ease both; }
+    .entering .new-year, .entering .readout, .entering .orbits, .entering .eyebrow::before { animation:fade-away .6s ease both; }
     .entering #hourglass { animation:spin-glass .84s cubic-bezier(.47,.06,.78,.62) both; }
     .entering #hourglass.shattered { visibility:hidden; }
     .arrival { animation:arrive .4s ease-out both; }
@@ -115,6 +123,10 @@
     @keyframes spin-glass { to { transform:rotate(720deg) scale(.78); } }
     @keyframes fade-away { to { opacity:0; } }
     @keyframes arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @media (max-width:940px) {
+      #landing { grid-template-columns:1fr; gap:16px; }
+      .new-year { justify-self:start; margin-top:6px; }
+    }
     @media (max-width:720px) {
       header { min-height:70px; }
       main { grid-template-columns:1fr; gap:9px; padding:39px 0 27px; }
@@ -141,7 +153,7 @@
       *, *::before, *::after { animation:none !important; transition:none !important; }
       .entering .fall { animation:fall-short .84s ease-in both !important; animation-delay:var(--delay,0ms) !important; }
       .entering #hourglass { animation:turn-glass .84s ease-out both !important; }
-      .entering .readout, .entering .orbits, .entering .eyebrow::before { animation:fade-away .6s ease both !important; }
+      .entering .new-year, .entering .readout, .entering .orbits, .entering .eyebrow::before { animation:fade-away .6s ease both !important; }
     }
     @keyframes fall-short { to { transform:translateY(42px); opacity:0; } }
     @keyframes turn-glass { to { transform:rotate(180deg) scale(.78); } }
@@ -179,6 +191,17 @@
           <span class="fall" style="--delay:90ms"><a class="enter" id="enter-clan" href="#aboutus"><span id="enter-clan-label">More Info</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></span>
           <a class="shop fall" id="landing-login" href="Account.html?return=index.html" style="--delay:160ms">Login</a>
         </nav>
+      </section>
+      <section class="new-year" aria-labelledby="new-year-title">
+        <h2 id="new-year-title">New Year Makeover</h2>
+        <div class="new-year-clock" id="new-year-clock" role="timer" aria-labelledby="new-year-title" hidden>
+          <span><strong id="new-year-days"></strong><small>Days</small></span>
+          <span><strong id="new-year-hours"></strong><small>Hours</small></span>
+          <span><strong id="new-year-minutes"></strong><small>Minutes</small></span>
+          <span><strong id="new-year-seconds"></strong><small>Seconds</small></span>
+        </div>
+        <p id="new-year-date"><time datetime="2027-01-01T00:00:00-05:00">January 1, 2027 · Midnight ET</time></p>
+        <p id="new-year-finished" role="status" hidden>Happy New Year, H.O.U.R. Clan!</p>
       </section>
       <figure class="scene" aria-label="A gold hourglass with sand pouring through its neck">
         <div class="stage">
@@ -231,6 +254,39 @@
     <footer><span>H.O.U.R. Clan</span><a href="#aboutus">About Us</a><a href="#home">Home</a></footer>
   </div>
   <script src="account.js?v=founders-puzzle"></script>
+  <script>
+    (() => {
+      const clock = document.getElementById('new-year-clock');
+      const date = document.getElementById('new-year-date');
+      const finish = document.getElementById('new-year-finished');
+      const deadline = Date.parse(date.querySelector('time').dateTime);
+      const units = [
+        ['days',86400,null],['hours',3600,24],['minutes',60,60],['seconds',1,60]
+      ].map(([name,seconds,range])=>[document.getElementById('new-year-'+name),seconds,range]);
+
+      function updateCountdown() {
+        const remaining = Math.max(0,Math.ceil((deadline-Date.now())/1000));
+        if (!remaining) {
+          clock.hidden = date.hidden = true;
+          finish.hidden = false;
+          return false;
+        }
+        for (const [display,seconds,range] of units) {
+          const remainingUnits = Math.floor(remaining/seconds);
+          const number = String(range ? remainingUnits%range : remainingUnits).padStart(2,'0');
+          if (display.textContent!==number) display.textContent = number;
+        }
+        clock.hidden = false;
+        return true;
+      }
+
+      if (updateCountdown()) {
+        const ticker = setInterval(()=>{
+          if (!updateCountdown()) clearInterval(ticker);
+        },250);
+      }
+    })();
+  </script>
   <script>
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const fireflyCanvas = document.querySelector('#fireflies');
