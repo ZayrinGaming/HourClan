@@ -1,0 +1,109 @@
+:root {
+  color-scheme: dark;
+  --ink: #0b0712;
+  --gold: #e9c270;
+  --purple: #6a2db8;
+  --paper: #fff7e9;
+  --muted: #d5c8db;
+  --line: #b393595e;
+  --panel: #170d21;
+  --display: Impact, "Arial Narrow", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 280px; background: radial-gradient(ellipse at 90% 15%, #21102f, var(--ink) 55%); color: var(--paper); font: 16px/1.55 system-ui, sans-serif; }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.skip { position: fixed; inset: 8px auto auto 8px; z-index: 4; padding: 8px 14px; background: var(--ink); transform: translateY(-160%); }
+.skip:focus { transform: none; }
+.shell { width: min(1540px, 100% - clamp(20px, 5vw, 84px)); margin: clamp(10px, 2.5vw, 42px) auto; border: 1px solid var(--line); background: var(--ink); }
+.site-header, .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px clamp(12px, 3.4vw, 54px); }
+.site-header { border-bottom: 1px solid var(--line); min-height: 71px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 850; letter-spacing: .19em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+.crest { display: grid; flex: none; width: 27px; aspect-ratio: .83; place-items: center; position: relative; isolation: isolate; background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%); }
+.crest::before { content: ""; position: absolute; inset: 7%; z-index: -1; background: var(--ink); clip-path: inherit; }
+.crest i { display: block; width: 47%; height: 49%; margin-bottom: 12%; border-block: 2px solid var(--gold); background: linear-gradient(135deg,#fff4cf,var(--gold) 70%,#9a661e); clip-path: polygon(0 0,100% 0,100% 13%,55% 50%,100% 87%,100% 100%,0 100%,0 87%,45% 50%,0 13%); }
+.site-nav, .site-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px clamp(10px, 1.8vw, 30px); }
+.site-nav a, .button { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-decoration: none; text-transform: uppercase; }
+.site-nav a { padding: 9px 1px; border-bottom: 1px solid transparent; }
+.site-nav a:hover, .site-nav [aria-current] { color: var(--gold); }
+.site-nav [aria-current] { border-color: var(--gold); }
+.button { display: inline-flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 43px; padding: 8px 15px; border: 1px solid var(--gold); background: var(--gold); color: #160d17; text-align: center; }
+.button:hover { background: #ffe2a9; }
+.button span { font-size: 16px; line-height: 1; }
+.button.outline { background: #100913b8; color: var(--paper); border-color: #c4a562a6; }
+.button.outline:hover { background: #281135; color: var(--gold); }
+.panel { position: relative; min-height: clamp(490px, 53vw, 670px); padding: clamp(32px, 5.6vw, 86px) clamp(21px, 5vw, 78px); display: grid; align-items: center; }
+.hero { isolation: isolate; min-height: clamp(530px, 59vw, 730px); background: #170c23 url("esports-hero.jpg") center top / cover no-repeat; }
+.hero::before, .feature::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.hero::before { background: linear-gradient(90deg, #0b0712ed 0%, #0b0712cf 23%, #0b07125c 47%, transparent 68%), linear-gradient(0deg,#0b0712ba,transparent 35%); }
+.intro { max-width: 570px; }
+.intro > p:not(.kicker) { max-width: 41ch; margin: 19px 0 22px; color: var(--muted); }
+.kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; margin: 0 0 14px; color: var(--gold); font-size: 11px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+.kicker::before { content: ""; width: 24px; height: 2px; margin-inline-end: 3px; background: var(--gold); }
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 500; font-style: oblique 9deg; letter-spacing: -.025em; line-height: .96; text-transform: uppercase; }
+h1 { max-width: 8ch; font-size: clamp(60px, 8.9vw, 144px); }
+h2 { max-width: 10ch; font-size: clamp(48px, 6.3vw, 106px); }
+h1 em, h2 em { display: block; color: var(--gold); font-style: inherit; }
+h3 { font-size: clamp(23px, 3vw, 42px); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.split, .feature { grid-template-columns: minmax(0, 1fr) minmax(0, 2.12fr); gap: clamp(24px, 4vw, 70px); background: radial-gradient(ellipse at 81% 73%,#311641,transparent 60%), var(--panel); }
+.roster, .products { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: clamp(5px, .8vw, 14px); list-style: none; margin: 0; padding: 0; }
+.products { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.roster li, .products li { min-width: 0; border: 1px solid var(--line); background: var(--ink); text-align: center; }
+.roster span, .products span { display: block; padding: 11px 4px; font-size: clamp(9px, 1.05vw, 13px); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.portrait { aspect-ratio: .76; background: #271030 url("esports-hero.jpg") no-repeat; background-size: auto 155%; }
+.portrait-one { background-position: 41% 52%; }
+.portrait-two { background-position: 55% 12%; }
+.portrait-three { background-position: 78% 8%; }
+.portrait-four { background-position: 100% 52%; }
+.products a { display: block; height: 100%; text-decoration: none; }
+.products a:hover { color: var(--gold); }
+.products img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.feature { isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
+.feature::before { background: linear-gradient(100deg,#150c20e0 27%,#120a19aa 65%,#1c0a2e6b), url("esports-hero.jpg") center 44% / cover; opacity: .85; }
+.match-board, .partner-card { justify-self: stretch; display: grid; place-items: center; align-content: center; gap: 18px; min-height: 270px; padding: 24px 16px; border: 1px solid var(--line); background: linear-gradient(155deg,#21112edb,#0b0712ed); text-align: center; }
+.match-board .crest, .partner-card .crest { width: 42px; }
+.match-board p { margin: 0; font: oblique clamp(27px,4vw,58px)/1 var(--display); text-transform: uppercase; }
+.partner-card h3 { color: var(--gold); }
+.partner-card a, .news-lead a { color: var(--gold); font-size: 12px; text-underline-offset: 4px; }
+.news-grid { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); grid-template-rows: 1fr 1fr; gap: 9px; }
+.news-grid > * { padding: clamp(13px,2.3vw,32px); border: 1px solid var(--line); }
+.news-lead { grid-row: span 2; display: grid; align-content: end; min-height: 300px; background: linear-gradient(0deg,#0b0712 12%,#0b071250 85%),url("esports-hero.jpg") 76% center / cover; }
+.news-grid p { margin: 10px 0; color: var(--muted); font-size: 13px; }
+.news-story { display: grid; align-content: end; background: linear-gradient(140deg,#34174a,#130a1b 72%); text-decoration: none; }
+.news-story:hover { border-color: var(--gold); }
+.news-story h3 { font-size: clamp(19px,2.15vw,34px); }
+.brand-panel .intro { max-width: 630px; }
+.identity-crest { display: grid; place-items: center; min-height: 260px; }
+.identity-crest .crest { width: clamp(100px,16vw,200px); }
+.identity-crest .crest i { border-block-width: 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; margin: 20px 0 0; }
+.swatches li { min-width: 95px; font-size: 11px; }
+.swatches i, .swatches small { display: block; }
+.swatches i { height: 26px; margin-bottom: 5px; border: 1px solid var(--line); }
+.swatches .black { background: var(--ink); }.swatches .gold { background: var(--gold); }.swatches .purple { background: var(--purple); }
+.swatches small { color: var(--muted); }
+.site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.site-footer a:hover { color: var(--gold); }
+@media (max-width: 900px) {
+  .site-header { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; }
+  .site-nav { grid-row: 2; grid-column: 1 / -1; }
+  .site-header .join { grid-column: 2; grid-row: 1; }
+  .split { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 620px) {
+  .panel { min-height: 0; }
+  .hero { min-height: 640px; align-items: end; background-position: 73% center; }
+  .hero::before { background: linear-gradient(0deg,#0b0712 6%,#0b0712ec 29%,#0b07124d 67%,transparent 87%); }
+  .hero .intro { padding-top: 260px; }
+  h1 { font-size: clamp(56px,13vw,78px); }
+  .site-header .brand { font-size: 10px; letter-spacing: .1em; gap: 7px; }
+  .site-header .join { min-height: 36px; font-size: 9px; gap: 6px; padding: 5px 8px; }
+  .site-nav { gap: 0 12px; }
+  .site-nav a { font-size: 10px; }
+  .roster { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .feature, .news-grid { grid-template-columns: minmax(0,1fr); }
+  .news-lead { grid-row: auto; min-height: 220px; }
+  .site-footer { flex-direction: column; align-items: flex-start; }
+}

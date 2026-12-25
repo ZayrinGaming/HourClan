@@ -201,7 +201,7 @@
           <span><strong id="new-year-seconds"></strong><small>Seconds</small></span>
         </div>
         <p id="new-year-date"><time datetime="2027-01-01T00:00:00-05:00">January 1, 2027 · Midnight ET</time></p>
-        <p id="new-year-finished" role="status" hidden>Happy New Year, H.O.U.R. Clan!</p>
+        <p id="new-year-finished" role="status" hidden>Happy New Year, H.O.U.R. Clan! <a href="Esports.html">Explore H.O.U.R. Esports</a></p>
       </section>
       <figure class="scene" aria-label="A gold hourglass with sand pouring through its neck">
         <div class="stage">
@@ -260,15 +260,24 @@
       const date = document.getElementById('new-year-date');
       const finish = document.getElementById('new-year-finished');
       const deadline = Date.parse(date.querySelector('time').dateTime);
+      const keepClassic = new URLSearchParams(location.search).get('classic')==='1';
       const units = [
         ['days',86400,null],['hours',3600,24],['minutes',60,60],['seconds',1,60]
       ].map(([name,seconds,range])=>[document.getElementById('new-year-'+name),seconds,range]);
+
+      function launchEsportsHome() {
+        if (!keepClassic && Date.now()>=deadline && (!location.hash || location.hash==='#home')) {
+          location.replace(finish.querySelector('a').href);
+        }
+      }
+      addEventListener('hashchange',launchEsportsHome);
 
       function updateCountdown() {
         const remaining = Math.max(0,Math.ceil((deadline-Date.now())/1000));
         if (!remaining) {
           clock.hidden = date.hidden = true;
           finish.hidden = false;
+          launchEsportsHome();
           return false;
         }
         for (const [display,seconds,range] of units) {
