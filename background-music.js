@@ -1,7 +1,6 @@
 (() => {
   const soundtrack = document.getElementById('soundtrack');
-  // Half of the original homepage soundtrack level.
-  soundtrack.volume = .275;
+  soundtrack.volume = .2475;
   soundtrack.src = soundtrack.dataset.src;
 
   function startMusic() {
