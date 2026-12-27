@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#130d19">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Cassino | H.O.U.R. Clan</title>
+  <style>
+    :root { color-scheme:dark; --ink:#110c17; --gold:#f0c489; --paper:#f7eadb; --muted:#c5b4c8; --line:#9e764e75; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body[data-members-only],body[data-cassino-locked] { visibility:hidden; }
+    body { min-height:100vh; margin:0; color:var(--paper); background:radial-gradient(ellipse at 50% 32%,#3b2547 0%,#211529 37%,var(--ink) 75%); font:15px/1.5 system-ui,sans-serif; }
+    a { color:inherit; }
+    a:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
+    .shell { width:min(100%,1060px); margin:auto; padding:0 clamp(18px,5vw,52px) 56px; }
+    header { min-height:74px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; border-bottom:1px solid var(--line); }
+    .brand { color:var(--gold); font-weight:800; letter-spacing:.14em; text-decoration:none; padding:6px 0; }
+    .account { min-height:42px; display:inline-flex; align-items:center; padding:7px 15px; border:1px solid var(--line); color:var(--gold); text-decoration:none; font-weight:700; }
+    .account:hover { border-color:var(--gold); }
+    main { position:relative; isolation:isolate; margin:clamp(32px,8vh,88px) auto 0; max-width:840px; overflow:hidden; padding:clamp(32px,5vw,58px) clamp(16px,5vw,45px); text-align:center; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 0,#52305a5e,transparent 56%),#1b1223; }
+    main::before { content:""; position:absolute; inset:9px; z-index:-1; pointer-events:none; border:1px solid #d1a37229; }
+    .lobby-heading { max-width:620px; margin:auto; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; text-align:left; }
+    .suits { color:var(--gold); font-size:16px; letter-spacing:.36em; }
+    h1 { margin:3px 0 0; color:var(--paper); font:400 clamp(38px,8vw,69px)/.96 Georgia,serif; letter-spacing:-.055em; }
+    .balance { margin:0; padding:8px 14px; background:#120c18; border:1px solid var(--line); text-align:center; }
+    .balance span { display:block; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .balance strong { display:block; color:var(--gold); font:400 clamp(24px,4vw,36px)/1.25 Georgia,serif; overflow-wrap:anywhere; }
+    .game-tabs { max-width:620px; margin:clamp(18px,4vw,32px) auto 0; display:flex; flex-wrap:wrap; gap:4px 15px; border-bottom:1px solid var(--line); }
+    .game-tabs a { padding:10px 5px; border-bottom:2px solid transparent; color:var(--muted); text-decoration:none; font-size:13px; font-weight:750; }
+    .game-tabs a:hover,.game-tabs a[aria-selected="true"] { border-bottom-color:var(--gold); color:var(--gold); }
+    .slot { margin:24px auto 0; max-width:620px; }
+    .slot h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .gambit,.trade-hall { max-width:700px; margin:24px auto 0; }
+    .trade-hall { text-align:left; }
+    .trade-hall h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .trade-panel { border:1px solid var(--line); background:#170f20; padding:clamp(10px,3vw,18px); margin-top:14px; }
+    .trade-panel h3 { margin:0 0 8px; font-size:16px; color:var(--gold); }
+    .trade-items { list-style:none; padding:0; margin:0; }
+    .trade-items li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:9px 0; border-bottom:1px solid var(--line); }
+    .trade-items small { display:block; color:var(--muted); }
+    .trade-hall button,.gambit-modes button { min-height:40px; padding:6px 10px; background:#25182c; color:var(--gold); border:1px solid var(--line); font:inherit; cursor:pointer; }
+    .trade-hall button:disabled,.gambit-modes button:disabled { opacity:.5; cursor:default; }
+    .gambit-modes { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+    .gambit-modes button[aria-pressed="true"] { border-color:var(--gold); background:#392448; }
+    .trade-form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+    .trade-form label { display:grid; gap:4px; color:var(--muted); }
+    .trade-form input,.trade-form select { min-height:40px; padding:6px 8px; color:var(--paper); background:#160e1d; border:1px solid var(--line); font:inherit; max-width:100%; }
+    .trade-form input { width:125px; }
+    .trade-status { min-height:24px; color:var(--gold); }
+    .gambit h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .gambit-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.6vw,12px); margin:18px 0 0; }
+    .gambit-chest { --metal:#ba8867; position:relative; min-width:0; min-height:106px; display:grid; grid-template-rows:1fr auto; align-items:end; justify-items:center; gap:5px; padding:7px 4px; color:var(--paper); border:1px solid var(--line); border-radius:5px; background:radial-gradient(ellipse at 50% 69%,#552c6b,#201329 70%); cursor:pointer; font:inherit; }
+    .gambit-chest:nth-child(2) { --metal:#c2a4cc; }
+    .gambit-chest:nth-child(3) { --metal:#f2cb77; }
+    .gambit-chest:nth-child(4) { --metal:#a77ed7; }
+    .gambit-chest:nth-child(5) { --metal:#ead394; }
+    .gambit-chest:hover:not(:disabled),.gambit-chest:focus-visible,.gambit-chest.is-open { border-color:var(--metal); box-shadow:0 0 14px #a86cd04d; }
+    .gambit-chest[aria-pressed="true"] { border-color:#e3b0ff; box-shadow:inset 0 0 0 2px #bb79f0; }
+    .gambit-bundle { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px 14px; margin-top:14px; }
+    .gambit-bundle p { margin:0; }
+    .gambit-outcome { margin:8px 0; }
+    .gambit-chest:disabled:not(.is-open) { opacity:.48; }
+    .gambit-chest:disabled { cursor:default; }
+    .gambit-art { position:relative; display:block; width:min(100%,130px); aspect-ratio:1; }
+    .gambit-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transition:opacity .28s ease,transform .4s ease; }
+    .gambit-open-art { opacity:0; transform:translateY(4px) scale(.94); }
+    .gambit-chest.is-open .gambit-closed-art { opacity:0; transform:scale(.96); }
+    .gambit-chest.is-open .gambit-open-art { opacity:1; transform:none; filter:drop-shadow(0 0 10px #b05be398); }
+    .gambit-sparks { position:absolute; inset:0; pointer-events:none; }
+    .gambit-sparks i { position:absolute; top:52%; left:54%; width:var(--spark-size); height:var(--spark-size); border-radius:50%; background:#f5d3ff; color:#c446fc; box-shadow:0 0 5px 2px currentColor,0 0 14px 3px #a324e9; opacity:0; }
+    .gambit-chest.is-opening .gambit-sparks i { animation:gambit-spark .98s var(--spark-delay) ease-out infinite; }
+    .gambit-chest.is-opening .gambit-open-art { animation:gambit-glow .75s ease-in-out infinite alternate; }
+    @keyframes gambit-spark { 0% { opacity:0; transform:translate(-50%,-50%) scale(.3); } 20% { opacity:1; } 100% { opacity:0; transform:translate(var(--spark-x),var(--spark-y)) scale(.2); } }
+    @keyframes gambit-glow { to { filter:drop-shadow(0 0 18px #ce6afa); } }
+    .gambit-relic-icon { display:block; width:clamp(88px,17vw,138px); height:auto; margin:0 auto 6px; filter:drop-shadow(0 0 14px #ba6ddd88); animation:relic-lift .32s ease-out both; }
+    @keyframes relic-lift { from { opacity:0; transform:translateY(8px) scale(.86); } }
+    .trade-relic-title { display:flex; align-items:center; gap:8px; }
+    .trade-relic-icon { flex:none; width:38px; height:38px; object-fit:contain; }
+    @media (prefers-reduced-motion:reduce) { .gambit-relic-icon { animation:none; } }
+    .gambit-choice { color:var(--muted); font-size:11px; }
+    .gambit-result { min-height:48px; margin:14px 0 4px; color:var(--gold); }
+    .gambit-result[data-kind="trap"] { color:#f4aac1; }
+    .gambit-result[data-kind="rare"] { color:#ffe5a5; font-weight:750; }
+    .gambit-collection { margin:18px 0 0; text-align:left; background:#170f20; border:1px solid var(--line); padding:10px 14px; }
+    .gambit-collection summary { color:var(--gold); cursor:pointer; }
+    .gambit-collection ul { margin:8px 0 0; padding-left:19px; color:var(--muted); }
+    @media (max-width:520px) { .gambit-board { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (prefers-reduced-motion:reduce) { .gambit-art img { transition:none; } .gambit-chest.is-opening .gambit-art * { animation:none; } }
+    .hour21 { max-width:620px; margin:24px auto 0; }
+    .hour21 h2 { margin:0; font:400 clamp(27px,5vw,44px)/1.1 Georgia,serif; }
+    .hour21-table { margin-top:20px; padding:clamp(10px,3vw,22px); border:1px solid var(--line); border-radius:8px; background:radial-gradient(ellipse at top,#463053,#24172d 70%); }
+    .hour21-hand + .hour21-hand { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+    .hour21-hand h3 { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 10px; font-size:13px; text-align:left; color:var(--gold); }
+    .hour21-hand output { color:var(--paper); font-variant-numeric:tabular-nums; }
+    .hour21-cards { min-height:clamp(82px,22vw,119px); display:flex; flex-wrap:wrap; gap:clamp(4px,1.4vw,9px); align-items:flex-start; list-style:none; padding:0; margin:0; }
+    .hour21-card { position:relative; display:grid; place-items:center; flex:0 0 clamp(54px,15vw,86px); aspect-ratio:5/7; overflow:hidden; border:1px solid var(--line); border-radius:6px; background:radial-gradient(ellipse at center,#493253,#1b1124 80%); color:var(--gold); }
+    .hour21-card img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .hour21-rank { position:absolute; top:3px; left:3px; z-index:1; padding:1px 3px; border-radius:3px; background:#170f20; color:var(--gold); font:bold clamp(11px,3vw,15px)/1.1 Georgia,serif; }
+    .hour21-card[data-suit="red"] .hour21-rank { color:#f4a7cc; }
+    .hour21-card .symbol { width:44%; }
+    .hour21-back { background:repeating-linear-gradient(45deg,#22152d 0 6px,#2b1c38 6px 12px); box-shadow:inset 0 0 0 4px #170f20; }
+    .hour21-caption { position:absolute; bottom:3px; inset-inline:3px; z-index:1; background:#150e1ddd; color:var(--paper); font-size:9px; font-weight:750; }
+    .hour21-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:15px; }
+    .hour21-controls button { min-height:42px; padding:7px 18px; color:var(--gold); background:#170f20; border:1px solid var(--line); cursor:pointer; font:inherit; font-weight:700; }
+    .hour21-controls button:first-child { color:var(--ink); background:var(--gold); border-color:var(--gold); }
+    .hour21-controls button:disabled { opacity:.45; cursor:default; }
+    .hour21-controls button:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+    .slot-rule { margin:8px 0 22px; color:var(--muted); }
+    .reels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,2vw,14px); }
+    .reel { min-width:0; min-height:clamp(96px,18vw,156px); display:grid; grid-template-rows:1fr auto; place-items:center; padding:10px 4px; border:1px solid var(--line); border-radius:5px; background:radial-gradient(ellipse at 50% 28%,#49314f,#201429 76%); box-shadow:inset 0 0 0 4px #140d18; }
+    .reel-name { color:var(--muted); font-size:clamp(9px,2vw,12px); line-height:1.2; }
+    .symbol { position:relative; width:clamp(34px,8vw,60px); aspect-ratio:1; display:grid; place-items:center; color:var(--gold); }
+    .symbol[data-symbol="hourglass"]::before { content:""; width:62%; height:78%; clip-path:polygon(0 0,100% 0,100% 12%,87% 12%,75% 30%,57% 50%,75% 70%,87% 88%,100% 88%,100% 100%,0 100%,0 88%,13% 88%,25% 70%,43% 50%,25% 30%,13% 12%,0 12%); background:linear-gradient(150deg,#fff1b0,#eeb76c 42%,#af7032 55%,#ffe698 89%); }
+    .symbol[data-symbol="gem"]::before { content:""; width:78%; height:60%; clip-path:polygon(16% 0,84% 0,100% 32%,50% 100%,0 32%); background:conic-gradient(from 20deg at 50% 36%,#e6bbff,#a15fed,#633aa5,#4f227b,#b475ea,#e6bbff); }
+    .symbol[data-symbol="clock"]::before { content:""; width:61%; aspect-ratio:1; border:3px solid var(--gold); border-radius:50%; box-shadow:inset 0 0 12px #d28f405a; }
+    .symbol[data-symbol="clock"]::after { content:""; position:absolute; inset:26% auto auto 48%; width:20%; height:21%; border-left:2px solid var(--gold); border-bottom:2px solid var(--gold); }
+    .symbol[data-symbol="emblem"]::before { content:"HOUR"; width:85%; aspect-ratio:1.04; display:grid; place-items:center; border:1px solid var(--gold); border-radius:38% 38% 45% 45%; background:#2d173d; box-shadow:inset 0 0 0 3px #160d20; font:bold clamp(10px,2.4vw,15px)/1 Georgia,serif; }
+    .reel.is-spinning .symbol { animation:reel-roll .13s linear infinite; }
+    @keyframes reel-roll { from { transform:translateY(-7px); opacity:.6; } to { transform:translateY(7px); opacity:1; } }
+    .bet-controls { display:flex; flex-wrap:wrap; align-items:end; justify-content:center; gap:10px; margin-top:22px; }
+    .bet-controls label { display:grid; gap:4px; text-align:left; color:var(--muted); font-size:12px; }
+    .bet-controls select { min-height:46px; padding:7px 12px; border:1px solid var(--line); color:var(--paper); background:var(--ink); font:inherit; }
+    .bet-odds { margin:12px 0 0; color:var(--muted); font-size:12px; }
+    .spin { min-height:46px; padding:7px clamp(32px,9vw,64px); border:1px solid var(--gold); color:var(--ink); background:var(--gold); font:inherit; font-weight:800; cursor:pointer; }
+    .spin:hover:not(:disabled) { background:#ffe3b0; }
+    .spin:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
+    .spin:disabled { opacity:.55; cursor:wait; }
+    .spin-result { min-height:1.5em; margin:14px 0 0; color:var(--muted); }
+    .slot.jackpot .reel { border-color:#ffe294; box-shadow:0 0 20px #e6ac5266,inset 0 0 14px #e6ac5244; animation:jackpot-flash .65s ease-in-out 3 alternate; }
+    .slot.jackpot .spin-result { color:#ffe294; font-weight:800; }
+    @keyframes jackpot-flash { from { transform:scale(.98); } to { transform:scale(1.03); } }
+    @media (prefers-reduced-motion:reduce) { .slot .reel,.slot .reel .symbol { animation:none !important; } }
+    .back { display:inline-block; margin-top:20px; color:var(--gold); text-underline-offset:4px; }
+  </style>
+</head>
+<body data-members-only="Cassino.html" data-cassino-locked>
+  <div class="shell">
+    <header>
+      <a class="brand" href="index.html#home">H.O.U.R. CLAN</a>
+      <a class="account" id="cassino-account" href="Account.html">Account</a>
+    </header>
+    <main aria-labelledby="cassino-title">
+      <div class="lobby-heading">
+        <div>
+          <div class="suits" aria-hidden="true">&#9824; &#9830; &#9827;</div>
+          <h1 id="cassino-title">Cassino</h1>
+        </div>
+        <p class="balance" id="cassino-points" aria-live="polite" hidden>
+          <span>Your Clan-Points</span>
+          <strong>-</strong>
+        </p>
+      </div>
+      <nav class="game-tabs" id="casino-game-tabs" role="tablist" aria-label="Cassino games">
+        <a id="sands-tab" href="#sands-of-fortune" role="tab" aria-controls="sands-of-fortune" aria-selected="true">Sands of Fortune</a>
+        <a id="hour21-tab" href="#hour-21" role="tab" aria-controls="hour-21" aria-selected="false" tabindex="-1">HOUR 21</a>
+        <a id="gambit-tab" href="#shadows-gambit" role="tab" aria-controls="shadows-gambit" aria-selected="false" tabindex="-1">Shadow’s Gambit</a>
+        <a id="trade-hall-tab" href="#trade-hall" role="tab" aria-controls="trade-hall" aria-selected="false" tabindex="-1">Trade Hall</a>
+        <a id="founders-puzzle-tab" href="#founders-puzzle" role="tab" aria-controls="founders-puzzle" aria-selected="false" tabindex="-1" hidden>Puzzle</a>
+      </nav>
+      <section class="slot" id="sands-of-fortune" role="tabpanel" aria-labelledby="sands-tab">
+        <h2 id="sands-title">Sands of Fortune</h2>
+        <p class="slot-rule">Match three symbols to win. Three Golden Hourglasses pay 2,500 Clan-Points.</p>
+        <div class="reels" aria-label="Three reels">
+          <div class="reel"><span class="symbol" data-symbol="hourglass" aria-hidden="true"></span><span class="reel-name">Golden Hourglass</span></div>
+          <div class="reel"><span class="symbol" data-symbol="gem" aria-hidden="true"></span><span class="reel-name">Purple Gem</span></div>
+          <div class="reel"><span class="symbol" data-symbol="clock" aria-hidden="true"></span><span class="reel-name">Golden Clock</span></div>
+        </div>
+        <div class="bet-controls">
+          <label>Clan-Points bet
+            <select id="sands-bet">
+              <option value="10">10 points · 2× payout</option>
+              <option value="50">50 points · 5× payout</option>
+              <option value="100">100 points · 10× payout</option>
+            </select>
+          </label>
+          <button class="spin" id="sands-spin" type="button" disabled>Place bet &amp; spin</button>
+        </div>
+        <p class="bet-odds">Jackpot odds per spin: 0.0002% (1 in 500,000). Regular match odds: about 4.76%.</p>
+        <p class="spin-result" id="sands-result" role="status"></p>
+      </section>
+      <section class="hour21" id="hour-21" role="tabpanel" aria-labelledby="hour21-tab" hidden>
+        <h2>HOUR 21</h2>
+        <p class="slot-rule">Get closer to 21 than the dealer without going over. Each hand costs 5 Clan-Points. A win pays 8, and a tie returns your 5.</p>
+        <div class="hour21-table">
+          <section class="hour21-hand" aria-labelledby="hour21-dealer-heading">
+            <h3 id="hour21-dealer-heading">Dealer <output id="hour21-dealer-total"></output></h3>
+            <ul class="hour21-cards" id="hour21-dealer-cards" aria-label="Dealer’s cards"></ul>
+          </section>
+          <section class="hour21-hand" aria-labelledby="hour21-player-heading">
+            <h3 id="hour21-player-heading">Your hand <output id="hour21-player-total"></output></h3>
+            <ul class="hour21-cards" id="hour21-player-cards" aria-label="Your cards"></ul>
+          </section>
+        </div>
+        <div class="hour21-controls">
+          <button id="hour21-deal" type="button" disabled>Deal hand · 5 points</button>
+          <button id="hour21-hit" type="button" disabled>Hit</button>
+          <button id="hour21-stand" type="button" disabled>Stand</button>
+        </div>
+        <p class="spin-result" id="hour21-result" role="status"></p>
+        <p class="bet-odds">Aces count as 1 or 11. Face cards count as 10. The dealer stands on all 17s.</p>
+      </section>
+      <section class="gambit" id="shadows-gambit" role="tabpanel" aria-labelledby="gambit-tab" hidden>
+        <h2>Shadow’s Gambit</h2>
+        <p class="slot-rule">Find treasure, traps, or rare relics. Open one chest in free practice or choose up to three in Collect Relics.</p>
+        <div class="gambit-modes">
+          <button type="button" id="gambit-practice" aria-pressed="true">Free practice</button>
+          <button type="button" id="gambit-earn" aria-pressed="false" disabled>Collect sellable relics</button>
+        </div>
+        <p class="bet-odds" id="gambit-odds" hidden></p>
+        <div class="gambit-board" id="gambit-board"></div>
+        <div class="gambit-modes gambit-bundle" id="gambit-bundle" hidden>
+          <p id="gambit-selection" role="status">0 of 3 selected</p>
+          <button type="button" id="gambit-open-selected" disabled>Open selected chests</button>
+        </div>
+        <p class="gambit-result" id="gambit-result" role="status"></p>
+        <audio id="gambit-magic" src="gambit-media/magic.mp3" preload="auto"></audio>
+        <details class="gambit-collection" id="practice-collection">
+          <summary>Practice relic collection</summary>
+          <ul id="gambit-collection"></ul>
+        </details>
+        <template id="gambit-chest-template">
+          <button type="button" class="gambit-chest">
+            <span class="gambit-art" aria-hidden="true">
+              <img class="gambit-closed-art" alt="" width="512" height="512" decoding="async">
+              <img class="gambit-open-art" alt="" width="512" height="512" decoding="async">
+              <span class="gambit-sparks"></span>
+            </span>
+            <span class="gambit-choice"></span>
+          </button>
+        </template>
+      </section>
+      <section class="trade-hall" id="trade-hall" role="tabpanel" aria-labelledby="trade-hall-tab" hidden>
+        <h2>Trade Hall</h2>
+        <p class="slot-rule">Sell relics to the clan or set a price for other members. The Trade Hall keeps a 5% fee on completed player sales, rounded up to a whole point.</p>
+        <p class="trade-status" id="trade-status" role="status">Loading Trade Hall…</p>
+        <button type="button" id="trade-retry" hidden>Retry last action</button>
+        <section class="trade-panel">
+          <h3>Your relics</h3>
+          <ul class="trade-items" id="trade-inventory"></ul>
+        </section>
+        <section class="trade-panel">
+          <h3>Relic sets</h3>
+          <p class="bet-odds">Sell one of each listed relic together for the set payout.</p>
+          <ul class="trade-items" id="trade-sets"></ul>
+        </section>
+        <section class="trade-panel">
+          <h3>List a relic</h3>
+          <form class="trade-form" id="trade-form">
+            <label>Relic <select name="item" required></select></label>
+            <label>Asking price <input type="number" name="price" min="1" max="2147483647" step="1" required></label>
+            <button type="submit" disabled>List for sale</button>
+          </form>
+          <p class="bet-odds" id="trade-fee-preview"></p>
+        </section>
+        <section class="trade-panel">
+          <h3>Fixed-price listings</h3>
+          <button type="button" id="trade-refresh">Refresh listings</button>
+          <ul class="trade-items" id="trade-listings"></ul>
+        </section>
+      </section>
+      <section id="founders-puzzle" role="tabpanel" aria-labelledby="founders-puzzle-tab" hidden>
+        <h2>The Founders &amp; Shadows</h2>
+        <p>Find twelve fragments hidden on the clan site. Assemble them to earn 5,000 Clan-Points.</p>
+        <button class="puzzle-action" type="button" data-puzzle-start>Start the hunt</button>
+        <div data-puzzle-workspace hidden>
+          <p>Look for faint marks where the clan keeps its stories, records, and relics. Hold a mark to reveal its riddle.</p>
+          <p data-puzzle-count></p>
+          <p>Select a piece, then select a board space. Select a filled space to return its piece to the tray.</p>
+          <div class="puzzle-layout">
+            <section aria-labelledby="founders-tray-title"><h3 id="founders-tray-title">Collected pieces</h3><div class="puzzle-tray" data-puzzle-tray></div></section>
+            <section aria-labelledby="founders-board-title"><h3 id="founders-board-title">Puzzle board</h3><div class="puzzle-board" data-puzzle-board></div></section>
+          </div>
+          <p><button class="puzzle-action" type="button" data-puzzle-solve disabled>Check puzzle</button></p>
+        </div>
+        <p data-puzzle-status role="status"></p>
+      </section>
+      <a class="back" href="index.html#home">Back to the hourglass</a>
+    </main>
+  </div>
+  <script src="account.js?v=founders-puzzle"></script>
+  <script>
+    const tabBar = document.querySelector('#casino-game-tabs');
+    const gameTabs = [...tabBar.querySelectorAll('[role="tab"]')];
+
+    function showGameTab() {
+      const activeTab = gameTabs.find(tab => !tab.hidden && tab.hash === location.hash) ?? gameTabs[0];
+      for (const tab of gameTabs) {
+        const active = tab === activeTab;
+        tab.setAttribute('aria-selected',String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      }
+    }
+
+    function changeGameTab(tab) {
+      if (location.hash !== tab.hash) history.pushState(history.state,'',tab.hash);
+      showGameTab();
+      tab.focus();
+    }
+
+    tabBar.addEventListener('click',event => {
+      const tab = event.target.closest('[role="tab"]');
+      if (!tab || tab.hidden || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      changeGameTab(tab);
+    });
+    tabBar.addEventListener('keydown',event => {
+      const visible = gameTabs.filter(tab=>!tab.hidden);
+      const index = visible.indexOf(event.target);
+      if (index < 0) return;
+      const positions = {
+        ArrowLeft:(index+visible.length-1)%visible.length,
+        ArrowRight:(index+1)%visible.length,
+        Home:0,
+        End:visible.length-1,
+        ' ':index
+      };
+      if (!Object.hasOwn(positions,event.key)) return;
+      event.preventDefault();
+      changeGameTab(visible[positions[event.key]]);
+    });
+    addEventListener('hashchange',showGameTab);
+    showGameTab();
+
+    const sands = document.querySelector('#sands-of-fortune');
+    const reels = [...sands.querySelectorAll('.reel')];
+    const spin = document.querySelector('#sands-spin');
+    const bet = document.querySelector('#sands-bet');
+    const points = document.querySelector('#cassino-points');
+    const balance = points.querySelector('strong');
+    let client, refreshBalance, playerId, pending;
+    let spinning = false;
+
+    function readPending() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('hourclan:sands:'+playerId));
+        return typeof saved?.id === 'string' && /^[a-f0-9-]{36}$/i.test(saved.id)
+          && [10,50,100].includes(saved.bet) ? saved : null;
+      } catch { return null; }
+    }
+
+    function savePending() {
+      try {
+        const key = 'hourclan:sands:'+playerId;
+        if (pending) sessionStorage.setItem(key,JSON.stringify(pending));
+        else sessionStorage.removeItem(key);
+      } catch { /* Keep the request in memory if browser storage is unavailable. */ }
+    }
+
+    function renderBetControls() {
+      bet.disabled = spinning || Boolean(pending);
+      spin.disabled = spinning || !playerId;
+      spin.textContent = pending && !spinning ? 'Confirm last spin' : 'Place bet & spin';
+    }
+    const result = document.querySelector('#sands-result');
+    const symbols = [
+      ['hourglass','Golden Hourglass'],
+      ['gem','Purple Gem'],
+      ['clock','Golden Clock'],
+      ['emblem','HOUR Emblem']
+    ];
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    function drawPreviewSymbol() {
+      return symbols[Math.floor(Math.random()*symbols.length)];
+    }
+
+    function paintReel(reel,[symbol,label]) {
+      reel.querySelector('.symbol').dataset.symbol = symbol;
+      reel.querySelector('.reel-name').textContent = label;
+    }
+
+    function spinReel(reel,outcome,duration) {
+      if (reducedMotion.matches) {
+        paintReel(reel,outcome);
+        return Promise.resolve();
+      }
+      reel.classList.add('is-spinning');
+      const animation = setInterval(() => paintReel(reel,drawPreviewSymbol()),95);
+      return new Promise(resolve => {
+        setTimeout(() => {
+          clearInterval(animation);
+          paintReel(reel,outcome);
+          reel.classList.remove('is-spinning');
+          resolve();
+        },duration);
+      });
+    }
+
+    spin.addEventListener('click',async () => {
+      if (spinning || !playerId) return;
+      const member = playerId;
+      if (!pending) {
+        pending = {id:crypto.randomUUID(),bet:Number(bet.value)};
+        savePending();
+      }
+      spinning = true;
+      renderBetControls();
+      sands.classList.remove('jackpot');
+      result.textContent = 'Spinning…';
+      try {
+        const {data,error} = await client.rpc('spin_sands_of_fortune',{spin_id:pending.id,bet:pending.bet});
+        if (member !== playerId) return;
+        if (error?.code === 'P0001' || error?.code === '22023') {
+          pending = null;
+          savePending();
+          result.textContent = error.code === 'P0001'
+            ? 'You do not have enough Clan-Points for this bet.'
+            : 'That wager could not be used. Choose a bet and try again.';
+          void refreshBalance();
+          return;
+        }
+        if (error || !data) throw error ?? new Error('No spin result');
+        const outcomes = data.reels.map(index => symbols[index]);
+        await Promise.all(reels.map((reel,index) => spinReel(reel,outcomes[index],580+index*230)));
+        if (member !== playerId) return;
+        pending = null;
+        savePending();
+        balance.textContent = BigInt(data.balance).toLocaleString();
+        void refreshBalance();
+        sands.classList.toggle('jackpot',data.jackpot);
+        if (data.jackpot) result.textContent = 'Jackpot! 2,500 Clan-Points paid.';
+        else if (data.payout) result.textContent = data.payout.toLocaleString()+' Clan-Points paid.';
+        else result.textContent = 'No match. '+data.stake+' Clan-Points spent.';
+      } catch {
+        if (member === playerId) result.textContent = 'Could not confirm the spin. Confirm it again to recover the same result.';
+      } finally {
+        if (member === playerId) {
+          spinning = false;
+          renderBetControls();
+        }
+      }
+    });
+
+    const deal21 = document.getElementById('hour21-deal');
+    const hit21 = document.getElementById('hour21-hit');
+    const stand21 = document.getElementById('hour21-stand');
+    const ranks21 = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const suits21 = [['♠','spades'],['♥','hearts'],['♣','clubs'],['♦','diamonds']];
+    const result21 = document.getElementById('hour21-result');
+    let round21;
+    let busy21 = false;
+    let retry21;
+
+    function decode21(code) {
+      if (code===null) return null;
+      const index=Math.floor(code/13);
+      const [suit,label]=suits21[index];
+      return {rank:ranks21[code%13],suit,label,red:index%2===1};
+    }
+
+    function card21(card) {
+      const item=document.createElement('li');
+      item.className=card ? 'hour21-card' : 'hour21-card hour21-back';
+      if (card) {
+        const rank=document.createElement('span');
+        rank.className='hour21-rank';
+        rank.textContent=card.rank+card.suit;
+        rank.setAttribute('aria-hidden','true');
+        item.dataset.suit=card.red ? 'red' : 'black';
+        item.append(rank);
+        const face = card.rank==='J' ? ['Shadow','/shadows.webp'] :
+          ['Q','K'].includes(card.rank) ? ['Founder','/founders.webp'] : null;
+        if (face) {
+          const art=document.createElement('img');
+          art.src=face[1];
+          art.alt='';
+          const caption=document.createElement('span');
+          caption.className='hour21-caption';
+          caption.textContent=face[0];
+          caption.setAttribute('aria-hidden','true');
+          item.append(art,caption);
+        }
+        item.setAttribute('aria-label',card.rank+' of '+card.label+(face ? ', '+face[0] : ''));
+        if (face) return item;
+      } else {
+        item.setAttribute('aria-label','Face-down card');
+      }
+      const glass=document.createElement('span');
+      glass.className='symbol';
+      glass.dataset.symbol='hourglass';
+      glass.setAttribute('aria-hidden','true');
+      item.append(glass);
+      return item;
+    }
+
+    function render21(message) {
+      const inPlay=round21?.outcome==='playing';
+      if (round21?.id) {
+        document.getElementById('hour21-dealer-cards').replaceChildren(...round21.dealer.map(code=>card21(decode21(code))));
+        document.getElementById('hour21-player-cards').replaceChildren(...round21.player.map(code=>card21(decode21(code))));
+        document.getElementById('hour21-dealer-total').textContent = round21.dealer_total+(inPlay ? ' + hidden' : '');
+        document.getElementById('hour21-player-total').textContent = round21.player_total;
+      }
+      result21.textContent=message;
+      deal21.disabled=busy21 || !playerId || (inPlay && !retry21);
+      deal21.textContent=retry21 ? 'Retry last action' : 'Deal hand · 5 points';
+      hit21.disabled=stand21.disabled=busy21 || !inPlay || Boolean(retry21);
+    }
+
+    async function request21(args) {
+      if (busy21 || !playerId) return;
+      const member=playerId;
+      busy21=true;
+      retry21=undefined;
+      let message='Loading hand…';
+      render21(message);
+      try {
+        const {data,error}=await client.rpc('play_clan_hour21',args);
+        if (member!==playerId) return;
+        if (error?.code==='P0001') {
+          message='You need 5 Clan-Points to deal a hand.';
+          void refreshBalance();
+          return;
+        }
+        if (error || !data) throw error ?? new Error('No HOUR 21 result');
+        round21=data;
+        const text={
+          playing:'Hit to draw, or stand to keep your total.',
+          win:'You win! 8 Clan-Points paid.',
+          loss:'Dealer wins. 5 Clan-Points spent.',
+          push:'Push. Your 5 Clan-Points were returned.'
+        };
+        message=text[data.outcome] ?? 'Deal a hand to play.';
+        if (data.outcome==='loss' && data.player_total>21) message='Bust. 5 Clan-Points spent.';
+        void refreshBalance();
+      } catch {
+        if (member!==playerId) return;
+        retry21=args;
+        message='Could not confirm that action. Retry to recover the same hand.';
+      } finally {
+        if (member===playerId) {
+          busy21=false;
+          render21(message);
+        }
+      }
+    }
+
+    deal21.addEventListener('click',()=>{
+      if (retry21) void request21(retry21);
+      else if (round21?.outcome!=='playing') void request21({
+        action:'deal',hand_id:crypto.randomUUID(),previous_hand_id:round21?.id ?? null
+      });
+    });
+    for (const [button,action] of [[hit21,'hit'],[stand21,'stand']]) {
+      button.addEventListener('click',()=>{
+        if (round21?.outcome==='playing') void request21({
+          action,hand_id:round21.id,expected_count:round21.player.length
+        });
+      });
+    }
+
+    const gambitBoard = document.getElementById('gambit-board');
+    const gambitResult = document.getElementById('gambit-result');
+    const gambitTemplate = document.getElementById('gambit-chest-template');
+    const gambitMagic = document.getElementById('gambit-magic');
+    const gambitArt = [
+      ['Bronze Hourglass Chest','bronze'],
+      ['Amethyst Chest','amethyst'],
+      ['Golden Hour Chest','golden'],
+      ['Shadow Chest','shadow'],
+      ['Founder’s Chest','founder']
+    ];
+    const gambitRelics = [
+      ['founders-crown','Founder’s Crown'],
+      ['timekeepers-medallion','Timekeeper’s Medallion'],
+      ['book-of-eternity','Book of Eternity'],
+      ['time-crystal','Time Crystal'],
+      ['eternal-watch','Eternal Watch'],
+      ['shadow-blade','Shadow Blade'],
+      ['shadows-seal','Shadow’s Seal'],
+      ['obsidian-hourglass','Obsidian Hourglass'],
+      ['founders-key','Founder’s Key'],
+      ['golden-sand-vial','Golden Sand Hourglass Vial']
+    ];
+    const relicTitles=new Map(gambitRelics);
+    const relicKeys=new Map(gambitRelics.map(([key,title])=>[title,key]));
+
+    const gambitOutcomeArt=new Map([
+      ['Golden Sands','golden-sands'],
+      ['Lost Medallion','lost-medallion'],
+      ['Shadow Snare','shadow-snare'],
+      ['Purple Shards','purple-shards']
+    ]);
+
+    function gambitArtwork(filename,className) {
+      const icon=document.createElement('img');
+      icon.className=className;
+      icon.src='gambit-media/'+filename+'.webp';
+      icon.alt='';
+      icon.width=512;
+      icon.height=512;
+      icon.decoding='async';
+      return icon;
+    }
+
+    function relicArtwork(key,className) {
+      return relicTitles.has(key) ? gambitArtwork('relic-'+key,className) : null;
+    }
+    let gambitOpened = false;
+    let gambitRevealing = false;
+    let gambitOrder = gambitArt.map((_,index)=>index);
+    let gambitCollection = {};
+    const gambitEarnButton = document.getElementById('gambit-earn');
+    const gambitPracticeButton = document.getElementById('gambit-practice');
+    const gambitOdds = document.getElementById('gambit-odds');
+    const gambitBundle = document.getElementById('gambit-bundle');
+    const gambitSelection = document.getElementById('gambit-selection');
+    const gambitOpenSelected = document.getElementById('gambit-open-selected');
+    const gambitSelected = new Set();
+    let gambitEarn = false;
+    let gambitBusy = false;
+    let gambitPending;
+    const tradeStatus = document.getElementById('trade-status');
+    const tradeForm = document.getElementById('trade-form');
+    const tradeRelicMenu = tradeForm.querySelector('select[name="item"]');
+    const tradeSets = document.getElementById('trade-sets');
+    const tradeRetry = document.getElementById('trade-retry');
+    let market;
+    let tradeBusy = false;
+    let tradePending;
+    let marketRevision = 0;
+
+    function renderGambitCollection() {
+      const list = document.getElementById('gambit-collection');
+      const owned=gambitRelics.filter(([,title])=>gambitCollection[title]>0);
+      list.replaceChildren(...owned.map(([key,title])=>{
+        const item=document.createElement('li');
+        item.className='trade-relic-title';
+        item.append(relicArtwork(key,'trade-relic-icon'),title+' × '+gambitCollection[title]);
+        return item;
+      }));
+      if (!owned.length) list.append(tradeText('li','No relics found yet.'));
+    }
+
+    function playGambitMagic() {
+      return new Promise(resolve=>{
+        function finish() {
+          clearTimeout(limit);
+          gambitMagic.removeEventListener('ended',finish);
+          gambitMagic.removeEventListener('error',finish);
+          resolve();
+        }
+        const limit=setTimeout(()=>{
+          gambitMagic.pause();
+          finish();
+        },15000);
+        gambitMagic.addEventListener('ended',finish,{once:true});
+        gambitMagic.addEventListener('error',finish,{once:true});
+        try {
+          gambitMagic.currentTime=0;
+          gambitMagic.play().catch(finish);
+        } catch { finish(); }
+      });
+    }
+
+    async function revealGambit(results) {
+      if (!playerId || gambitOpened) return;
+      const member=playerId;
+      gambitOpened=true;
+      gambitRevealing=true;
+      for (const {chest} of results) chest.classList.add('is-open','is-opening');
+      for (const choice of gambitBoard.querySelectorAll('button')) choice.disabled=true;
+      lockGambitControls();
+      gambitResult.textContent=results.length===1 ? 'Opening chest…' : 'Opening '+results.length+' chests…';
+      await Promise.all([
+        playGambitMagic(),
+        new Promise(resolve=>setTimeout(resolve,window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850))
+      ]);
+      for (const {chest} of results) chest.classList.remove('is-opening');
+      if (member!==playerId) return;
+      gambitResult.dataset.kind=results.some(({treasure})=>treasure.kind==='rare') ? 'rare' : results[0].treasure.kind;
+      gambitResult.replaceChildren();
+      for (const {chest,treasure} of results) {
+        const outcome=document.createElement('div');
+        outcome.className='gambit-outcome';
+        const chestName=gambitArt[Number(chest.dataset.chestNumber)-1][0];
+        const label=document.createElement('span');
+        label.textContent=(results.length>1 ? chestName+': ' : '')+treasure.label+' · '+treasure.message;
+        const outcomeArt=gambitOutcomeArt.get(treasure.label);
+        const artwork=treasure.kind==='rare'
+          ? relicArtwork(treasure.key ?? relicKeys.get(treasure.label),'gambit-relic-icon')
+          : outcomeArt ? gambitArtwork('outcome-'+outcomeArt,'gambit-relic-icon') : null;
+        if (artwork) outcome.append(artwork);
+        outcome.append(label);
+        gambitResult.append(outcome);
+        if (treasure.kind==='rare' && !gambitEarn) {
+          gambitCollection[treasure.label]=(gambitCollection[treasure.label] ?? 0)+1;
+          try { localStorage.setItem('hourclan:gambit-relics:'+playerId,JSON.stringify(gambitCollection)); }
+          catch { /* The current collection stays available for this visit. */ }
+          renderGambitCollection();
+        }
+      }
+      await new Promise(resolve=>setTimeout(resolve,3000));
+      if (member!==playerId) return;
+      gambitRevealing=false;
+      dealGambit({keepResult:true});
+    }
+
+    function shuffleGambit(items) {
+      for (let index=items.length-1;index>0;index--) {
+        const other=Math.floor(Math.random()*(index+1));
+        [items[index],items[other]]=[items[other],items[index]];
+      }
+      return items;
+    }
+
+    function dealGambit({keepResult=false}={}) {
+      if (!playerId || gambitRevealing) return;
+      gambitOpened=false;
+      gambitSelected.clear();
+      if (!keepResult) {
+        delete gambitResult.dataset.kind;
+        gambitResult.textContent=gambitEarn ? 'Select up to three chests, then open them together.' : 'Choose a chest.';
+      }
+      const previousOrder=gambitOrder;
+      do {
+        gambitOrder=shuffleGambit([...previousOrder]);
+      } while (gambitOrder.every((chest,index)=>chest===previousOrder[index]));
+      const rewards = [
+        {kind:'reward',label:'Golden Sands',message:'You found a pouch of enchanted sand.'},
+        {kind:'reward',label:'Purple Shards',message:'You found a cache of amethyst.'},
+        {kind:'trap',label:'Shadow Snare',message:'A burst of shadow mist swallowed the treasure.'},
+        {kind:'trap',label:'Shattered Seal',message:'The hourglass crumbled into dust.'},
+        Math.random()<.2
+          ? {kind:'rare',label:gambitRelics[Math.floor(Math.random()*gambitRelics.length)][1],message:'Rare relic added to your practice collection.'}
+          : {kind:'reward',label:'Lost Medallion',message:'You uncovered an old HOUR medallion.'}
+      ];
+      shuffleGambit(rewards);
+      gambitBoard.replaceChildren(...rewards.map((treasure,index)=>{
+        const chest=gambitTemplate.content.firstElementChild.cloneNode(true);
+        const chestIndex=gambitOrder[index];
+        const [name,asset]=gambitArt[chestIndex];
+        chest.dataset.chestNumber=String(chestIndex+1);
+        if (gambitEarn) chest.setAttribute('aria-pressed','false');
+        chest.querySelector('.gambit-choice').textContent=name;
+        chest.querySelector('.gambit-closed-art').src='gambit-media/'+asset+'.webp';
+        chest.querySelector('.gambit-open-art').src='gambit-media/'+asset+'-open.webp';
+        const sparks=chest.querySelector('.gambit-sparks');
+        for (let i=0;i<12;i++) {
+          const spark=document.createElement('i');
+          const angle=Math.PI*(i/11+1);
+          spark.style.setProperty('--spark-x',Math.round(Math.cos(angle)*(20+Math.random()*60))+'px');
+          spark.style.setProperty('--spark-y',Math.round(Math.sin(angle)*(20+Math.random()*65))+'px');
+          spark.style.setProperty('--spark-size',(2+Math.random()*4)+'px');
+          spark.style.setProperty('--spark-delay',Math.round(Math.random()*520)+'ms');
+          sparks.append(spark);
+        }
+        chest.addEventListener('click',()=>{
+          if (gambitEarn) toggleSellableChest(chestIndex+1);
+          else void revealGambit([{chest,treasure}]);
+        });
+        return chest;
+      }));
+      lockGambitControls();
+    }
+
+    function loadGambit() {
+      gambitCollection={};
+      try {
+        const saved=JSON.parse(localStorage.getItem('hourclan:gambit-relics:'+playerId));
+        for (const [,relic] of gambitRelics) {
+          if (Number.isSafeInteger(saved?.[relic]) && saved[relic]>0) gambitCollection[relic]=saved[relic];
+        }
+      } catch { /* An unavailable collection starts empty. */ }
+      renderGambitCollection();
+      dealGambit();
+    }
+
+    function marketActionKey(kind) {
+      return 'hourclan:relic-action:'+playerId+':'+kind;
+    }
+
+    function storeMarketAction(kind,args) {
+      try {
+        if (args) sessionStorage.setItem(marketActionKey(kind),JSON.stringify(args));
+        else sessionStorage.removeItem(marketActionKey(kind));
+      } catch { /* Keep retries available in this page. */ }
+    }
+
+    function restoreMarketAction(kind) {
+      try {
+        const args=JSON.parse(sessionStorage.getItem(marketActionKey(kind)));
+        return typeof args?.request_id==='string' && /^[0-9a-f-]{36}$/i.test(args.request_id) ? args : undefined;
+      } catch { return undefined; }
+    }
+
+    function setGambitMode(earn) {
+      if (gambitBusy || gambitRevealing || gambitPending || (earn && !market?.rules)) return;
+      gambitEarn=earn;
+      gambitEarnButton.setAttribute('aria-pressed',String(earn));
+      gambitPracticeButton.setAttribute('aria-pressed',String(!earn));
+      document.getElementById('practice-collection').hidden=earn;
+      gambitOdds.hidden=!earn;
+      gambitBundle.hidden=!earn;
+      dealGambit();
+    }
+
+    function gambitCost(count) {
+      const {chest_cost,two_chest_cost,three_chest_cost}=market.rules;
+      return [0,chest_cost,two_chest_cost,three_chest_cost][count];
+    }
+
+    function toggleSellableChest(chestNumber) {
+      if (!gambitEarn || gambitBusy || gambitOpened || gambitPending) return;
+      if (!gambitSelected.delete(chestNumber) && gambitSelected.size<3) gambitSelected.add(chestNumber);
+      lockGambitControls();
+    }
+
+    function lockGambitControls() {
+      gambitEarnButton.disabled=!market?.rules || gambitBusy || gambitRevealing || Boolean(gambitPending);
+      gambitPracticeButton.disabled=gambitBusy || gambitRevealing || Boolean(gambitPending);
+      const count=gambitSelected.size;
+      gambitOpenSelected.disabled=!gambitEarn || !count || gambitBusy || gambitOpened;
+      if (gambitEarn) {
+        gambitSelection.textContent=count+' of 3 selected';
+        gambitOpenSelected.textContent=gambitPending ? 'Retry opening chests'
+          : count ? 'Open '+count+(count===1 ? ' chest' : ' chests')+' · '+gambitCost(count)+' points' : 'Open selected chests';
+      }
+      for (const chest of gambitBoard.children) {
+        const chestNumber=Number(chest.dataset.chestNumber);
+        const selected=gambitSelected.has(chestNumber);
+        chest.disabled=gambitBusy || gambitOpened || Boolean(gambitPending) || (gambitEarn && count===3 && !selected);
+        if (gambitEarn) chest.setAttribute('aria-pressed',String(selected));
+      }
+    }
+
+    async function openSellableChests() {
+      if (!playerId || !gambitEarn || gambitBusy || gambitOpened || !gambitSelected.size) return;
+      const member=playerId;
+      gambitPending ??= {request_id:crypto.randomUUID(),chest_numbers:[...gambitSelected]};
+      const legacyChest=gambitPending.chest_number;
+      storeMarketAction('chest',gambitPending);
+      gambitBusy=true;
+      lockGambitControls();
+      try {
+        const {data,error}=await client.rpc(legacyChest ? 'open_clan_relic_chest' : 'open_clan_relic_bundle',gambitPending);
+        if (member!==playerId) return;
+        if (error?.code==='P0001') {
+          gambitPending=undefined;
+          storeMarketAction('chest');
+          gambitResult.textContent='You need '+gambitCost(gambitSelected.size)+' Clan-Points to open the selected chests.';
+          void refreshBalance();
+          return;
+        }
+        if (error || !data) throw error ?? new Error('Chest result unavailable');
+        const outcomes=legacyChest ? [{...data,chest_number:legacyChest}] : data.outcomes;
+        if (!Array.isArray(outcomes) || outcomes.length!==gambitSelected.size ||
+          new Set(outcomes.map(outcome=>outcome.chest_number)).size!==gambitSelected.size ||
+          outcomes.some(outcome=>!gambitSelected.has(outcome.chest_number))) throw new Error('Chest results unavailable');
+        const results=outcomes.map(outcome=>{
+          const chest=gambitBoard.querySelector('[data-chest-number="'+outcome.chest_number+'"]');
+          const treasure=outcome.kind==='relic'
+            ? {kind:'rare',key:outcome.key,label:relicTitles.get(outcome.key) ?? outcome.title,message:'Sellable relic added to your Trade Hall inventory.'}
+            : outcome.kind==='trap' ? {kind:'trap',label:'Shadow Snare',message:'The chest held a trap.'}
+              : {kind:'reward',label:'Golden Sands',message:'Treasure found. No sellable relic in this chest.'};
+          return {chest,treasure};
+        });
+        gambitPending=undefined;
+        storeMarketAction('chest');
+        void refreshBalance();
+        await revealGambit(results);
+        void loadTradeHall();
+      } catch {
+        if (member===playerId) gambitResult.textContent='Could not confirm the selected chests. Retry to recover the same results.';
+      } finally {
+        if (member===playerId) {
+          gambitBusy=false;
+          lockGambitControls();
+        }
+      }
+    }
+
+    gambitEarnButton.addEventListener('click',()=>setGambitMode(true));
+    gambitPracticeButton.addEventListener('click',()=>setGambitMode(false));
+    gambitOpenSelected.addEventListener('click',()=>void openSellableChests());
+
+    function tradeText(tag,value) {
+      const element=document.createElement(tag);
+      element.textContent=value;
+      return element;
+    }
+
+    function tradeButton(label,action,disabled=false) {
+      const button=tradeText('button',label);
+      button.type='button';
+      button.disabled=disabled;
+      button.addEventListener('click',action);
+      return button;
+    }
+
+    function tradeRelicTitle(key,title,description) {
+      const row=document.createElement('span');
+      row.className='trade-relic-title';
+      const icon=relicArtwork(key,'trade-relic-icon');
+      if (icon) row.append(icon);
+      const label=tradeText('span',title);
+      if (description) label.append(tradeText('small',description));
+      row.append(label);
+      return row;
+    }
+
+    function renderTradeHall() {
+      lockGambitControls();
+      if (!market?.rules) return;
+      const {rules,relics,listings,sets}=market;
+      const locked=tradeBusy || Boolean(tradePending);
+      gambitEarnButton.textContent='Collect Relics';
+      gambitOdds.textContent=(rules.relic_drop_percent ?? 4)+'% relic chance per chest. 1 chest: '+rules.chest_cost+
+        ' points · 2 chests: '+rules.two_chest_cost+' points · 3 chests: '+rules.three_chest_cost+' points.';
+      tradeRetry.hidden=!tradePending;
+      const number = points=>points.toLocaleString();
+      const inventory=document.getElementById('trade-inventory');
+      inventory.replaceChildren(...relics.map(relic=>{
+        const row=document.createElement('li');
+        row.append(tradeRelicTitle(relic.key,relic.title+' × '+relic.quantity),
+          tradeButton('Sell for '+relic.value+' points',()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:relic.key}),
+            locked || relic.quantity===0));
+        return row;
+      }));
+      tradeSets.replaceChildren(...sets.map(set=>{
+        const members=relics.filter(relic=>relic.set_key===set.key);
+        const owned=members.filter(relic=>relic.quantity>0).length;
+        const row=document.createElement('li');
+        const label=tradeText('span',set.title+' · '+owned+'/'+members.length+' collected');
+        label.append(tradeText('small',members.map(relic=>relic.title).join(' · ')));
+        row.append(label,tradeButton('Sell '+set.title+' · '+set.payout+' points',
+          ()=>void runTrade({action:'sell',request_id:crypto.randomUUID(),item:set.key}),
+          locked || !members.length || owned!==members.length));
+        return row;
+      }));
+      const selected=tradeRelicMenu.value;
+      const owned=relics.filter(relic=>relic.quantity>0);
+      tradeRelicMenu.replaceChildren(...owned.map(relic=>new Option(relic.title,relic.key)));
+      if (owned.some(relic=>relic.key===selected)) tradeRelicMenu.value=selected;
+      tradeForm.querySelector('button').disabled=locked || !owned.length;
+      const list=document.getElementById('trade-listings');
+      list.replaceChildren(...listings.map(listing=>{
+        const row=document.createElement('li');
+        const description=tradeRelicTitle(listing.key,listing.title+' · '+number(listing.price)+' points',
+          listing.own ? 'You receive '+number(listing.price-listing.fee)+' after the fee' : 'Listed by '+listing.seller);
+        row.append(description,tradeButton(listing.own ? 'Cancel listing' : 'Buy for '+number(listing.price),
+          ()=>void runTrade({action:listing.own?'cancel':'buy',request_id:listing.id}),locked));
+        return row;
+      }));
+      if (!listings.length) list.append(tradeText('li','No relics are listed.'));
+    }
+
+    async function loadTradeHall(message) {
+      const revision=++marketRevision;
+      const {data,error}=await client.rpc('view_clan_trade_hall');
+      if (revision!==marketRevision) return;
+      if (error || !data?.rules) { tradeStatus.textContent='Could not load Trade Hall.'; return; }
+      market=data;
+      renderTradeHall();
+      tradeStatus.textContent=message ?? '';
+    }
+
+    async function runTrade(args) {
+      if (!market || tradeBusy) return;
+      tradeBusy=true;
+      tradePending=undefined;
+      storeMarketAction('trade',args);
+      renderTradeHall();
+      tradeStatus.textContent='Saving…';
+      try {
+        const {data,error}=await client.rpc('trade_clan_relic',args);
+        const messages={
+          P0001:'You do not have enough Clan-Points.',
+          P0002:'You no longer have the relics for this sale.',
+          P0004:'That listing is no longer available.',
+          '22023':'Check the item and price.'
+        };
+        if (error && messages[error.code]) {
+          storeMarketAction('trade');
+          await loadTradeHall(messages[error.code]);
+          return;
+        }
+        if (error || !data) throw error ?? new Error('Trade result unavailable');
+        storeMarketAction('trade');
+        if (args.action==='list') {
+          tradeForm.elements.price.value='';
+          document.getElementById('trade-fee-preview').textContent='';
+        }
+        const text={list:'Relic listed for sale.',buy:'Purchased. Relic added to your inventory.',cancel:'Listing cancelled. Relic returned to your inventory.'};
+        await loadTradeHall(args.action==='sell' ? 'Sold for '+data.credited+' Clan-Points.' : text[args.action]);
+        void refreshBalance();
+      } catch {
+        tradePending=args;
+        tradeStatus.textContent='Could not confirm the trade. Retry the same action.';
+      } finally {
+        tradeBusy=false;
+        renderTradeHall();
+      }
+    }
+
+    tradeRetry.addEventListener('click',()=>{ if (tradePending) void runTrade(tradePending); });
+    document.getElementById('trade-refresh').addEventListener('click',()=>void loadTradeHall());
+    tradeForm.elements.price.addEventListener('input',()=>{
+      const price=tradeForm.elements.price.valueAsNumber;
+      document.getElementById('trade-fee-preview').textContent=Number.isInteger(price)&&price>0
+        ? 'You receive '+(price-Math.ceil(price/20)).toLocaleString()+' Clan-Points if it sells.' : '';
+    });
+    tradeForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      if (!tradePending && tradeForm.reportValidity()) void runTrade({action:'list',request_id:crypto.randomUUID(),
+        item:tradeRelicMenu.value,asking_price:tradeForm.elements.price.valueAsNumber});
+    });
+
+    function takeEntryTicket() {
+      const key = 'hourclan:cassino-entry';
+      try {
+        const raw = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        const ticket = JSON.parse(raw);
+        if (typeof ticket?.memberId === 'string' && Number.isFinite(ticket.expiresAt)
+          && ticket.expiresAt > Date.now()) return ticket.memberId;
+      } catch { /* Unavailable or invalid ticket. */ }
+      return null;
+    }
+
+    const admittedMember = takeEntryTicket() ?? history.state?.cassinoMember;
+    const returnHome = () => location.replace('index.html#home');
+    if (!admittedMember) {
+      returnHome();
+    } else {
+      void window.hourClanAccount.observe({
+        button:document.querySelector('#cassino-account'),
+        points,
+        onReady(supabase,refresh) {
+          client = supabase;
+          refreshBalance = refresh;
+        },
+        onSession(user) {
+          if (user?.id !== admittedMember) {
+            returnHome();
+            return;
+          }
+
+          // The admission belongs to this history entry, so refresh still works.
+          history.replaceState({...history.state,cassinoMember:admittedMember},'');
+          delete document.body.dataset.cassinoLocked;
+          if (playerId === user.id) return;
+          playerId = user.id;
+          spinning = false;
+          pending = readPending();
+          if (pending) bet.value = String(pending.bet);
+          result.textContent = pending ? 'Confirm your last spin to see its result.' : '';
+          renderBetControls();
+          round21=undefined;
+          busy21=false;
+          retry21=undefined;
+          void request21({action:'status'});
+          loadGambit();
+          tradePending=restoreMarketAction('trade');
+          const pendingChest=restoreMarketAction('chest');
+          void loadTradeHall(tradePending ? 'Retry your last action to confirm its result.' : '').then(()=>{
+            const selection=pendingChest?.chest_numbers ?? [pendingChest?.chest_number];
+            if (market?.rules && Array.isArray(selection) && selection.length>=1 && selection.length<=3 &&
+              new Set(selection).size===selection.length && selection.every(chest=>Number.isInteger(chest) && chest>=1 && chest<=5)) {
+              setGambitMode(true);
+              gambitPending=pendingChest;
+              selection.forEach(chest=>gambitSelected.add(chest));
+              gambitResult.textContent='Retry the selected chests to confirm their results.';
+              lockGambitControls();
+            }
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>
