@@ -96,6 +96,17 @@ main:has(#profile:not([hidden])), main.hq-preview { width:100%; max-width:none; 
 #profile-heading,.hq-identity h2 { margin:2px 0; font:oblique clamp(40px,5.15vw,88px)/.98 var(--hq-font); text-transform:uppercase; letter-spacing:.012em; overflow-wrap:anywhere; }
 #hq-member-since,#profile-tag { color:var(--muted); font-size:clamp(12px,1.05vw,18px); text-transform:uppercase; letter-spacing:.09em; }
 .hq-rank { color:var(--gold); font-weight:760; font-size:13px; }
+.hq-profile-badges { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0; padding:0; list-style:none; }
+.hq-profile-badges li { display:flex; align-items:center; gap:7px; padding:3px 9px 3px 4px; border:1px solid var(--line); background:#110e09; color:var(--gold); font-size:12px; font-weight:800; overflow-wrap:anywhere; }
+.hq-badge-medallion,.vault-badge-mark {
+  position:relative; display:grid; flex:none; place-items:center; width:25px; aspect-ratio:1;
+  border-radius:50%; border:1px solid #f2cf84; background:radial-gradient(circle,#302110,#0a0907 75%);
+}
+.hq-badge-medallion::before,.vault-badge-mark::before {
+  content:""; width:50%; height:55%; background:linear-gradient(125deg,#fff0b6,#b47824);
+  clip-path:polygon(0 0,100% 0,100% 14%,59% 50%,100% 86%,100% 100%,0 100%,0 86%,41% 50%,0 14%);
+}
+.hq-badge-medallion img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }
 [data-rank="shadow"] .hq-profile-art { border-color:#c4b798; }
 [data-rank="guardian"] .hq-profile-art { border-width:2px; }
 [data-rank="elite"] .hq-profile-art { border:2px solid #ffdc83; box-shadow:0 0 12px #e9c27055; }
@@ -201,4 +212,3 @@ main:has(#profile:not([hidden])), main.hq-preview { width:100%; max-width:none; 
   .hq-balance #points strong { display:inline; font-size:30px; }
   .hq-identity h2,#profile-heading { font-size:clamp(29px,8vw,42px); }
 }
-

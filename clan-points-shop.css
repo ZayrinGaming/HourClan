@@ -11,6 +11,8 @@
 .reward-card img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#160f1d; }
 .reward-cost { color:var(--gold); font-weight:700; }
 .reward-card .button { margin-top:auto; }
+.vault-badge-mark { display:grid; place-items:center; width:100%; height:clamp(100px,12vw,170px); border:1px solid var(--line); background:radial-gradient(ellipse at 50% 30%,#382b17,#0b0a08 68%); }
+.vault-badge-mark::before { content:""; width:clamp(40px,5vw,73px); aspect-ratio:.9; background:linear-gradient(125deg,#fff0b6,#bb832d); clip-path:polygon(0 0,100% 0,100% 14%,59% 50%,100% 86%,100% 100%,0 100%,0 86%,41% 50%,0 14%); }
 .reward-list { list-style:none; padding:0; margin:12px 0; display:grid; gap:10px; }
 .reward-list li p { margin:4px 0; white-space:pre-wrap; }
 .reward-status { color:var(--gold); }

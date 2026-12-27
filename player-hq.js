@@ -131,10 +131,15 @@
 
   async function profileLoaded(profile,own) {
     const badge = get('hq-rank');
+    const badges = get('hq-profile-badges');
     const request = ++rankRevision;
     badge.hidden = true;
+    badges.hidden = true;
+    badges.replaceChildren();
     delete view.dataset.rank;
-    if (!profile || !own || !viewer) return;
+    if (!profile || !viewer) return;
+    void loadBadges(profile.user_id,request);
+    if (!own) return;
     try {
       const result = profile.gamertag
         ? await client.from('war_room_registered_players').select('wins').eq('tag_key',profile.gamertag.trim().toLowerCase()).maybeSingle()
@@ -149,6 +154,31 @@
     } catch {
       // Keep the rank hidden when player records are unavailable.
     }
+  }
+
+  async function loadBadges(memberId,request) {
+    try {
+      const {data,error} = await client.rpc('read_clan_profile_badges',{member:memberId});
+      if (request!==rankRevision || error || !data?.length) return;
+      const badges = get('hq-profile-badges');
+      badges.replaceChildren(...data.map(badge => {
+        const item = document.createElement('li');
+        const medallion = document.createElement('span');
+        medallion.className = 'hq-badge-medallion';
+        medallion.setAttribute('aria-hidden','true');
+        if (/^https:\/\//i.test(badge.photo_url ?? '')) {
+          const photo = new Image();
+          photo.alt = '';
+          photo.referrerPolicy = 'no-referrer';
+          photo.addEventListener('error',()=>photo.remove());
+          photo.src = badge.photo_url;
+          medallion.append(photo);
+        }
+        item.append(medallion,text('span',badge.title));
+        return item;
+      }));
+      badges.hidden = false;
+    } catch { /* Badges are independent of the rest of the profile. */ }
   }
 
   function dailyStatus(data) {
@@ -169,6 +199,8 @@
     since.hidden = visiting || !Number.isFinite(joined.getTime());
     since.textContent = since.hidden ? '' : 'Member since '+joined.getUTCFullYear();
     get('hq-rank').hidden = true;
+    get('hq-profile-badges').hidden = true;
+    get('hq-profile-badges').replaceChildren();
     delete view.dataset.rank;
     get('hq-matches').replaceChildren();
     get('hq-standings').replaceChildren();

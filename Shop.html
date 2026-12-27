@@ -97,7 +97,7 @@
     @media (max-width:735px) { .product-detail-layout { grid-template-columns:1fr; } }
     @media (prefers-reduced-motion:reduce) { .product-media .alternate-photo { transition:none; } }
   </style>
-  <link rel="stylesheet" href="clan-points-shop.css">
+  <link rel="stylesheet" href="clan-points-shop.css?v=badges">
   <link rel="stylesheet" href="shop-drop.css">
   <style>body[data-members-only] { visibility:hidden; }</style>
 </head>
@@ -327,7 +327,7 @@
       <section class="points-shop" id="clan-points-shop" aria-labelledby="points-shop-title" hidden>
         <a class="shop-back" href="#merch-shop">Back to the shop</a>
         <h2 id="points-shop-title">The Vault</h2>
-        <p class="points-copy">Redeem Clan-Points for gear and merch coupons.</p>
+        <p class="points-copy">Redeem Clan Points for profile badges, gear, and merch coupons.</p>
         <a class="button" id="points-shop-login" href="Account.html?return=Shop.html" hidden>Sign in to redeem</a>
         <p id="reward-catalog-status" role="status">Loading rewards.</p>
         <div class="reward-grid" id="reward-grid"></div>
@@ -349,7 +349,7 @@
             </label>
             <div class="fields">
               <label>Reward name <input name="title" maxlength="90" required></label>
-              <label>Type <select name="kind"><option value="gear">Gear</option><option value="coupon">Merch coupon</option></select></label>
+              <label>Type <select name="kind"><option value="gear">Gear</option><option value="coupon">Merch coupon</option><option value="badge">Profile badge</option></select></label>
             </div>
             <label>Description and terms <textarea name="description" rows="3" maxlength="500"></textarea></label>
             <label>Upload reward photo
@@ -384,7 +384,7 @@
     </form>
   </dialog>
   <script src="account.js?v=founders-puzzle"></script>
-  <script src="clan-points-shop.js?v=merch-links"></script>
+  <script src="clan-points-shop.js?v=badges"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const shopQuery = new URLSearchParams(location.search);

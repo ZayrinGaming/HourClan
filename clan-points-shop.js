@@ -20,7 +20,7 @@
   const dialogStatus = $('reward-dialog-status');
   const fields = 'id,title,kind,description,photo_url,points,stock,active';
   const pageSize = 20;
-  const labels = {gear:'Gear',coupon:'Merch coupon',pending:'Awaiting fulfillment',fulfilled:'Fulfilled',refunded:'Points refunded'};
+  const labels = {gear:'Gear',coupon:'Merch coupon',badge:'Profile badge',pending:'Awaiting fulfillment',fulfilled:'Fulfilled',refunded:'Points refunded'};
   let client;
   let refreshBalance;
   let member;
@@ -29,6 +29,7 @@
   let historyLoad = 0;
   let historyPage = 0;
   let rewards = [];
+  let ownedBadges = new Set();
   let editable = [];
   let selected;
   let owner = false;
@@ -65,10 +66,15 @@
       image.addEventListener('error',()=>image.remove());
       image.src = src;
       card.append(image);
+    } else if (reward.kind==='badge') {
+      const icon = node('span','','vault-badge-mark');
+      icon.setAttribute('aria-hidden','true');
+      card.append(icon);
     }
     card.append(node('small',labels[reward.kind]),node('h3',reward.title),node('p',points(reward.points),'reward-cost'));
     if (reward.description) card.append(node('p',reward.description));
-    if (!reward.stock) card.append(node('p','Sold out','reward-status'));
+    if (ownedBadges.has(reward.id)) card.append(node('p','On your profile','reward-status'));
+    else if (!reward.stock) card.append(node('p','Sold out','reward-status'));
     else if (member) {
       const button = node('button','Redeem','button');
       button.type = 'button';
@@ -81,6 +87,17 @@
 
   function renderRewards() {
     grid.replaceChildren(...rewards.map(rewardCard));
+  }
+
+  async function loadOwnedBadges() {
+    const current = revision;
+    try {
+      const {data,error} = await client.from('clan_reward_claims').select('reward_id')
+        .eq('kind','badge').eq('status','fulfilled');
+      if (current!==revision || error) return;
+      ownedBadges = new Set(data.map(claim=>claim.reward_id));
+      renderRewards();
+    } catch { /* Redemption still verifies ownership on the server. */ }
   }
 
   async function loadCatalog() {
@@ -107,8 +124,8 @@
     confirm.reset();
     $('reward-dialog-title').textContent = reward.title;
     $('reward-price').textContent = 'Redeem for '+points(reward.points)+'?';
-    $('reward-note-label').hidden = reward.kind==='coupon';
-    confirm.elements.note.disabled = reward.kind==='coupon';
+    $('reward-note-label').hidden = reward.kind!=='gear';
+    confirm.elements.note.disabled = reward.kind!=='gear';
     dialogStatus.textContent = '';
     dialog.showModal();
   }
@@ -132,7 +149,12 @@
       if (error) throw error;
       pending.delete(fingerprint);
       dialog.close();
-      actionStatus.textContent = reward.title+' redeemed. Check Your redemptions for fulfillment updates.';
+      if (reward.kind==='badge') {
+        ownedBadges.add(reward.id);
+        renderRewards();
+      }
+      actionStatus.textContent = reward.kind==='badge' ? reward.title+' added to your profile.'
+        : reward.title+' redeemed. Check Your redemptions for fulfillment updates.';
       historyPage = 0;
       void refreshBalance();
       void loadCatalog();
@@ -365,6 +387,7 @@
       if (member?.id===user?.id && member!==undefined) return;
       member = user;
       const current = ++revision;
+      ownedBadges = new Set();
       owner = false;
       editable = [];
       pending.clear();
@@ -383,6 +406,7 @@
       $('points-shop-login').hidden = !!member;
       renderRewards();
       if (!member) return;
+      void loadOwnedBadges();
       void loadHistory();
       const {data,error} = await client.rpc('is_shop_owner');
       if (current!==revision || error || data!==true) return;
