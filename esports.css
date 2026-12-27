@@ -116,19 +116,14 @@ h3 { font-size: clamp(23px, 3vw, 42px); }
   overflow: hidden;
   background: #0a0a0a;
 }
-.arena-art {
-  position: absolute;
-  inset: 0 0 0 25%;
-  z-index: -2;
-  mask-image: linear-gradient(90deg,transparent,#000 16%);
-}
+.arena-art { position: absolute; inset: 0; z-index: -2; }
 .arena-art > * {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 10%;
+  object-position: 72% 26%;
 }
 .arena-hero::before {
   background: linear-gradient(90deg,#080808c9 0%,#08080889 22%,#08080825 36%,transparent 48%),
@@ -205,8 +200,8 @@ h3 { font-size: clamp(23px, 3vw, 42px); }
   .news-lead { grid-row: auto; min-height: 220px; }
   .site-footer { flex-direction: column; align-items: flex-start; }
   .arena-hero { min-height: 0; padding: 0 21px 68px; }
-  .arena-art { left: 0; bottom: auto; height: clamp(235px, 89vw, 430px); mask-image: none; }
-  .arena-art > * { object-position: center; }
+  .arena-art { bottom: auto; height: clamp(235px, 89vw, 430px); }
+  .arena-art > * { object-position: 94% 35%; }
   .arena-hero::before { background: linear-gradient(0deg,#080808 7%,#080808 30%,transparent 79%); }
   .arena-hero .intro { padding-top: clamp(200px, 74vw, 345px); }
   .arena-hero h1 { font-size: clamp(66px, 17vw, 102px); }
