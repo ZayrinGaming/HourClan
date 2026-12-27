@@ -55,7 +55,7 @@
 
     function ripple(piece,time,phase,strength,anchoredRight) {
       const {image,x,y,w,h} = piece;
-      const strip = 3;
+      const strip = 2;
       for (let column=0; column<w; column+=strip) {
         const position = column/w;
         const looseEnd = anchoredRight ? 1-position : position;
@@ -80,6 +80,57 @@
       size:.45+Math.random()*1.5
     }));
 
+    const ribbonDust = Array.from({length:110},() => ({
+      phase:Math.random(),
+      scatter:(Math.random()-.5)*.043,
+      size:.45+Math.random()*1.1
+    }));
+
+    function trailPoint(progress,lift) {
+      const angle = progress*9.8+.015;
+      const radius = (.13-.043*progress)*Math.sin(Math.PI*(.22+.73*progress));
+      return {
+        x:width*(.685+Math.sin(angle)*radius),
+        y:height*(.104+.64*progress-.05*Math.sin(angle)) + lift*(1-progress*.65)
+      };
+    }
+
+    function drawTrail(time,lift) {
+      surface.save();
+      surface.globalCompositeOperation = 'screen';
+      surface.lineCap = 'round';
+      const scale = width/1280;
+      for (let i=0; i<80; i++) {
+        const progress = i/80;
+        const from = trailPoint(progress,lift);
+        const to = trailPoint((i+1)/80,lift);
+        const edge = Math.sin(Math.PI*progress)**.7;
+        const front = .54+.46*Math.sin(progress*10)**2;
+        const brightness = (.9+.1*Math.cos(progress*28-time*3))*edge*front;
+        surface.beginPath();
+        surface.moveTo(from.x,from.y);
+        surface.lineTo(to.x,to.y);
+        surface.lineWidth = 8*scale;
+        surface.strokeStyle = 'rgba(242,154,32,'+brightness*.09+')';
+        surface.stroke();
+        surface.lineWidth = 3.2*scale;
+        surface.strokeStyle = 'rgba(255,192,68,'+brightness*.38+')';
+        surface.stroke();
+        surface.lineWidth = 1.1*scale;
+        surface.strokeStyle = 'rgba(255,232,160,'+brightness*.82+')';
+        surface.stroke();
+      }
+      surface.fillStyle = '#ffc77a';
+      for (const particle of ribbonDust) {
+        const progress = (particle.phase+time*.105)%1;
+        const point = trailPoint(progress,lift);
+        surface.globalAlpha = Math.sin(Math.PI*progress)*.56;
+        surface.fillRect(point.x+width*particle.scatter*.48,
+                         point.y+height*particle.scatter,particle.size,particle.size);
+      }
+      surface.restore();
+    }
+
     const fog = document.createElement('canvas');
     fog.width = 240;
     fog.height = 110;
@@ -101,6 +152,7 @@
 
       const lift = Math.sin(time*.98)*height*.016;
       surface.drawImage(glass.image,glass.x,glass.y+lift);
+      drawTrail(time,lift);
       const center = width*.685;
       surface.globalCompositeOperation = 'screen';
       surface.fillStyle = '#ffd785';
@@ -148,11 +200,10 @@
     }
     toggle.hidden = false;
     toggle.textContent = paused ? 'Play animation' : 'Pause animation';
-    canvas.hidden = paused;
-    if (paused) return;
     render ??= createScene();
     render(seconds);
-    frame = requestAnimationFrame(draw);
+    canvas.hidden = false;
+    if (!paused) frame = requestAnimationFrame(draw);
   }
 
   toggle.addEventListener('click',() => {
