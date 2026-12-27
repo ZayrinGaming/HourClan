@@ -1,8 +1,14 @@
 (() => {
   const launch = Date.parse('2027-01-01T00:00:00-05:00');
-  if (Date.now()<launch && new URLSearchParams(location.search).get('preview')!=='1') {
+  const preview = new URLSearchParams(location.search).get('preview') === '1';
+  if (Date.now()<launch && !preview) {
     location.replace('index.html#home');
     return;
+  }
+  if (preview) {
+    for (const shop of document.querySelectorAll('[data-shop-link]')) {
+      shop.href = 'Shop.html?preview=1';
+    }
   }
 
   const views = [...document.querySelectorAll('[data-view]')];
