@@ -7,7 +7,7 @@
   if (!surface) return;
 
   let visible = false;
-  let paused = false;
+  let paused = motion.matches;
   let frame = 0;
   let previous = 0;
   let seconds = 0;
@@ -142,15 +142,17 @@
   function update() {
     cancelAnimationFrame(frame);
     frame = previous = 0;
-    if (motion.matches || !poster.naturalWidth || !visible || document.hidden) {
+    if (!poster.naturalWidth || !visible || document.hidden) {
       canvas.hidden = toggle.hidden = true;
       return;
     }
+    toggle.hidden = false;
+    toggle.textContent = paused ? 'Play animation' : 'Pause animation';
+    canvas.hidden = paused;
+    if (paused) return;
     render ??= createScene();
     render(seconds);
-    toggle.hidden = canvas.hidden = false;
-    toggle.textContent = paused ? 'Resume animation' : 'Pause animation';
-    if (!paused) frame = requestAnimationFrame(draw);
+    frame = requestAnimationFrame(draw);
   }
 
   toggle.addEventListener('click',() => {
@@ -158,7 +160,10 @@
     update();
   });
   poster.addEventListener('load',update);
-  motion.addEventListener('change',update);
+  motion.addEventListener('change',event => {
+    paused = event.matches;
+    update();
+  });
   document.addEventListener('visibilitychange',update);
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
