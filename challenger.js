@@ -402,10 +402,13 @@
       for (const result of artworkUrls.values()) URL.revokeObjectURL(result.url);
       artworkUrls.clear();
       list.replaceChildren();
-      $('#challenge-create').hidden = $('#challenge-board').hidden = !user;
+      const create = $('#challenge-create');
+      const openForm = Boolean(user && create.hidden && location.hash==='#challenge-create');
+      create.hidden = $('#challenge-board').hidden = !user;
       $('#challenge-session').textContent = user ? '' : 'Sign in to challenge clan members and see active posters.';
       status.textContent='';
       if (!user) return;
+      if (openForm) create.scrollIntoView();
       void loadMembers(current);
       const {data}=await client.rpc('can_admin_site_section',{section_name:'war-room'});
       if (current!==revision) return;
