@@ -4,6 +4,9 @@
   const tabs = [...view.querySelectorAll('[data-hq-tab]')];
   const wallFilters = [...document.querySelectorAll('[data-wall-filter]')];
   const member = new URLSearchParams(location.search).get('member');
+  const characterForm = get('profile-character-form');
+  const characterSubmit = characterForm.querySelector('button');
+  const characterStatus = get('profile-character-status');
   const number = new Intl.NumberFormat();
   const date = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
   const ranks = [[50,'Timekeeper'],[30,'Legend'],[15,'Elite'],[5,'Guardian'],[1,'Shadow'],[0,'Initiate']];
@@ -139,6 +142,7 @@
     delete view.dataset.rank;
     if (!profile || !viewer) return;
     void loadBadges(profile.user_id,request);
+    void loadCharacter(profile.user_id,request,own);
     if (!own) return;
     try {
       const result = profile.gamertag
@@ -155,6 +159,40 @@
       // Keep the rank hidden when player records are unavailable.
     }
   }
+
+  async function loadCharacter(memberId,request,own) {
+    get('hq-profile-art').dataset.character = 'neutral';
+    characterSubmit.disabled = true;
+    try {
+      const {data,error} = await client.from('clan_profile_characters').select('style').eq('member_id',memberId).maybeSingle();
+      if (request!==rankRevision || error) return;
+      const style = data?.style ?? 'neutral';
+      get('hq-profile-art').dataset.character = style;
+      if (own) {
+        characterForm.elements.character.value = style;
+        characterSubmit.disabled = false;
+      }
+    } catch { /* Keep the cloaked portrait when the choice is unavailable. */ }
+  }
+
+  characterForm.addEventListener('submit',async event => {
+    event.preventDefault();
+    if (!viewer || visiting || characterSubmit.disabled) return;
+    const request = rankRevision;
+    const style = characterForm.elements.character.value;
+    characterSubmit.disabled = true;
+    try {
+      const {error} = await client.rpc('set_clan_profile_character',{new_style:style});
+      if (request!==rankRevision) return;
+      if (error) throw error;
+      get('hq-profile-art').dataset.character = style;
+      characterStatus.textContent = 'Character saved.';
+    } catch {
+      if (request===rankRevision) characterStatus.textContent = 'Could not save your character.';
+    } finally {
+      if (request===rankRevision) characterSubmit.disabled = false;
+    }
+  });
 
   async function loadBadges(memberId,request) {
     try {
@@ -199,6 +237,9 @@
     since.hidden = visiting || !Number.isFinite(joined.getTime());
     since.textContent = since.hidden ? '' : 'Member since '+joined.getUTCFullYear();
     get('hq-rank').hidden = true;
+    get('hq-profile-art').dataset.character = 'neutral';
+    characterStatus.textContent = '';
+    characterSubmit.disabled = true;
     get('hq-profile-badges').hidden = true;
     get('hq-profile-badges').replaceChildren();
     delete view.dataset.rank;

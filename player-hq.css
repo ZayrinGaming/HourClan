@@ -82,6 +82,10 @@ main:has(#profile:not([hidden])), main.hq-preview { width:100%; max-width:none; 
   border:1px solid var(--gold); background:#191510 url("esports-obsidian.jpg") 67% 38% / 250% auto;
 }
 .hq-profile-art { position:relative; }
+.hq-profile-art[data-character="female"] { background:url("match-faceoff.jpg") left center / auto 100%; }
+.hq-profile-art[data-character="male"] { background:url("match-faceoff.jpg") right center / auto 100%; }
+.hq-profile-art[data-character] #profile-avatar-placeholder { color:transparent; text-shadow:none; background:transparent; }
+#profile-character-form { margin:12px 0 16px; padding-bottom:14px; border-bottom:1px solid var(--line); }
 .hq-profile-art::after {
   position:absolute; inset:0; pointer-events:none; content:"";
   background:linear-gradient(135deg,#edc366 8px,transparent 9px) top left / 23px 23px no-repeat,

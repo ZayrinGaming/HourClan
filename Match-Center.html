@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>Match Center | HOUR Clan</title>
+  <link rel="stylesheet" href="player-hq.css">
+  <link rel="stylesheet" href="match-center.css">
+  <script defer src="account.js?v=player-hq"></script>
+  <script defer src="match-center.js"></script>
+</head>
+<body class="match-center" data-members-only="Match-Center.html">
+  <header class="hq-header">
+    <a class="brand" href="/"><span class="hq-hourglass" aria-hidden="true"></span><span>HOUR Clan</span></a>
+    <nav aria-label="Clan navigation">
+      <a href="/">Home</a><a href="Esports.html#about">About Us</a><a href="Esports.html#partners">Partners</a><a href="Shop.html">Shop</a>
+    </nav>
+    <div class="hq-header-account"><a class="button" id="match-account" href="Account.html?return=Match-Center.html">Account</a><span id="match-daily"></span></div>
+  </header>
+  <main>
+    <section class="match-hero" aria-labelledby="match-title">
+      <div>
+        <p class="match-breadcrumb"><a href="Account.html#arena">Player HQ</a> / <strong>Match Center</strong></p>
+        <p class="hq-kicker">HOUR Clan Arena</p>
+        <h1 id="match-title">Match Center</h1>
+        <p>Challenge a rival. Make your pick.</p>
+      </div>
+      <div class="match-hero-actions">
+        <p id="match-points" hidden><strong>-</strong> CP</p>
+        <a class="button primary" href="Challenger.html#challenge-create">Find a 1v1</a>
+      </div>
+    </section>
+    <div class="match-layout">
+      <section class="hq-card match-board" aria-label="Match board">
+        <nav class="match-tabs" aria-label="Match status">
+          <a href="#live" data-match-tab="live">Live</a>
+          <a href="#upcoming" data-match-tab="upcoming" aria-current="page">Upcoming</a>
+          <a href="#results" data-match-tab="results">Results</a>
+        </nav>
+        <p id="match-status" role="status">Loading matches…</p>
+        <article class="match-feature" id="match-feature" hidden>
+          <div class="match-portrait match-portrait-one" id="match-portrait-one" aria-hidden="true"></div>
+          <div class="match-portrait match-portrait-two" id="match-portrait-two" aria-hidden="true"></div>
+          <strong id="match-feature-one"></strong>
+          <div class="match-feature-copy"><p id="match-feature-label">Featured 1v1</p><time id="match-feature-time"></time><span class="match-versus" aria-hidden="true">VS</span><a class="button hq-outline" id="match-feature-link" href="Challenger.html">Match details</a></div>
+          <strong id="match-feature-two"></strong>
+        </article>
+        <ul class="hq-list match-list" id="match-list"></ul>
+      </section>
+      <aside class="match-side" aria-label="Spectator picks and daily mission">
+        <section class="hq-card" aria-labelledby="match-pick-title">
+          <h2 class="hq-section-title" id="match-pick-title">1v1 Pick’ems</h2>
+          <h3 id="match-pick-match" hidden></h3>
+          <p>Free to pick. Earn 50 CP for a correct pick.</p>
+          <div id="match-pick-options" class="match-pick-options" hidden>
+            <button class="button primary" type="button" data-pick="one"></button>
+            <button class="button hq-outline" type="button" data-pick="two"></button>
+          </div>
+          <p id="match-pick-status" role="status">Loading Pick’ems…</p>
+        </section>
+        <section class="hq-card" aria-labelledby="match-mission-title">
+          <h2 class="hq-section-title" id="match-mission-title">Daily Mission</h2>
+          <ul class="hq-missions"><li><span class="hq-check" id="match-mission-check" aria-hidden="true"></span><strong>Play one 1v1</strong><b>+100 CP</b></li></ul>
+          <p id="match-mission-status" role="status">Checking today’s results…</p>
+          <small>Complete a recorded 1v1 challenge. Resets at midnight Eastern.</small>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

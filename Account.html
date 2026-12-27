@@ -48,7 +48,7 @@
     .section-access label { display:flex; align-items:center; gap:5px; }
     .section-access input { width:auto; accent-color:var(--gold); }
   </style>
-  <link rel="stylesheet" href="player-hq.css?v=badges">
+  <link rel="stylesheet" href="player-hq.css?v=characters">
 </head>
 <body>
   <header class="hq-header">
@@ -72,7 +72,7 @@
       </nav>
       <div id="account-member-view" class="account-member-view" data-hq-view="dashboard">
       <section class="hq-banner" aria-labelledby="profile-heading">
-        <div class="hq-profile-art">
+        <div class="hq-profile-art" id="hq-profile-art" data-character="neutral">
           <span class="profile-avatar" id="profile-avatar-placeholder" aria-hidden="true"></span>
           <img class="profile-avatar" id="profile-avatar" width="144" height="144" alt="" hidden>
         </div>
@@ -115,6 +115,17 @@
           <p id="profile-feedback" role="status"></p>
           <details id="profile-edit" hidden>
             <summary>Edit profile</summary>
+            <form id="profile-character-form">
+              <label>Character style
+                <select name="character">
+                  <option value="neutral">Neutral · Cloaked figure</option>
+                  <option value="male">Male character</option>
+                  <option value="female">Female character</option>
+                </select>
+              </label>
+              <button class="button" type="submit" disabled>Save character</button>
+              <output id="profile-character-status" role="status"></output>
+            </form>
             <form id="profile-avatar-form">
               <label>Profile picture <input name="picture" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
               <div class="account-actions">
@@ -224,7 +235,7 @@
             <ul class="hq-list" id="hq-matches"></ul>
             <div class="account-actions">
               <a class="button primary" href="Challenger.html">Challenge a player</a>
-              <a class="button" href="Bounties.html">Match results</a>
+              <a class="button" href="Match-Center.html">Match Center</a>
             </div>
           </section>
           <section class="hq-card" id="hq-vault" aria-labelledby="hq-vault-title">
@@ -340,7 +351,7 @@
   <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js?v=player-hq"></script>
-  <script src="player-hq.js?v=badges"></script>
+  <script src="player-hq.js?v=characters"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
@@ -397,7 +408,7 @@
       }
     }
 
-    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
+    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Match-Center.html':'Match Center', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
     const returnTarget = new URLSearchParams(location.search).get('return');
     const returnPage = returnTarget?.split(/[?#]/,1)[0];
     const returnSuffix = returnTarget?.slice(returnPage.length) ?? '';
