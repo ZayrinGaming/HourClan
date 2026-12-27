@@ -1,7 +1,6 @@
 export { GamingAccounts } from './gaming-accounts-worker.mjs';
 export { MerchAnnouncements } from './merch-announcements-worker.mjs';
 import { discordChallengeRequest, sendDiscordChallenges } from './discord-challenges-worker.mjs';
-import { maintenanceResponse, isMaintenanceRoute, siteReopensAt } from './maintenance-worker.mjs';
 
 const project = 'https://ozebgrshnucrjodqnely.supabase.co';
 const key = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
@@ -88,9 +87,10 @@ export default {
   async fetch(request,env,ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/discord/')) return discordChallengeRequest(request,env,ctx,project,key,readUpload);
-    const now = Date.now();
-    if (now < siteReopensAt && isMaintenanceRoute(url.pathname)) {
-      return maintenanceResponse(request,url,now);
+    if (url.pathname==='/' && url.searchParams.get('classic')!=='1' &&
+        (request.method==='GET' || request.method==='HEAD')) {
+      url.pathname = '/Esports';
+      return env.ASSETS.fetch(new Request(url,request));
     }
     if (url.pathname==='/api/account/gaming' || url.pathname.startsWith('/api/account/gaming/')) {
       const authorization = request.headers.get('Authorization');

@@ -10,7 +10,7 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index*", "/Account*", "/account*", "/api/account/*", "/api/challenger/*", "/api/discord/*"]
+    "run_worker_first": ["/", "/api/account/*", "/api/challenger/*", "/api/discord/*"]
   },
   "triggers": { "crons": ["* * * * *"] },
   "ai": { "binding": "AI" },
