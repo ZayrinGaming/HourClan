@@ -85,6 +85,52 @@ h3 { font-size: clamp(23px, 3vw, 42px); }
 .swatches small { color: var(--muted); }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 .site-footer a:hover { color: var(--gold); }
+.arena-hero {
+  min-height: clamp(460px, 51vw, 720px);
+  overflow: hidden;
+  background: #0a0a0a;
+}
+.arena-art { position: absolute; inset: 0; z-index: -2; }
+.arena-art > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 22%;
+}
+.arena-hero::before {
+  background: linear-gradient(90deg,#080808f5 2%,#080808c9 23%,#08080850 39%,transparent 58%),
+              linear-gradient(0deg,#080808d6,transparent 22%);
+}
+.arena-hero h1 { font-size: clamp(75px, 11vw, 167px); font-style: normal; line-height: .81; }
+.arena-hero .kicker { flex-direction: row-reverse; justify-content: flex-end; }
+.arena-hero .kicker::before { width: 60px; }
+.arena-hero .intro .arena-tagline { color: var(--paper); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.arena-motion-toggle {
+  position: absolute;
+  inset: auto 14px 14px auto;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: #0a0a0adb;
+  border: 1px solid var(--line);
+  color: var(--paper);
+  font: 700 12px system-ui,sans-serif;
+  cursor: pointer;
+}
+.arena-motion-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.home-featured { padding: clamp(20px, 3.5vw, 48px) clamp(16px, 4vw, 64px); }
+.home-featured h2 { display: flex; align-items: center; gap: 14px; max-width: none; margin-bottom: 16px; font-size: clamp(30px, 4vw, 54px); }
+.home-featured h2::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.home-featured-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.home-featured-grid a { min-width: 0; border: 1px solid var(--line); text-decoration: none; background: var(--panel); }
+.home-featured-grid a:hover { border-color: var(--gold); color: var(--gold); }
+.home-featured-grid span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: .6em .8em; font-weight: 850; font-size: clamp(14px, 2vw, 25px); }
+.home-featured-grid b { color: var(--gold); }
+.featured-art { aspect-ratio: 2.25; border-bottom: 1px solid var(--line); background-position: center; background-size: cover; }
+.featured-arena { background-image: url("arena-hero.jpg"); background-position: 75% 52%; background-size: 140% auto; }
+.featured-roster { background-image: url("esports-obsidian.jpg"); background-position: 70% 46%; }
+.featured-gear { background-image: url("hour-ultimate-collectors-pack.webp"); background-position: 50% 59%; }
 @media (max-width: 900px) {
   .site-header { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; }
   .site-nav { grid-row: 2; grid-column: 1 / -1; }
@@ -105,4 +151,11 @@ h3 { font-size: clamp(23px, 3vw, 42px); }
   .feature, .news-grid { grid-template-columns: minmax(0,1fr); }
   .news-lead { grid-row: auto; min-height: 220px; }
   .site-footer { flex-direction: column; align-items: flex-start; }
+  .arena-hero { min-height: 0; padding: 0 21px 68px; }
+  .arena-art { bottom: auto; height: clamp(235px, 89vw, 430px); }
+  .arena-art > * { object-position: 94% 35%; }
+  .arena-hero::before { background: linear-gradient(0deg,#080808 7%,#080808 30%,transparent 79%); }
+  .arena-hero .intro { padding-top: clamp(200px, 74vw, 345px); }
+  .arena-hero h1 { font-size: clamp(66px, 17vw, 102px); }
+  .home-featured-grid { grid-template-columns: 1fr; }
 }
