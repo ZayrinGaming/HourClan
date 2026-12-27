@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="match-center.css">
   <script defer src="account.js?v=player-hq"></script>
   <script defer src="match-center.js"></script>
+  <link rel="stylesheet" href="clan-gold.css">
+  <script src="clan-routes.js"></script>
+  <script src="clan-embed.js"></script>
 </head>
 <body class="match-center" data-members-only="Match-Center.html">
   <header class="hq-header">
@@ -28,7 +31,7 @@
       </div>
       <div class="match-hero-actions">
         <p id="match-points" hidden><strong>-</strong> CP</p>
-        <a class="button primary" href="Challenger.html#challenge-create">Find a 1v1</a>
+        <a class="button primary" href="#challenge">Find a 1v1</a>
       </div>
     </section>
     <div class="match-layout">
@@ -37,8 +40,9 @@
           <a href="#live" data-match-tab="live">Live</a>
           <a href="#upcoming" data-match-tab="upcoming" aria-current="page">Upcoming</a>
           <a href="#results" data-match-tab="results">Results</a>
-          <a href="Challenger.html#challenge-create">Challenge</a>
+          <a href="#challenge" data-match-tab="challenge">Challenge</a>
         </nav>
+        <div id="match-board-content">
         <p id="match-status" role="status">Loading matches…</p>
         <article class="match-feature" id="match-feature" hidden>
           <div class="match-portrait match-portrait-one" id="match-portrait-one" aria-hidden="true"></div>
@@ -48,6 +52,8 @@
           <strong id="match-feature-two"></strong>
         </article>
         <ul class="hq-list match-list" id="match-list"></ul>
+        </div>
+        <iframe id="match-challenge-frame" title="Issue a challenge and manage active challenges" hidden></iframe>
       </section>
       <aside class="match-side" aria-label="Spectator picks and daily mission">
         <section class="hq-card" aria-labelledby="match-pick-title">

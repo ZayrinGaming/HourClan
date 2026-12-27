@@ -1,0 +1,44 @@
+:root[data-clan-legacy] {
+  --ink:#080808; --paper:#fff7e9; --gold:#e9c270; --muted:#c8c2b9; --line:#b393598c; --panel:#141311;
+  --bg:#080808; --purple:#896831;
+}
+html[data-clan-legacy] body {
+  color:var(--paper);
+  background:radial-gradient(ellipse at 78% 0,#21190e,transparent 64%),#080808;
+}
+html[data-clan-legacy] :is(.site-header,.panel,.challenge-card,.thread,.day,.forum-card,dialog,.feature,.balance,.partner-card,.offer-actions) {
+  background-color:var(--panel); background-image:none; border-color:var(--line);
+}
+html[data-clan-legacy] :is(h1,h2) { font-family:Impact,"Arial Narrow",sans-serif; letter-spacing:.02em; }
+html[data-clan-legacy] :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.button) {
+  background:#11100e; color:var(--paper); border-color:var(--line);
+}
+html[data-clan-legacy] :is(.primary,.button-gold) {
+  background:linear-gradient(108deg,#ca9d50,#ffe6a6 65%,#d8ae5b); color:#080808;
+}
+html[data-clan-legacy] .challenge-poster {
+  background:radial-gradient(ellipse at 25% 45%,#805422,transparent 68%),#13110e;
+}
+html[data-clan-legacy] .sponsor { background:linear-gradient(135deg,#2c2111,#141311 70%); }
+html[data-clan-legacy] #fireflies { display:none; }
+html[data-clan-page="casino"] main { background:radial-gradient(ellipse at 50% 0,#392a15,transparent 62%),#141311; }
+html[data-clan-page="classic"] body { background:radial-gradient(ellipse at 76% 39%,#231810,transparent 62%),#080808; }
+html[data-clan-page="join"] body { color:#fff7e9; }
+html[data-clan-page="join"] :is(.about,.partners,.latest,.news-card) { background:#141311; }
+html[data-clan-page="join"] .hero-shade { background:linear-gradient(90deg,#080808ed,transparent 75%),linear-gradient(0deg,#080808,transparent 25%); }
+
+html[data-clan-embedded] { scroll-padding-top:0; }
+html[data-clan-embedded] body { min-height:0; }
+html[data-clan-embedded] :is(body > header,.site > header,.shell > header) {
+  position:relative; min-height:0; align-items:center; justify-content:flex-end; display:flex;
+  border:0; margin:0 auto; width:100%; padding:0 max(12px,2.4vw); background:transparent;
+}
+html[data-clan-embedded] :is(body > header,.site > header,.shell > header) > :is(.brand,nav,.menu-toggle,.header-actions) { display:none; }
+html[data-clan-embedded] :is(header .account,header .account-controls,header .hq-header-account) a[href*="Account"] { display:none; }
+html[data-clan-embedded] :is(header .account,header .account-controls,header .hq-header-account) { min-height:0; }
+html[data-clan-embedded] .shop-header:has(.account-cart) { padding-block:6px; }
+html[data-clan-embedded] :is(.site-footer,body > footer,.site > footer) { display:none; }
+html[data-clan-embedded="compact"] body > header,
+html[data-clan-embedded="compact"] main > :is(h1,.intro,[data-discord-page]) { display:none; }
+html[data-clan-embedded="compact"] main { width:100%; margin:0; }
+html[data-clan-embedded="compact"] #challenge-create { margin-top:0; }

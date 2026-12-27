@@ -55,7 +55,7 @@
       const data = await response.json();
       if (current!==revision) return;
       if (!response.ok) throw Error(data.error || 'Could not start Discord linking.');
-      location.assign(data.url);
+      window.top.location.assign(data.url);
     } catch (error) {
       if (current===revision) { discordStatus.textContent=error.message; discordConnect.disabled=false; }
     }
@@ -105,7 +105,7 @@
   }
 
   connect.addEventListener('click',()=>run(connect,()=>call('/steam/start','POST'),
-    result=>location.assign(result.url)));
+    result=>window.top.location.assign(result.url)));
   unlink.addEventListener('click',()=>run(unlink,()=>call('/steam','DELETE'),()=>{
     showSteam(null);
     status.textContent = 'Steam account disconnected.';

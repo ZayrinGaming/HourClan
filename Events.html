@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-clan-legacy data-clan-page="events">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#100b15">
+  <meta name="theme-color" content="#13110d">
   <title>Events | H.O.U.R. Clan</title>
   <style>
-    :root { color-scheme:dark; --ink:#100b15; --panel:#1b1324; --gold:#f4c382; --muted:#c2b2c6; --paper:#f6ecde; --line:#77598577; }
+    :root { color-scheme:dark; --ink:#13110d; --panel:#211e16; --gold:#f4c382; --muted:#c2bfb6; --paper:#f6ecde; --line:#7c756277; }
     * { box-sizing:border-box; }
     [hidden] { display:none !important; }
-    body { margin:0; min-height:100vh; color:var(--paper); background:radial-gradient(ellipse at 78% 0,#372344,transparent 57%),var(--ink); font:14px/1.5 system-ui,sans-serif; }
+    body { margin:0; min-height:100vh; color:var(--paper); background:radial-gradient(ellipse at 78% 0,#3d382a,transparent 57%),var(--ink); font:14px/1.5 system-ui,sans-serif; }
     a,button { color:inherit; }
     button,input,select,textarea { font:inherit; }
     button { cursor:pointer; }
@@ -29,27 +29,27 @@
     .account-controls { flex-direction:column; align-items:stretch; gap:3px; text-align:center; }
     #points { color:var(--muted); font-size:12px; white-space:nowrap; }
     #points strong { color:var(--gold); font-size:14px; }
-    .button { min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:7px 13px; color:var(--gold); background:#1a1221; border:1px solid #a7805794; font-weight:750; white-space:nowrap; }
+    .button { min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:7px 13px; color:var(--gold); background:#1e1c15; border:1px solid #a7805794; font-weight:750; white-space:nowrap; }
     .button:hover { border-color:var(--gold); }
-    .primary { background:var(--gold); color:#211324; }
+    .primary { background:var(--gold); color:#211e16; }
     .page-title { align-items:end; padding:clamp(24px,5vw,54px) 0 20px; }
     h1 { margin:0; font:400 clamp(40px,8vw,74px)/1 Georgia,serif; letter-spacing:-.045em; }
     .page-title p,.hint { color:var(--muted); margin:6px 0 0; }
     .calendar { background:var(--panel); border:1px solid var(--line); }
-    .month-bar { padding:11px 14px; background:#302039; }
+    .month-bar { padding:11px 14px; background:#343025; }
     .month-bar h2 { margin:0; font:400 clamp(20px,4vw,29px)/1.2 Georgia,serif; }
     .month-actions { gap:5px; }
     #account { text-decoration:none; }
     .month-actions .button { min-width:39px; padding-inline:8px; }
     .weekdays,.days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
-    .weekdays span { padding:7px 4px; text-align:center; color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.11em; text-transform:uppercase; background:#150f1d; }
-    .day { position:relative; min-height:clamp(66px,10.3vw,136px); padding:7px; min-width:0; border:0; border-top:1px solid var(--line); border-right:1px solid var(--line); text-align:left; background:#201628; }
+    .weekdays span { padding:7px 4px; text-align:center; color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.11em; text-transform:uppercase; background:#1a1812; }
+    .day { position:relative; min-height:clamp(66px,10.3vw,136px); padding:7px; min-width:0; border:0; border-top:1px solid var(--line); border-right:1px solid var(--line); text-align:left; background:#24211a; }
     .day:nth-child(7n) { border-right:0; }
-    .day.blank { background:#160f1d; }
-    .day.today .number { color:#251321; background:var(--gold); }
+    .day.blank { background:#1a1812; }
+    .day.today .number { color:#211e17; background:var(--gold); }
     .number { display:grid; place-items:center; width:24px; height:24px; font-weight:700; font-variant-numeric:tabular-nums; }
-    button.day { display:flex; flex-direction:column; align-items:stretch; background:#2d1c39; z-index:0; }
-    button.day:hover,button.day[aria-expanded="true"] { background:#3b2648; }
+    button.day { display:flex; flex-direction:column; align-items:stretch; background:#332f22; z-index:0; }
+    button.day:hover,button.day[aria-expanded="true"] { background:#413c2d; }
     .day img { width:100%; height:clamp(24px,4vw,54px); object-fit:cover; object-position:center 40%; border:1px solid #bd936597; border-radius:3px; }
     .day-label { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--paper); font-size:11px; font-weight:750; }
     .day-time { color:var(--gold); font-size:10px; }
@@ -74,7 +74,7 @@
     .announcement strong { display:block; }
     #calendar-note { color:var(--gold); font-size:12px; }
     #calendar-note:empty { display:none; }
-    .event-preview { position:fixed; z-index:5; width:min(345px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; background:#22172c; border:1px solid #b58965; box-shadow:0 13px 45px #08060bab; padding:11px; }
+    .event-preview { position:fixed; z-index:5; width:min(345px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; background:#28241b; border:1px solid #b58965; box-shadow:0 13px 45px #0a0907ab; padding:11px; }
     .event-preview h2 { margin:0 0 6px; font-size:14px; color:var(--gold); }
     .preview-item { display:grid; grid-template-columns:59px minmax(0,1fr); gap:6px 9px; padding:8px 0; }
     .preview-item+.preview-item { border-top:1px solid var(--line); }
@@ -85,10 +85,10 @@
     .preview-actions { grid-column:1/-1; display:flex; gap:6px; }
     .preview-actions .button { min-height:34px; }
     dialog { width:min(470px,calc(100% - 24px)); padding:17px; color:var(--paper); background:var(--panel); border:1px solid var(--gold); }
-    dialog::backdrop { background:#08060bbe; }
+    dialog::backdrop { background:#0a0907be; }
     .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .dialog-heading h2 { margin:0; font:400 25px/1.1 Georgia,serif; overflow-wrap:anywhere; }
-    #details-photo { display:block; width:100%; max-height:44vh; object-fit:contain; background:#120d18; margin-top:11px; }
+    #details-photo { display:block; width:100%; max-height:44vh; object-fit:contain; background:#16140f; margin-top:11px; }
     #details-body { white-space:pre-wrap; overflow-wrap:anywhere; }
     form { display:grid; gap:9px; margin-top:12px; }
     form label { display:grid; gap:4px; }
@@ -114,6 +114,9 @@
     @media(prefers-reduced-motion:reduce) { #fireflies i { opacity:.32; } }
   </style>
   <style>body[data-members-only] { visibility:hidden; }</style>
+  <link rel="stylesheet" href="clan-gold.css">
+  <script src="clan-routes.js"></script>
+  <script src="clan-embed.js"></script>
 </head>
 <body data-members-only="Events.html">
   <div id="fireflies" aria-hidden="true"></div>

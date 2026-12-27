@@ -1,4 +1,5 @@
 (() => {
+  if (window.top!==window) return;
   const soundtrack = document.getElementById('soundtrack');
   soundtrack.volume = .2475;
   soundtrack.src = soundtrack.dataset.src;

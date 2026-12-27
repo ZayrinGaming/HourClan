@@ -5,8 +5,16 @@
 
   async function observe({button, points, dailyHost, onSession, onReady, onError, onDailyStatus, verifyMember=false}) {
     const memberPage = document.body.dataset.membersOnly;
-    const loginUrl = () => 'Account.html?return='+encodeURIComponent(memberPage+location.search+location.hash);
-    const sendToLogin = () => location.replace(loginUrl());
+    function sendToLogin() {
+      const params = new URLSearchParams(location.search);
+      const embedded = window.top!==window && params.get('embed')==='1';
+      params.delete('embed');
+      params.delete('compact');
+      const next = memberPage+(params.size ? '?'+params : '')+location.hash;
+      const query = '?return='+encodeURIComponent(next);
+      if (embedded) window.top.location.replace('/#account'+query);
+      else location.replace('Account.html'+query);
+    }
     let client;
     try {
       if (!window.supabase?.createClient) {

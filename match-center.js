@@ -2,6 +2,8 @@
   const get = id => document.getElementById(id);
   const tabs = [...document.querySelectorAll('[data-match-tab]')];
   const buttons = [...document.querySelectorAll('[data-pick]')];
+  const challengeFrame = get('match-challenge-frame');
+  let challengeResize;
   const easternTime = new Intl.DateTimeFormat('en-US',{
     timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
   });
@@ -43,6 +45,12 @@
       else item.removeAttribute('aria-current');
     }
     const view = tab.dataset.matchTab;
+    const isChallenge = view==='challenge';
+    get('match-board-content').hidden = isChallenge;
+    challengeFrame.hidden = !isChallenge;
+    if (isChallenge && member && !challengeFrame.hasAttribute('src')) {
+      challengeFrame.src = 'Challenger.html?embed=1&compact=1#challenge-create';
+    }
     const now = Date.now();
     const live = matches.filter(match=>match.confirmed && match.start<=now);
     const upcoming = matches.filter(match=>!match.confirmed || match.start>now);
@@ -146,12 +154,29 @@
       for (const control of buttons) control.disabled = false;
     }
   });
+  challengeFrame.addEventListener('load',() => {
+    challengeResize?.disconnect();
+    const doc = challengeFrame.contentDocument;
+    if (!doc?.body) return;
+    const resize = () => {
+      challengeFrame.style.height = Math.max(360,Math.ceil(doc.body.getBoundingClientRect().height))+'px';
+    };
+    challengeResize = new ResizeObserver(resize);
+    challengeResize.observe(doc.body);
+    resize();
+    doc.addEventListener('click',event => {
+      const link = event.target.closest('a[href]');
+      if (!link || link.target || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
+      link.target = '_top';
+    });
+  });
+  render();
   addEventListener('hashchange',render);
   document.addEventListener('visibilitychange',refresh);
   setInterval(refresh,30000);
   window.hourClanAccount.observe({
     button:get('match-account'),dailyHost:get('match-daily'),points:get('match-points'),
     onReady(accountClient,points) { client=accountClient; refreshBalance=points; },
-    onSession(user) { member=user; ++revision; void refresh(); }
+    onSession(user) { member=user; ++revision; render(); void refresh(); }
   });
 })();

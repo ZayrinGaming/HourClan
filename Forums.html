@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-clan-legacy data-clan-page="forums">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#100b15">
+  <meta name="theme-color" content="#13110d">
   <title>Forums | H.O.U.R. Clan</title>
   <style>
-    :root { color-scheme:dark; --ink:#100b15; --paper:#f6ecde; --muted:#b9abbe; --gold:#f4c382; --line:#77598566; --panel:#1b1324; }
+    :root { color-scheme:dark; --ink:#13110d; --paper:#f6ecde; --muted:#bab7af; --gold:#f4c382; --line:#7c756266; --panel:#211e16; }
     * { box-sizing:border-box; }
     [hidden] { display:none !important; }
-    body { margin:0; background:radial-gradient(ellipse at 77% 0,#342043 0,transparent 55%),var(--ink); color:var(--paper); font:14px/1.5 system-ui,sans-serif; min-height:100vh; }
+    body { margin:0; background:radial-gradient(ellipse at 77% 0,#3c3627 0,transparent 55%),var(--ink); color:var(--paper); font:14px/1.5 system-ui,sans-serif; min-height:100vh; }
     a,button { color:inherit; }
     a { text-underline-offset:3px; }
     button,input,select,textarea { font:inherit; }
@@ -29,20 +29,20 @@
     .account-controls { display:flex; flex-direction:column; align-items:stretch; gap:3px; text-align:center; }
     .points { font-size:12px; color:var(--muted); white-space:nowrap; }
     .points strong { font-size:14px; color:var(--gold); }
-    .button { min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:7px 13px; color:var(--gold); background:#1a1221; border:1px solid #a7805794; text-decoration:none; font-weight:750; }
+    .button { min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:7px 13px; color:var(--gold); background:#1e1c15; border:1px solid #a7805794; text-decoration:none; font-weight:750; }
     .button:hover { border-color:var(--gold); }
-    .primary { background:var(--gold); color:#1b1020; }
+    .primary { background:var(--gold); color:#1d1a13; }
     .page-title { display:flex; align-items:end; justify-content:space-between; gap:12px; padding:clamp(26px,5vw,52px) 0 20px; }
     h1 { margin:0; font:400 clamp(37px,7vw,69px)/.98 Georgia,serif; letter-spacing:-.045em; }
     .page-title p { margin:8px 0 0; color:var(--muted); }
     .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(205px,270px); gap:14px; align-items:start; }
     .panel { background:var(--panel); border:1px solid var(--line); }
-    .panel-heading { margin:0; padding:12px 15px; background:linear-gradient(95deg,#3a2345,#271935); border-bottom:1px solid var(--line); color:var(--gold); font-size:13px; font-weight:800; letter-spacing:.045em; }
+    .panel-heading { margin:0; padding:12px 15px; background:linear-gradient(95deg,#3e392a,#2f2b1f); border-bottom:1px solid var(--line); color:var(--gold); font-size:13px; font-weight:800; letter-spacing:.045em; }
     .panel-heading button { border:0; padding:0; background:none; color:inherit; }
     table { width:100%; border-collapse:collapse; table-layout:fixed; }
     th,td { border-bottom:1px solid var(--line); padding:10px 9px; text-align:left; overflow-wrap:anywhere; }
-    thead th { background:#140e1c; color:var(--muted); font-size:11px; font-weight:650; }
-    tbody tr:nth-child(even) { background:#17101f; }
+    thead th { background:#191711; color:var(--muted); font-size:11px; font-weight:650; }
+    tbody tr:nth-child(even) { background:#1c1a13; }
     tbody tr:last-child > * { border-bottom:0; }
     .category { display:grid; grid-template-columns:24px 1fr; gap:10px; text-align:left; }
     .category svg { width:24px; height:24px; margin-top:3px; color:#cc9e69; }
@@ -64,7 +64,7 @@
     .thread h3 { margin:0 0 5px; font-size:17px; overflow-wrap:anywhere; }
     .thread p { margin:9px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
     dialog { width:min(480px,calc(100% - 28px)); padding:18px; color:var(--paper); background:var(--panel); border:1px solid var(--gold); }
-    dialog::backdrop { background:#08060bbd; }
+    dialog::backdrop { background:#0a0907bd; }
     .dialog-title { display:flex; justify-content:space-between; align-items:center; gap:10px; }
     .dialog-title h2 { margin:0; font:400 27px/1.1 Georgia,serif; }
     form { display:grid; gap:10px; margin-top:16px; }
@@ -90,6 +90,9 @@
     }
   </style>
   <style>body[data-members-only] { visibility:hidden; }</style>
+  <link rel="stylesheet" href="clan-gold.css">
+  <script src="clan-routes.js"></script>
+  <script src="clan-embed.js"></script>
 </head>
 <body data-members-only="Forums.html">
   <div id="fireflies" aria-hidden="true"></div>

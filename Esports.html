@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#080808">
   <meta name="description" content="H.O.U.R. Esports is a competitive Call of Duty community built on Honor, Overcome, Unity, and Respect.">
   <title>H.O.U.R. Clan | Our Time Starts Now</title>
-  <link rel="stylesheet" href="esports.css?v=championship">
-  <script src="esports.js?v=launch" defer></script>
+  <link rel="stylesheet" href="esports.css?v=clan-shell">
+  <script src="clan-routes.js" defer></script>
+  <script src="clan-shell.js" defer></script>
+  <script src="esports.js?v=clan-shell" defer></script>
   <script src="arena-hero.js?v=gold-trail" defer></script>
   <script src="background-music.js" defer></script>
 </head>
@@ -18,13 +20,18 @@
     <header class="site-header">
       <a class="brand" href="#home"><span class="header-glass" aria-hidden="true"></span><span class="header-name">HOUR Clan</span></a>
       <nav class="site-nav" aria-label="Esports navigation">
-        <a href="#home" aria-current="page">Home</a><a href="#about">About Us</a>
-        <a href="#partners">Partners</a><a href="Shop.html" data-shop-link>Shop</a>
+        <a href="#home" aria-current="page">Home</a><a href="#match-center">Match Center</a>
+        <a href="#forums">Forums</a><a href="#events">Events</a>
+        <a href="#about">About Us</a><a href="#partners">Partners</a><a href="Shop.html" data-shop-link>Shop</a>
       </nav>
       <a class="button outline join" href="Account.html" data-account-preview>Account</a>
     </header>
 
     <main id="main" tabindex="-1">
+      <section id="clan-workspace" aria-label="Clan workspace" hidden>
+        <p id="clan-view-status" role="status"></p>
+        <iframe id="clan-view-frame" title="Clan workspace" allow="payment; clipboard-write"></iframe>
+      </section>
       <section id="home" data-view aria-labelledby="home-title">
         <div class="panel hero arena-hero">
           <div class="arena-art" aria-hidden="true">
@@ -172,8 +179,7 @@
       <a class="brand" href="#home">H.O.U.R. Esports</a>
       <nav aria-label="Clan links">
         <a href="#about">About</a><a href="Account.html">Account</a><a href="Bounties.html">Bounties</a>
-        <a href="Challenger.html">Challenger</a><a href="/Discord">Discord</a>
-        <a href="index.html?classic=1#home">Classic Hourglass</a>
+        <a href="Match-Center.html#challenge">Challenge</a><a href="/Discord">Discord</a>
       </nav>
     </footer>
   </div>

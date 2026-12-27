@@ -517,7 +517,11 @@
       status.hidden = false;
       return;
     }
-    location.assign('Cassino.html');
+    if (window.top!==window && new URLSearchParams(location.search).get('embed')==='1') {
+      window.top.location.hash = '#cassino';
+    } else {
+      location.assign('Cassino.html');
+    }
   });
   $('#matches-back').addEventListener('click',() => { page--; void loadMatches(); });
   $('#matches-more').addEventListener('click',() => { page++; void loadMatches(); });
