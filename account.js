@@ -3,7 +3,7 @@
   const accountUrl = 'https://hourclan.com/Account.html';
   const publishableKey = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 
-  async function observe({button, points, dailyHost, onSession, onReady, onError, onDailyStatus, verifyMember=false}) {
+  async function observe({button, points, dailyHost, onSession, onReady, onError, onDailyStatus, verifyMember=false, sessionOnly=false}) {
     const memberPage = document.body.dataset.membersOnly;
     function sendToLogin() {
       const params = new URLSearchParams(location.search);
@@ -33,7 +33,7 @@
       return;
     }
 
-    const balance = points.querySelector('strong');
+    const balance = points?.querySelector('strong');
     let user = null;
     let balanceRequest = 0;
 
@@ -125,6 +125,10 @@
         const changed = user?.id !== next?.id;
         user = next;
         if (button) button.textContent = user ? 'Account' : 'Login';
+        if (sessionOnly) {
+          if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
+          return;
+        }
         points.hidden = !user;
         if (changed) {
           ++balanceRequest;

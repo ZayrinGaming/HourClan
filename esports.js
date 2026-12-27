@@ -11,6 +11,10 @@
   const navigation = [...document.querySelectorAll('.site-nav a')];
   function showView(focus = false) {
     const requested = location.hash.slice(1);
+    if (requested==='matches') {
+      location.replace('#match-center');
+      return;
+    }
     const hash = requested==='aboutus' ? 'about' : requested==='clan' ? 'classic?section=clan' : requested;
     if (hash==='main') return;
     const route = window.hourClanRoutes.parse('#'+hash);
@@ -29,4 +33,5 @@
   }
   addEventListener('hashchange',()=>showView(true));
   showView();
+  void window.hourClanAccount.observe({verifyMember:true,sessionOnly:true});
 })();

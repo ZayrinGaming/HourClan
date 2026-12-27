@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="esports.css?v=clan-shell">
   <script src="clan-routes.js" defer></script>
   <script src="clan-shell.js" defer></script>
-  <script src="esports.js?v=clan-shell" defer></script>
+  <script src="account.js?v=shop-access" defer></script>
+  <script src="esports.js?v=shop-access" defer></script>
   <script src="arena-hero.js?v=gold-trail" defer></script>
   <script src="background-music.js" defer></script>
 </head>
@@ -20,8 +21,8 @@
     <header class="site-header">
       <a class="brand" href="#home"><span class="header-glass" aria-hidden="true"></span><span class="header-name">HOUR Clan</span></a>
       <nav class="site-nav" aria-label="Esports navigation">
-        <a href="#home" aria-current="page">Home</a><a href="#match-center">Match Center</a>
-        <a href="#forums">Forums</a><a href="#events">Events</a>
+        <a href="#home" aria-current="page">Home</a><a href="#match-center" data-member-link hidden>Match Center</a>
+        <a href="#forums" data-member-link hidden>Forums</a><a href="#events" data-member-link hidden>Events</a>
         <a href="#about">About Us</a><a href="#partners">Partners</a><a href="Shop.html" data-shop-link>Shop</a>
       </nav>
       <a class="button outline join" href="Account.html" data-account-preview>Account</a>
@@ -64,7 +65,7 @@
         </div>
         <div class="actions">
           <a class="button" href="#team">Roster</a>
-          <a class="button outline" href="Match-Center.html">Match Center</a>
+          <a class="button outline" href="Match-Center.html" data-member-link hidden>Match Center</a>
           <a class="button outline" href="#news">Clan News</a>
         </div>
       </section>
@@ -74,7 +75,7 @@
           <p class="kicker">The Roster</p>
           <h2 id="team-title" tabindex="-1">Our team</h2>
           <p>Four competitors to be announced.</p>
-          <a class="button" href="#matches">View Matches <span aria-hidden="true">→</span></a>
+          <a class="button" href="#match-center" data-member-link hidden>View Matches <span aria-hidden="true">→</span></a>
         </div>
         <ul class="roster" aria-label="Starting roster slots">
           <li><div class="portrait portrait-one" aria-hidden="true"></div><span>Player One · TBA</span></li>
@@ -90,8 +91,8 @@
           <h2 id="matches-title" tabindex="-1">Match <em>center</em></h2>
           <p>Follow upcoming events and catch up on clan match results.</p>
           <div class="actions">
-            <a class="button" href="Events.html">Schedule <span aria-hidden="true">→</span></a>
-            <a class="button outline" href="Match-Center.html#results">Match Results</a>
+            <a class="button" href="Events.html" data-member-link hidden>Schedule <span aria-hidden="true">→</span></a>
+            <a class="button outline" href="Match-Center.html#results" data-member-link hidden>Match Results</a>
           </div>
         </div>
         <div class="match-board">
@@ -105,7 +106,7 @@
           <p class="kicker">Team News &amp; Updates</p>
           <h2 id="news-title" tabindex="-1">News</h2>
           <p>Team updates and announcements from H.O.U.R. Esports.</p>
-          <a class="button" href="Forums.html">View Forums <span aria-hidden="true">→</span></a>
+          <a class="button" href="Forums.html" data-member-link hidden>View Forums <span aria-hidden="true">→</span></a>
         </div>
         <div class="news-grid">
           <article class="news-lead">
@@ -179,7 +180,7 @@
       <a class="brand" href="#home">H.O.U.R. Esports</a>
       <nav aria-label="Clan links">
         <a href="#about">About</a><a href="Account.html">Account</a><a href="Bounties.html">Bounties</a>
-        <a href="Match-Center.html#challenge">Challenge</a><a href="/Discord">Discord</a>
+        <a href="Match-Center.html#challenge" data-member-link hidden>Challenge</a><a href="/Discord">Discord</a>
       </nav>
     </footer>
   </div>

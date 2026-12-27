@@ -388,6 +388,11 @@
       member = user;
       const current = ++revision;
       ownedBadges = new Set();
+      if (!member) {
+        ++catalogLoad;
+        rewards = [];
+        catalogStatus.textContent = '';
+      }
       owner = false;
       editable = [];
       pending.clear();

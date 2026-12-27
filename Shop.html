@@ -99,12 +99,11 @@
   </style>
   <link rel="stylesheet" href="clan-points-shop.css?v=badges">
   <link rel="stylesheet" href="shop-drop.css">
-  <style>body[data-members-only] { visibility:hidden; }</style>
   <link rel="stylesheet" href="clan-gold.css">
   <script src="clan-routes.js"></script>
   <script src="clan-embed.js"></script>
 </head>
-<body data-members-only="Shop.html">
+<body>
   <div class="site">
     <header class="shop-header">
       <a class="brand" id="shop-brand" href="/"><span class="shop-hourglass" aria-hidden="true"></span><span>HOUR CLAN</span></a>
@@ -129,7 +128,7 @@
           </div>
         </div>
         <div class="shop-catalog-wrap">
-          <section class="vault-banner" aria-labelledby="vault-banner-title">
+          <section class="vault-banner" aria-labelledby="vault-banner-title" data-member-link hidden>
             <span class="shop-hourglass" aria-hidden="true"></span>
             <h2 id="vault-banner-title">The Vault</h2>
             <p>Use earned Clan Points for member rewards</p>
@@ -213,7 +212,7 @@
               </div>
             </a>
           </article>
-          <article class="product" id="product-clan-shop" data-category="Apparel" data-member-catalog>
+          <article class="product" id="product-clan-shop" data-category="Apparel" data-member-catalog hidden>
             <a class="product-card" href="Shop.html?product=birthday-tee" aria-labelledby="birthday-title" aria-describedby="birthday-summary">
               <div class="product-media">
                 <img class="product-photo" id="birthday-cover" alt="" referrerpolicy="no-referrer" hidden>
@@ -386,8 +385,8 @@
       <button class="button primary" type="submit">Redeem with Clan-Points</button>
     </form>
   </dialog>
-  <script src="account.js?v=founders-puzzle"></script>
-  <script src="clan-points-shop.js?v=badges"></script>
+  <script src="account.js?v=shop-access"></script>
+  <script src="clan-points-shop.js?v=shop-access"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const shopQuery = new URLSearchParams(location.search);
@@ -427,23 +426,37 @@
     let galleryPhotos = [];
     let galleryTitle = '';
     let hasMerchDrops = false;
+    let shopMember;
+    let settingsRequest = 0;
     const catalogFilters = [...document.querySelectorAll('[data-filter]')];
     let activeCategory = '';
 
     function showShopView() {
       const destination = location.hash.slice(1);
-      $('.site').classList.toggle('product-page',Boolean(productPage));
-      $('#product-page').hidden = !productPage;
       const managingRewards = !destination && shopQuery.get('rewards') === 'manage';
+      const wantsVault = destination === 'clan-points-shop' || destination.startsWith('reward-') || managingRewards;
+      const memberProduct = productPage === 'birthday-tee';
+      const productVisible = Boolean(productPage && (!memberProduct || shopMember));
+      $('.site').classList.toggle('product-page',productVisible);
+      $('#product-page').hidden = !productVisible;
+      if (shopMember === null && !previewShop && (wantsVault || memberProduct)) {
+        const params = new URLSearchParams(location.search);
+        const embedded = window.top!==window && params.get('embed')==='1';
+        params.delete('embed');
+        const back = 'Shop.html'+(params.size ? '?'+params : '')+location.hash;
+        const query = '?return='+encodeURIComponent(back);
+        if (embedded) window.top.location.replace('/#account'+query);
+        else location.replace('Account.html'+query);
+      }
       let section = 'merch-shop';
-      if (destination === 'merch-drops' && !previewShop) {
+      if (destination === 'merch-drops' && shopMember) {
         section = 'merch-drops';
-      } else if (destination === 'clan-points-shop' || destination.startsWith('reward-') || managingRewards) {
+      } else if (wantsVault && shopMember) {
         section = 'clan-points-shop';
       }
 
       for (const panelId of ['merch-shop','merch-drops','clan-points-shop']) {
-        document.getElementById(panelId).hidden = Boolean(productPage) || panelId !== section;
+        document.getElementById(panelId).hidden = productVisible || panelId !== section;
       }
       $('#merch-drops-link').hidden = !hasMerchDrops;
       if (!productPage && (destination.startsWith('product-') || destination.startsWith('reward-'))) {
@@ -505,6 +518,7 @@
     function filterMerch() {
       for (const product of document.querySelectorAll('#merch-shop [data-category]')) {
         product.hidden = (previewShop && product.hasAttribute('data-member-catalog')) ||
+          (product.id === 'product-clan-shop' && !shopMember) ||
           Boolean(activeCategory && activeCategory !== product.dataset.category);
       }
       for (const filter of catalogFilters) {
@@ -569,8 +583,9 @@
     }
 
     async function loadShopSettings() {
+      const request = ++settingsRequest;
       const {data,error} = await client.from('shop_settings').select(tableFields.join(',')).eq('id',rowId).maybeSingle();
-      if (!error && data) {
+      if (request===settingsRequest && shopMember && !error && data) {
         applyPublished(data);
       }
     }
@@ -656,19 +671,29 @@
       $('#shop-about').href = 'Esports.html?preview=1#about';
       $('#shop-partners').href = 'Esports.html?preview=1#partners';
       $('#shop-nav').href = 'Shop.html?preview=1';
-      $('#reward-catalog-status').textContent = 'Members can redeem Clan Points here after signing in.';
-      delete document.body.dataset.membersOnly;
     } else {
+      let refreshPoints;
       void window.hourClanAccount.observe({
-        button:$('#account'), points:$('#points'),
+        button:$('#account'), points:$('#points'), verifyMember:true,
         onSession(user) {
+          shopMember = user ?? null;
+          if (shopMember) {
+            window.hourClanRewards.connect(client,refreshPoints);
+            void loadShopSettings();
+          } else {
+            ++settingsRequest;
+            published = shopDefaults;
+            renderProduct();
+            if (productPage==='birthday-tee') renderDetails();
+          }
+          filterMerch();
+          showShopView();
           void loadMerchDrops(user);
           void window.hourClanRewards.session(user);
         },
-        onReady(shopClient,refreshPoints) {
+        onReady(shopClient,refreshBalance) {
           client = shopClient;
-          window.hourClanRewards.connect(shopClient,refreshPoints);
-          void loadShopSettings();
+          refreshPoints = refreshBalance;
         }
       });
     }
