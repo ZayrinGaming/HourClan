@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#100b15">
+  <meta name="theme-color" content="#080808">
   <title>Account | H.O.U.R. Clan</title>
   <link rel="stylesheet" href="clan-profile.css?v=dashboard">
   <style>
@@ -48,18 +48,19 @@
     .section-access label { display:flex; align-items:center; gap:5px; }
     .section-access input { width:auto; accent-color:var(--gold); }
   </style>
+  <link rel="stylesheet" href="player-hq.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="index.html#home" aria-label="H.O.U.R. Clan home">H.O.U.R. CLAN</a>
+  <header class="hq-header">
+    <a class="brand" href="/" aria-label="H.O.U.R. Clan home"><span class="hq-hourglass" aria-hidden="true"></span><span>HOUR Clan</span></a>
     <nav aria-label="Clan navigation">
-      <a href="index.html#home">Home</a><a hidden data-member-link href="Forums.html">Forums</a><a hidden data-member-link href="Bounties.html">Bounties</a><a hidden data-member-link href="Challenger.html">Challenger</a><a hidden data-member-link href="Events.html">Events</a><a href="Sponsors.html">Partners</a><a hidden data-member-link href="Shop.html">Shop</a>
-    <a data-guest-link href="index.html#aboutus">About Us</a></nav>
+      <a href="/">Home</a><a href="Esports.html#about">About Us</a><a href="Esports.html#partners">Partners</a><a href="Shop.html">Shop</a>
+    </nav>
+    <div class="hq-header-account"><a class="button" href="Account.html" aria-current="page">Account</a><span id="daily-account-action"></span></div>
   </header>
   <main aria-labelledby="account-title">
     <div class="daily-account-title">
       <h1 id="account-title">Login</h1>
-      <span id="daily-account-action"></span>
     </div>
     <div data-account-forms hidden></div>
     <output id="login-status" role="status"></output>
@@ -69,12 +70,37 @@
         <a href="#admin" id="account-admin-tab" hidden>Admin</a>
         <a href="#shop-admin" id="account-shop-tab" hidden>Shop Announcements</a>
       </nav>
-      <div id="account-member-view" class="account-member-view">
+      <div id="account-member-view" class="account-member-view" data-hq-view="dashboard">
+      <section class="hq-banner" aria-labelledby="profile-heading">
+        <div class="hq-profile-art">
+          <span class="profile-avatar" id="profile-avatar-placeholder" aria-hidden="true"></span>
+          <img class="profile-avatar" id="profile-avatar" width="144" height="144" alt="" hidden>
+        </div>
+        <div class="hq-identity">
+          <p class="hq-kicker">Player HQ</p>
+          <h2 id="profile-heading">My profile</h2>
+          <p id="profile-tag"></p>
+          <p id="hq-member-since" hidden></p>
+          <p id="hq-rank" class="hq-rank" hidden></p>
+          <a id="own-profile-link" href="Account.html" hidden>Back to my profile</a>
+        </div>
+        <div class="hq-balance" data-hq-own>
+          <p id="points" hidden><strong>-</strong> Clan Points</p>
+          <a class="button hq-outline" href="Shop.html#clan-points-shop">Redeem Points</a>
+        </div>
+      </section>
+      <nav class="hq-navigation" aria-label="Player HQ">
+        <a href="#profile" data-hq-tab="dashboard" aria-current="page">Dashboard</a>
+        <a href="#wall" data-hq-tab="wall">Clan Wall</a>
+        <a href="#arena" data-hq-tab="arena" data-hq-own>The Arena</a>
+        <a href="#vault" data-hq-tab="vault" data-hq-own>The Vault</a>
+        <a href="#leaderboard" data-hq-tab="leaderboard" data-hq-own>Leaderboard</a>
+        <a href="#settings" data-hq-tab="settings">Settings</a>
+      </nav>
       <div class="account-sidebar">
         <div class="account-overview">
         <div id="account-identity">
       <p id="profile-name"></p>
-      <p id="points" hidden>Clan-Points <strong>-</strong></p>
       <p class="timekeeper-badge" id="timekeeper-badge" hidden>✦ Timekeeper</p>
       <a id="timekeeper-wallpaper" href="hour-clan-secret-wallpaper.webp" download hidden>Download your Timekeeper wallpaper</a>
       <div class="account-actions">
@@ -82,13 +108,8 @@
         <button class="button" id="sign-out" type="button">Sign out</button>
       </div>
       </div>
-        <section class="clan-section" id="clan-profile" aria-labelledby="profile-heading" hidden>
-          <a id="own-profile-link" href="Account.html" hidden>Back to my profile</a>
-          <div class="profile-heading-row">
-            <span class="profile-avatar" id="profile-avatar-placeholder" aria-hidden="true"></span>
-            <img class="profile-avatar" id="profile-avatar" width="88" height="88" alt="" hidden>
-            <div><h2 id="profile-heading">My profile</h2><p id="profile-tag"></p></div>
-          </div>
+        <section class="clan-section" id="clan-profile" aria-labelledby="profile-settings-title" hidden>
+          <h2 id="profile-settings-title">Profile settings</h2>
           <p id="profile-bio" class="bio"></p>
           <p id="profile-feedback" role="status"></p>
           <details id="profile-edit" hidden>
@@ -158,14 +179,19 @@
         </div>
       </div>
         <section class="clan-section" id="clan-wall" aria-labelledby="wall-title" hidden>
-          <h2 id="wall-title">Profile wall</h2>
+          <h2 id="wall-title" class="hq-section-title">Clan Wall</h2>
+          <div class="hq-wall-tabs" role="group" aria-label="Wall feed">
+            <button class="button" type="button" data-wall-filter="posts" aria-pressed="true">Wall Posts</button>
+            <button class="button" type="button" data-wall-filter="news" aria-pressed="false">Clan News</button>
+            <a href="Forums.html">Forums</a>
+          </div>
           <form id="wall-form">
-            <label>Message <textarea name="message" rows="4" maxlength="600" placeholder="Write a wall post"></textarea></label>
-            <div class="wall-attachments">
+            <label class="hq-compose"><span class="hq-visually-hidden">Message</span><textarea name="message" rows="2" maxlength="600" placeholder="Share an update…"></textarea></label>
+            <details class="hq-attachments"><summary>Add a sticker or photo</summary><div class="wall-attachments">
               <label>Sticker or emote <select name="reaction"><option value="">Choose an emote</option><option value="⏳">⏳ Hourglass</option><option value="🏆">🏆 Trophy</option><option value="🔥">🔥 Fire</option><option value="👏">👏 Applause</option><option value="💜">💜 Purple heart</option><option value="🎉">🎉 Celebrate</option><option value="🎂">🎂 Birthday cake</option></select></label>
               <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-            </div>
-            <button class="button primary" type="submit">Post to wall</button>
+            </div></details>
+            <button class="button primary" type="submit">Post</button>
             <output id="wall-status" role="status"></output>
           </form>
           <section class="wall-feed" aria-labelledby="wall-feed-title">
@@ -180,7 +206,44 @@
               <ul id="wall-event-items"></ul>
             </details>
           </section>
+          <section id="hq-news" class="wall-feed hq-news" aria-label="Clan News" hidden></section>
         </section>
+        <aside class="hq-panels" data-hq-own aria-label="Clan activity and rewards">
+          <section class="hq-card" id="hq-missions" aria-labelledby="hq-missions-title">
+            <h2 class="hq-section-title" id="hq-missions-title">Daily Missions</h2>
+            <ul class="hq-missions">
+              <li><span class="hq-check" id="hq-check-icon" aria-hidden="true"></span><strong>Daily check-in</strong><span id="hq-check-status" role="status">Checking…</span></li>
+              <li><span class="hq-check" aria-hidden="true"></span><strong>Play a 1v1</strong><a href="Challenger.html">Challenge</a></li>
+            </ul>
+            <a class="hq-text-link" href="Events.html">Browse community events</a>
+          </section>
+          <section class="hq-card" id="hq-arena" aria-labelledby="hq-arena-title">
+            <h2 class="hq-section-title" id="hq-arena-title">The Arena</h2>
+            <p id="hq-arena-status" role="status">Loading matches…</p>
+            <ul class="hq-list" id="hq-matches"></ul>
+            <div class="account-actions">
+              <a class="button primary" href="Challenger.html">Challenge a player</a>
+              <a class="button" href="Bounties.html">Match results</a>
+            </div>
+          </section>
+          <section class="hq-card" id="hq-vault" aria-labelledby="hq-vault-title">
+            <h2 class="hq-section-title" id="hq-vault-title">Rewards Locker</h2>
+            <div class="hq-reward" id="hq-reward-content" hidden>
+              <span class="hq-hourglass" aria-hidden="true"></span>
+              <img id="hq-reward-image" alt="" hidden>
+              <div><h3 id="hq-reward-name"></h3><p id="hq-reward-price"></p></div>
+              <a class="button hq-outline" id="hq-reward-link" href="Shop.html#clan-points-shop">Redeem</a>
+            </div>
+            <p id="hq-vault-status" role="status">Loading rewards…</p>
+            <a class="hq-text-link" href="Shop.html#clan-points-shop">Open the Vault</a>
+          </section>
+          <section class="hq-card" id="hq-leaderboard" aria-labelledby="hq-leaderboard-title">
+            <h2 class="hq-section-title" id="hq-leaderboard-title">Leaderboard</h2>
+            <p id="hq-leaderboard-status" role="status">Loading 1v1 standings…</p>
+            <ol class="hq-standings" id="hq-standings"></ol>
+            <a class="hq-text-link" href="Bounties.html">Full 1v1 records</a>
+          </section>
+        </aside>
       </div>
       <section id="account-admin-view" class="account-admin-view" aria-labelledby="account-admin-heading" hidden>
       <h2 id="account-admin-heading" tabindex="-1">Admin</h2>
@@ -272,10 +335,11 @@
       </section>
     </div>
   </main>
-  <script src="account.js?v=founders-puzzle"></script>
+  <script src="account.js?v=player-hq"></script>
   <script src="gaming-accounts.js?v=discord-challenges"></script>
   <script src="event-rsvps.js"></script>
-  <script src="clan-profile.js?v=birthday-calendar"></script>
+  <script src="clan-profile.js?v=player-hq"></script>
+  <script src="player-hq.js"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
@@ -788,8 +852,11 @@
     }
 
     window.hourClanAccount.connect({
-      points:$('#points'), profile:$('#profile'), dailyHost:$('#daily-account-action'), onSession(user) {
-        window.hourClanProfile.sync(client,user);
+      points:$('#points'), profile:$('#profile'), dailyHost:$('#daily-account-action'),
+      onDailyStatus:window.hourClanHQ.dailyStatus,
+      onSession(user) {
+        window.hourClanHQ.sync(client,user);
+        window.hourClanProfile.sync(client,user,window.hourClanHQ.profileLoaded);
         void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);
         void loadEarnedRewards(user).catch(()=>{});

@@ -19,6 +19,7 @@
   let peopleRequest = 0;
   let wallRequest = 0;
   let eventsRequest = 0;
+  let profileLoaded;
 
   function element(tag,value) {
     const node = document.createElement(tag);
@@ -119,6 +120,7 @@
     $('#clan-wall').hidden = !data;
     $('#profile-edit').hidden = !data || !own;
     $('#profile-rsvps').hidden = !data || !own;
+    profileLoaded?.(data,own);
     if (!data) return;
     const picture = client.from('clan_profile_pictures').select('photo').eq('user_id',viewed).maybeSingle();
     void picture.then(({data:avatar}) => {
@@ -328,7 +330,7 @@
   document.addEventListener('visibilitychange',() => { if (!document.hidden) void loadEvents(); });
 
   window.hourClanProfile = {
-    sync(accountClient,user) {
+    sync(accountClient,user,onProfileLoaded) {
       ++revision; ++wallRequest; ++peopleRequest; ++eventsRequest;
       $('#wall-rsvps').hidden = true;
       $('#wall-rsvps').open = true;
@@ -342,6 +344,7 @@
       $('#profile-avatar-status').textContent = '';
       client = accountClient;
       signedIn = user;
+      profileLoaded = onProfileLoaded;
       section.hidden = !user;
       if (!user) return;
       viewed = target && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(target) ? target : user.id;

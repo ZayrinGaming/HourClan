@@ -9,6 +9,7 @@
     for (const shop of document.querySelectorAll('[data-shop-link]')) {
       shop.href = 'Shop.html?preview=1';
     }
+    document.querySelector('[data-account-preview]').href = 'Account-preview.html';
   }
 
   const views = [...document.querySelectorAll('[data-view]')];

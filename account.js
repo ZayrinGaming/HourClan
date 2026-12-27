@@ -3,7 +3,7 @@
   const accountUrl = 'https://hourclan.com/Account.html';
   const publishableKey = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 
-  async function observe({button, points, dailyHost, onSession, onReady, onError, verifyMember=false}) {
+  async function observe({button, points, dailyHost, onSession, onReady, onError, onDailyStatus, verifyMember=false}) {
     const memberPage = document.body.dataset.membersOnly;
     const loginUrl = () => 'Account.html?return='+encodeURIComponent(memberPage+location.search+location.hash);
     const sendToLogin = () => location.replace(loginUrl());
@@ -69,11 +69,13 @@
         checkedDate = today;
         dailyData = data;
         dailyPopup?.sync(true,dailyData);
+        onDailyStatus?.(dailyData);
         if (data.claimed_now) void refreshBalance();
       } catch {
         if (dailyRequest===ticket) {
           dailyData = null;
           dailyPopup?.sync(true,dailyData);
+          onDailyStatus?.(dailyData);
         }
       } finally {
         if (dailyRequest===ticket) dailyRequest = undefined;
@@ -121,6 +123,7 @@
           balance.textContent = '-';
           dailyRequest = checkedDate = dailyData = undefined;
           showDailyPopup();
+          onDailyStatus?.(dailyData);
         }
         if (user) void refreshBalance();
         if (user) void checkIn();
@@ -138,7 +141,7 @@
     });
   }
 
-  function connect({points, profile, dailyHost, onSession, onReady}) {
+  function connect({points, profile, dailyHost, onSession, onReady, onDailyStatus}) {
     const title = document.querySelector('#account-title');
     const name = document.querySelector('#profile-name');
     const status = document.querySelector('#login-status');
@@ -254,7 +257,7 @@
 
     status.textContent = 'Loading account service…';
     void observe({
-      points,dailyHost,
+      points,dailyHost,onDailyStatus,
       onReady(accountClient,refreshBalance) {
         client = accountClient;
         status.textContent = '';
