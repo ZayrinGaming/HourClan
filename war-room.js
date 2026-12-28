@@ -20,7 +20,6 @@
   const betSubmit = betForm.querySelector('button');
   const betStatus = $('#match-bet-status');
   const bountyMode = $('#bounty-mode');
-  const cassinoTag = $('#cassino-dog-tag');
   const pointFormat = new Intl.NumberFormat('en-US');
   let bountyBusy = false;
   let bountyPending;
@@ -504,25 +503,6 @@
   }
 
   $('#player-search').addEventListener('input',renderPlayers);
-  cassinoTag.addEventListener('click',()=>{
-    if (!session) return;
-    try {
-      sessionStorage.setItem('hourclan:cassino-entry',JSON.stringify({
-        memberId:session.id,
-        expiresAt:Date.now()+60000
-      }));
-    } catch {
-      const status = $('#cassino-entry-status');
-      status.textContent = 'The Casino entrance needs browser storage. Enable it and try the tag again.';
-      status.hidden = false;
-      return;
-    }
-    if (window.top!==window && new URLSearchParams(location.search).get('embed')==='1') {
-      window.top.location.hash = '#cassino';
-    } else {
-      location.assign('Cassino.html');
-    }
-  });
   $('#matches-back').addEventListener('click',() => { page--; void loadMatches(); });
   $('#matches-more').addEventListener('click',() => { page++; void loadMatches(); });
   function refreshVisibleBounties() {
@@ -558,7 +538,6 @@
         $('#match-bet-results').hidden = true;
       }
       session = user;
-      cassinoTag.hidden = !user;
       bountyBusy = false;
       bountyPending = undefined;
       if (user) void loadBountyPots();

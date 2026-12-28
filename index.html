@@ -53,16 +53,6 @@
     .readout small { display:block; color:var(--muted); line-height:1.3; font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
     .readout time { display:block; color:var(--gold); font:16px/1.6 ui-monospace,monospace; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
     .flip svg { width:14px; height:14px; color:var(--gold); }
-    :root[data-storm] { --ink:#080808; --paper:#f6f5f2; --gold:#f7cf80; --muted:#d0c5af; --line:#c39b524a; }
-    :root[data-storm] body::before { background:radial-gradient(ellipse at 72% 49%,#392911 0%,#1a140a 34%,transparent 68%); }
-    :root[data-storm] .eyebrow::before { box-shadow:0 0 12px #f7cf8096; }
-    :root[data-storm] h1 em { text-shadow:0 0 44px #d3933973; }
-    :root[data-storm] .enter { background:linear-gradient(110deg,#c99339,#ffe0a1); }
-    :root[data-storm] .enter:hover { background:#ffe5b3; }
-    :root[data-storm] .audio,:root[data-storm] .flip { background:#151109b8; }
-    :root[data-storm] .brand svg,:root[data-storm] .header-tools a { border-color:#bf975464; }
-    :root[data-storm] .orbits .dial { stroke:#dfb76b73; }
-    :root[data-storm] .orbits .guide { stroke:#b6965559; }
     .header-tools { display:flex; align-items:center; gap:8px; }
     .clan-nav { display:flex; flex-wrap:wrap; gap:clamp(12px,2vw,31px); }
     .clan-nav a { color:var(--muted); text-decoration:none; padding:9px 0; font-size:11px; font-weight:760; letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid transparent; }
@@ -143,7 +133,7 @@
     @keyframes turn-glass { to { transform:rotate(180deg) scale(.78); } }
   </style>
   <link rel="stylesheet" href="clan-gold.css">
-  <script src="clan-routes.js"></script>
+  <script src="clan-routes.js?v=retired-games"></script>
   <script src="clan-embed.js"></script>
 </head>
 <body>
@@ -226,7 +216,7 @@
     </main>
     <footer><span>H.O.U.R. Clan</span><a href="#aboutus">About Us</a><a href="#home">Home</a></footer>
   </div>
-  <script src="account.js?v=founders-puzzle"></script>
+  <script src="account.js?v=retired-games"></script>
   <script>
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const fireflyCanvas = document.querySelector('#fireflies');
@@ -269,11 +259,6 @@
     let zeroSince = null;
     let flip = null;
     let shownSeconds = 60;
-    let manualFlips = 0;
-    let stormMode = false;
-    let stormRevealAt = null;
-    let lightning = null;
-    const lightningDuration = 1250;
 
     function fit(canvas) {
       const {width,height} = canvas.getBoundingClientRect();
@@ -299,112 +284,28 @@
       return ((position+margin)%span+span)%span-margin;
     }
 
-    function drawFireflies(now=performance.now()) {
+    function drawFireflies() {
       if (!fireflyContext) return;
       const {width,height,ratio} = fireflySize;
       const ctx = fireflyContext;
       ctx.setTransform(ratio,0,0,ratio,0,0);
       ctx.clearRect(0,0,width,height);
-      const lights = stormMode ? fireflies.slice(0,24) : fireflies;
-      for (const firefly of lights) {
-        const x = stormMode ? firefly.x*width : wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
-        const y = stormMode ? firefly.y*height : wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
-        const alpha = stormMode ? .64 : motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45;
-        const aura = firefly.radius+(stormMode ? 10 : 12);
+      for (const firefly of fireflies) {
+        const x = wrapFirefly(firefly.x*width+fireflyTime*firefly.velocityX,width);
+        const y = wrapFirefly(firefly.y*height+fireflyTime*firefly.velocityY,height);
+        const alpha = motion.matches ? .55 : .55+Math.sin(fireflyTime*firefly.pulseRate+firefly.phase)*.45;
+        const aura = firefly.radius+12;
         const glow = ctx.createRadialGradient(x,y,0,x,y,aura);
-        const color = stormMode ? '229,169,58' : '255,230,80';
+        const color = '255,230,80';
         glow.addColorStop(0,`rgba(${color},${alpha*.75})`);
         glow.addColorStop(1,`rgba(${color},0)`);
         ctx.fillStyle = glow;
         ctx.fillRect(x-aura,y-aura,aura*2,aura*2);
-        ctx.fillStyle = stormMode ? '#ffe7a9' : `rgba(255,240,120,${alpha})`;
+        ctx.fillStyle = `rgba(255,240,120,${alpha})`;
         ctx.beginPath();
-        ctx.arc(x,y,stormMode ? firefly.radius*.55 : firefly.radius,0,Math.PI*2);
+        ctx.arc(x,y,firefly.radius,0,Math.PI*2);
         ctx.fill();
       }
-      if (lightning) drawLightning(ctx,width,height,now);
-    }
-
-    function lightningPath(from,to,steps,spread) {
-      return Array.from({length:steps+1},(_,index)=>{
-        if (index===0) return from;
-        if (index===steps) return to;
-        const progress = index/steps;
-        return [
-          from[0]+(to[0]-from[0])*progress+random(-spread,spread),
-          from[1]+(to[1]-from[1])*progress+random(-spread,spread)*.55
-        ];
-      });
-    }
-
-    function activateStorm() {
-      stormRevealAt = null;
-      lightning = null;
-      stormMode = true;
-      document.documentElement.dataset.storm = '';
-      hourglass.closest('.scene').setAttribute('aria-label','An hourglass with glowing gold sand pouring through its neck');
-    }
-
-    function strike(now) {
-      stormRevealAt = now+lightningDuration;
-      const rect = hourglass.getBoundingClientRect();
-      const x = Math.max(.2,Math.min(.86,(rect.left+rect.width*.5)/innerWidth));
-      const y = Math.max(.28,Math.min(.78,(rect.top+rect.height*.48)/innerHeight));
-      const bolts = [
-        lightningPath([x-.25,-.04],[x-.14,y*.82],14,.031),
-        lightningPath([1.015,.06],[x+.1,y],15,.027),
-        lightningPath([x+.18,1.02],[x+.13,y+.12],12,.021)
-      ];
-      const boltTravel = .43;
-      const traces = bolts.flatMap((bolt,boltIndex)=>{
-        const startsAt = boltIndex*.09;
-        const branches = [4,8].map((point,index)=>{
-          const [bx,by] = bolt[point];
-          return {
-            path:lightningPath([bx,by],[bx+(index ? .09 : -.10),by+.12],7,.016),
-            startsAt:startsAt+boltTravel*point/(bolt.length-1),
-            travel:.23,
-            branch:true
-          };
-        });
-        return [{path:bolt,startsAt,travel:boltTravel,branch:false},...branches];
-      });
-      lightning = {started:now,traces};
-    }
-
-    function drawLightning(ctx,width,height,now) {
-      const progress = (now-lightning.started)/lightningDuration;
-      ctx.save();
-      ctx.globalAlpha = (motion.matches ? .8 : .95)*Math.min(1,Math.max(0,(1-progress)*4));
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      for (const {path,startsAt,travel,branch} of lightning.traces) {
-        const visibleSegments = Math.min(path.length-1,(progress-startsAt)/travel*(path.length-1));
-        if (visibleSegments<=0) continue;
-        const last = Math.floor(visibleSegments);
-        const [x,y] = path[0];
-        ctx.beginPath();
-        ctx.moveTo(x*width,y*height);
-        for (let point=1;point<=last;point++) {
-          ctx.lineTo(path[point][0]*width,path[point][1]*height);
-        }
-        if (last<path.length-1) {
-          const portion = visibleSegments-last;
-          const [fromX,fromY] = path[last];
-          const [toX,toY] = path[last+1];
-          ctx.lineTo((fromX+(toX-fromX)*portion)*width,(fromY+(toY-fromY)*portion)*height);
-        }
-        ctx.strokeStyle = '#dabb69';
-        ctx.shadowColor = '#f9c771';
-        ctx.shadowBlur = motion.matches ? 13 : 24;
-        ctx.lineWidth = branch ? 2.6 : 6;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = '#fbf7ee';
-        ctx.lineWidth = branch ? 1 : 2.25;
-        ctx.stroke();
-      }
-      ctx.restore();
     }
 
     function bulb(direction) {
@@ -424,23 +325,18 @@
 
     function paintSand(ctx, chamber, edge, yStart, yEnd) {
       const material = ctx.createLinearGradient(0,yStart,0,yEnd);
-      material.addColorStop(0,stormMode ? '#ffe2a5' : '#ffdc90');
-      material.addColorStop(.14,stormMode ? '#ca943e' : '#edab58');
-      material.addColorStop(.57,stormMode ? '#96641d' : '#b76130');
-      material.addColorStop(1,stormMode ? '#53330c' : '#66343a');
+      material.addColorStop(0,'#ffdc90');
+      material.addColorStop(.14,'#edab58');
+      material.addColorStop(.57,'#b76130');
+      material.addColorStop(1,'#66343a');
       ctx.save();
       ctx.clip(chamber);
-      if (stormMode) {
-        ctx.shadowColor = '#e3a942';
-        ctx.shadowBlur = 20;
-      }
       ctx.fillStyle = material;
       ctx.fill(edge);
-      ctx.shadowBlur = 0;
       ctx.clip(edge);
       for (const [x,y,size,alpha] of grains) {
         if (y < yStart || y > yEnd) continue;
-        ctx.fillStyle = stormMode ? `rgba(255,216,146,${alpha})` : `rgba(255,217,151,${alpha})`;
+        ctx.fillStyle = `rgba(255,217,151,${alpha})`;
         ctx.fillRect(x,y,size,size*.8);
       }
       ctx.restore();
@@ -498,22 +394,22 @@
       ctx.rotate(angle);
 
       const aura = ctx.createRadialGradient(0,16,6,0,16,201);
-      aura.addColorStop(0,stormMode ? '#efad4673' : '#f7a25843');
-      aura.addColorStop(.55,stormMode ? '#ae722730' : '#e88b4120');
-      aura.addColorStop(1,stormMode ? '#ae722700' : '#e88b4100');
+      aura.addColorStop(0,'#f7a25843');
+      aura.addColorStop(.55,'#e88b4120');
+      aura.addColorStop(1,'#e88b4100');
       ctx.fillStyle = aura;
       ctx.fillRect(-215,-194,430,425);
 
       const glass = ctx.createLinearGradient(-100,-90,100,50);
-      glass.addColorStop(0,stormMode ? '#f6c37452' : '#e5ddc749');
+      glass.addColorStop(0,'#e5ddc749');
       glass.addColorStop(.19,'#cac2ae21');
       glass.addColorStop(.65,'#241f13a8');
-      glass.addColorStop(1,stormMode ? '#d99b4b60' : '#efb89655');
+      glass.addColorStop(1,'#efb89655');
       const rim = ctx.createLinearGradient(-100,-125,100,125);
-      rim.addColorStop(0,stormMode ? '#fff1c4' : '#ffe2be');
+      rim.addColorStop(0,'#ffe2be');
       rim.addColorStop(.42,'#beb7a4a0');
-      rim.addColorStop(.72,stormMode ? '#f1bb6ad9' : '#ffcc8dab');
-      rim.addColorStop(1,stormMode ? '#ffe0a7' : '#ffe3b2');
+      rim.addColorStop(.72,'#ffcc8dab');
+      rim.addColorStop(1,'#ffe3b2');
       for (const chamber of [upperBulb,lowerBulb]) {
         ctx.fillStyle = glass;
         ctx.fill(chamber);
@@ -547,15 +443,15 @@
 
       if (progress < 1) {
         ctx.save();
-        ctx.shadowColor = stormMode ? '#f3b44f' : '#ffb45e';
+        ctx.shadowColor = '#ffb45e';
         ctx.shadowBlur = 12*scale;
-        ctx.strokeStyle = stormMode ? '#ffde96bd' : '#ffd89d75';
+        ctx.strokeStyle = '#ffd89d75';
         ctx.lineWidth = 1.15;
         ctx.beginPath();
         ctx.moveTo(0,-2);
         ctx.quadraticCurveTo(1,tip*.55,0,tip);
         ctx.stroke();
-        ctx.fillStyle = stormMode ? '#ffefbc' : '#ffe2a6';
+        ctx.fillStyle = '#ffe2a6';
         for (const grain of fallingSand) {
           const portion = (grain.offset+seconds*1.7)%1;
           const x = grain.side*(1.6+portion*2.2);
@@ -628,10 +524,8 @@
       const elapsed = Math.min(Math.max(0,now-lastFireflyFrame),50)/1000;
       lastFireflyFrame = now;
       fireflyTime += elapsed*(motion.matches ? .65 : 1);
-      const revealStorm = stormRevealAt!==null && now>=stormRevealAt;
-      if (revealStorm) activateStorm();
-      drawFireflies(now);
-      if (!landing.hidden && (revealStorm || !motion.matches || flip || zeroSince !== null || now-lastGlassFrame >= 1000)) render(now);
+      drawFireflies();
+      if (!landing.hidden && (!motion.matches || flip || zeroSince !== null || now-lastGlassFrame >= 1000)) render(now);
       if (entry && now-entry.started >= spinLength) drawShatter(now);
       requestAnimationFrame(tick);
     }
@@ -645,7 +539,6 @@
     flipButton.addEventListener('click',() => {
       if (entry) return;
       const now = performance.now();
-      if (manualFlips<5 && ++manualFlips===5) strike(now);
       if (motion.matches) {
         resetGlass(now);
         render(now);

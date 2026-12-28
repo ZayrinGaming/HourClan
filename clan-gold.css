@@ -21,7 +21,6 @@ html[data-clan-legacy] .challenge-poster {
 }
 html[data-clan-legacy] .sponsor { background:linear-gradient(135deg,#2c2111,#141311 70%); }
 html[data-clan-legacy] #fireflies { display:none; }
-html[data-clan-page="casino"] main { background:radial-gradient(ellipse at 50% 0,#392a15,transparent 62%),#141311; }
 html[data-clan-page="classic"] body { background:radial-gradient(ellipse at 76% 39%,#231810,transparent 62%),#080808; }
 html[data-clan-page="join"] body { color:#fff7e9; }
 html[data-clan-page="join"] :is(.about,.partners,.latest,.news-card) { background:#141311; }

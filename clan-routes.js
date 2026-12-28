@@ -9,7 +9,6 @@
     bounties:['Bounties.html','Bounties'],
     sponsors:['Sponsors.html','Partners'],
     join:['Join.html','Join the Clan'],
-    cassino:['Cassino.html','Cassino'],
     classic:['index.html','Classic Hourglass']
   });
 

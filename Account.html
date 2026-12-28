@@ -14,7 +14,6 @@
     header { width:min(100% - 32px,1120px); min-height:76px; margin:auto; padding:10px 0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 24px; border-bottom:1px solid var(--line); }
     a { text-decoration:none; color:var(--gold); }
     .brand { font-weight:800; font-size:13px; letter-spacing:.18em; }
-    .timekeeper-badge { width:fit-content; padding:4px 9px; border:1px solid var(--line); color:var(--gold); }
     nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px clamp(12px,3vw,28px); }
     nav a { color:var(--muted); padding:5px 0; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
     nav a:hover,nav [aria-current] { color:var(--gold); }
@@ -50,7 +49,7 @@
   </style>
   <link rel="stylesheet" href="player-hq.css?v=characters">
   <link rel="stylesheet" href="clan-gold.css">
-  <script src="clan-routes.js"></script>
+  <script src="clan-routes.js?v=retired-games"></script>
   <script src="clan-embed.js"></script>
 </head>
 <body>
@@ -105,8 +104,6 @@
         <div class="account-overview">
         <div id="account-identity">
       <p id="profile-name"></p>
-      <p class="timekeeper-badge" id="timekeeper-badge" hidden>✦ Timekeeper</p>
-      <a id="timekeeper-wallpaper" href="hour-clan-secret-wallpaper.webp" download hidden>Download your Timekeeper wallpaper</a>
       <div class="account-actions">
         <a class="button primary" id="return-to-page" hidden></a>
         <button class="button" id="sign-out" type="button">Sign out</button>
@@ -350,7 +347,7 @@
       </section>
     </div>
   </main>
-  <script src="account.js?v=player-hq"></script>
+  <script src="account.js?v=retired-games"></script>
   <script src="gaming-accounts.js?v=clan-shell"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js?v=player-hq"></script>
@@ -853,19 +850,6 @@
       } catch { $('#signup-code-status').textContent = 'Select the code to copy it.'; }
     });
 
-    let rewardRequest = 0;
-    async function loadEarnedRewards(user) {
-      const revision = ++rewardRequest;
-      const badge = $('#timekeeper-badge');
-      const wallpaper = $('#timekeeper-wallpaper');
-      badge.hidden = wallpaper.hidden = true;
-      if (!user) return;
-      const {data,error} = await client.rpc('advance_clan_hunt',{discovery:'status'});
-      if (revision!==rewardRequest || error) return;
-      badge.hidden = !data?.badge;
-      wallpaper.hidden = !data?.wallpaper;
-    }
-
     window.hourClanAccount.connect({
       points:$('#points'), profile:$('#profile'), dailyHost:$('#daily-account-action'),
       onDailyStatus:window.hourClanHQ.dailyStatus,
@@ -874,7 +858,6 @@
         window.hourClanProfile.sync(client,user,window.hourClanHQ.profileLoaded);
         void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);
-        void loadEarnedRewards(user).catch(()=>{});
       },
       onReady(accountClient,refreshBalance) {
         client = accountClient;
