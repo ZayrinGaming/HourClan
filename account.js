@@ -3,7 +3,15 @@
   const accountUrl = 'https://hourclan.com/Account.html';
   const publishableKey = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 
-  async function observe({button, points, onSession, onReady, onError, verifyMember=false, sessionOnly=false}) {
+  const verifiedAge = user => Boolean(user?.app_metadata?.age_verified_at);
+
+  async function readAgeStatus() {
+    const response = await fetch('/api/account/age-verification/status',{cache:'no-store'});
+    if (!response.ok) throw new Error('Age verification is unavailable.');
+    return response.json();
+  }
+
+  async function observe({button, points, onSession, onReady, onError, verifyMember=false, sessionOnly=false, verificationPage=false}) {
     const memberPage = document.body.dataset.membersOnly;
     function sendToLogin() {
       const params = new URLSearchParams(location.search);
@@ -38,7 +46,7 @@
     let balanceRequest = 0;
 
     async function refreshBalance() {
-      if (!user) return;
+      if (!user || !balance) return;
       const request = ++balanceRequest;
       try {
         const {data,error} = await client.rpc('get_shop_clan_points');
@@ -52,6 +60,7 @@
     let revision = 0;
     let verifiedUser;
     let verifiedToken;
+    let ageRequired;
     if (ready) onReady?.(client,refreshBalance);
     client.auth.onAuthStateChange((event,session) => {
       const callback = ++revision;
@@ -70,7 +79,13 @@
           }
           next = verifiedUser?.id===next.id ? verifiedUser : null;
         }
-        if (memberPage && !next) {
+        if (next && !verifiedAge(next) && ageRequired!==true) {
+          try { ageRequired = (await readAgeStatus()).enabled===true; }
+          catch { /* The database still controls member permissions. */ }
+          if (callback!==revision) return;
+        }
+        const eligible = Boolean(next && (!ageRequired || verifiedAge(next)));
+        if (memberPage && !eligible) {
           document.body.dataset.membersOnly = memberPage;
           sendToLogin();
           return;
@@ -80,22 +95,22 @@
           onReady?.(client,refreshBalance);
         }
         if (memberPage) delete document.body.dataset.membersOnly;
-        for (const link of document.querySelectorAll('[data-member-link]')) link.hidden = !next;
+        for (const link of document.querySelectorAll('[data-member-link]')) link.hidden = !eligible;
         for (const link of document.querySelectorAll('[data-guest-link]')) link.hidden = Boolean(next);
-        const changed = user?.id !== next?.id;
+        const changed = user?.id !== next?.id || verifiedAge(user)!==verifiedAge(next);
         user = next;
         if (button) button.textContent = user ? 'Account' : 'Login';
         if (sessionOnly) {
-          if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
+          if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(verificationPage || eligible ? user : null,Boolean(ageRequired));
           return;
         }
-        points.hidden = !user;
+        if (points) points.hidden = !eligible;
         if (changed) {
           ++balanceRequest;
-          balance.textContent = '-';
+          if (balance) balance.textContent = '-';
         }
-        if (user) void refreshBalance();
-        if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(user);
+        if (eligible) void refreshBalance();
+        if (changed || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') onSession?.(verificationPage || eligible ? user : null,Boolean(ageRequired));
       },0);
     });
   }
@@ -105,13 +120,17 @@
     const name = document.querySelector('#profile-name');
     const status = document.querySelector('#login-status');
     const panel = document.querySelector('[data-account-forms]');
+    const agePanel = document.getElementById('account-age-check');
+    const ageStatus = document.getElementById('account-age-status');
+    let claimRequest;
+    let sessionRevision = 0;
+    let startedAgeRedirect = false;
     panel.innerHTML = `
       <form>
         <label>Email <input name="email" type="email" autocomplete="username" required></label>
         <label>Gamertag <input name="gamertag" maxlength="32" autocomplete="nickname" disabled required></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
         <label hidden>Unique Signup Code <input name="signup_code" type="text" autocomplete="off" maxlength="16" pattern="[0-9A-Fa-f]{16}" autocapitalize="characters" spellcheck="false" disabled required></label>
-        <a class="button" data-verify-age href="/api/account/age-verification/start" target="_top" hidden>Verify age with AgeVerif</a>
         <button class="button primary" type="submit">Sign in</button>
         <div class="account-actions">
           <button class="button" type="button" data-email-link>Email me a sign-in link</button>
@@ -123,38 +142,12 @@
     const submit = form.querySelector('[type="submit"]');
     const emailLink = form.querySelector('[data-email-link]');
     const mode = form.querySelector('[data-account-mode]');
-    const verifyAge = form.querySelector('[data-verify-age]');
     let client;
     let user = null;
     let creating = false;
     let busy = false;
-    let modeRevision = 0;
-
-    async function readAgeStatus() {
-      const response = await fetch('/api/account/age-verification/status',{cache:'no-store'});
-      if (!response.ok) throw new Error('Age verification is unavailable.');
-      return response.json();
-    }
-
-    async function showAgeStatus() {
-      const request = modeRevision;
-      try {
-        const {enabled,proof} = await readAgeStatus();
-        if (request!==modeRevision || !creating || busy || user || !enabled) return;
-        verifyAge.hidden = Boolean(proof);
-        status.textContent = proof ? 'Age verified. Complete the form to create your account.'
-          : 'Verify that you are 18 or older to create your account.';
-      } catch {
-        if (request===modeRevision && creating && !busy && !user) {
-          status.textContent = 'Could not check age verification. Try again shortly.';
-        }
-      }
-    }
-
     function setMode(create) {
-      ++modeRevision;
       creating = create;
-      verifyAge.hidden = true;
       title.textContent = create ? 'Create an account' : 'Login';
       gamertag.closest('label').hidden = !create;
       gamertag.disabled = !create;
@@ -188,26 +181,12 @@
       status.textContent = signedUp ? 'Creating account…' : useLink ? 'Sending sign-in link…' : 'Signing in…';
       try {
         if (signedUp) {
-          const {enabled,proof} = await readAgeStatus();
-          if (enabled && !proof) {
-            verifyAge.hidden = false;
-            status.textContent = 'Verify that you are 18 or older to create your account.';
-            verifyAge.focus();
-            return;
-          }
-          const metadata = {gamertag:displayName,signup_code:code};
-          if (enabled) metadata.age_proof = proof;
+          const metadata = {gamertag:displayName,signup_code:code,age_check_after_signup:true};
           const {data,error} = await client.auth.signUp({
             email:address, password:password.value,
             options:{emailRedirectTo:accountUrl,data:metadata}
           });
           if (error) {
-            if (enabled) verifyAge.hidden = false;
-            if (/age verification/i.test(error.message ?? '')) {
-              verifyAge.hidden = false;
-              status.textContent = 'Age verification is required. Verify your age again to continue.';
-              return;
-            }
             status.textContent = error.code === 'signup_disabled' ? 'Account registration is currently unavailable.'
               : error.code === 'weak_password' ? 'Choose a stronger password and try again.'
               : error.code === 'over_email_send_rate_limit' ? 'Please wait before requesting another email.'
@@ -218,7 +197,7 @@
           }
           if (!data.session) {
             setMode(false);
-            status.textContent = 'Check your email for a confirmation link. If you already have an account, sign in.';
+            status.textContent = 'Check your email to confirm your account. Age verification comes next.';
           }
         } else if (useLink) {
           const {error} = await client.auth.signInWithOtp({
@@ -236,20 +215,29 @@
       }
     }
 
-    const ageReturn = new URLSearchParams(location.search).get('age-verification');
-    setMode(ageReturn==='complete' || ageReturn==='retry');
+    const ageParams = new URLSearchParams(location.search);
+    const ageReturn = ageParams.get('age-verification');
+    const ageErrors = new Map([
+      ['session','The verification session expired or was opened in a different browser. Start again in this tab.'],
+      ['cancelled','AgeVerif did not complete the check. Start again to continue.'],
+      ['token','AgeVerif could not confirm the return from verification. Start again or contact HOUR CLAN if this repeats.'],
+      ['age','AgeVerif did not confirm that you are 18 or older. Choose another verification method.'],
+      ['expired','The age confirmation expired. Start again to continue.']
+    ]);
+    const ageRetryMessage = ageErrors.get(ageParams.get('age-error')) ?? 'Age verification could not be completed. Start again to continue.';
+    setMode(false);
     panel.hidden = true;
     mode.addEventListener('click',() => {
       setMode(!creating);
       status.textContent = '';
-      if (creating) void showAgeStatus();
       email.focus();
     });
     form.addEventListener('submit',event => { event.preventDefault(); void authenticate(false); });
     emailLink.addEventListener('click',() => { void authenticate(true); });
     const signOut = document.querySelector('#sign-out');
-    signOut.addEventListener('click',async () => {
-      signOut.disabled = true;
+    const ageSignOut = document.getElementById('age-check-sign-out');
+    async function signOutAccount() {
+      signOut.disabled = ageSignOut.disabled = true;
       try {
         const {error} = await client.auth.signOut({scope:'local'});
         if (error) throw error;
@@ -257,33 +245,74 @@
       } catch {
         status.textContent = 'Could not sign out. Try again.';
       } finally {
-        signOut.disabled = false;
+        signOut.disabled = ageSignOut.disabled = false;
       }
-    });
+    }
+    signOut.addEventListener('click',signOutAccount);
+    ageSignOut.addEventListener('click',signOutAccount);
 
     status.textContent = 'Loading account service…';
+    async function syncAgeCheck(sessionUser,required,request) {
+      try {
+        const {available,proof} = await readAgeStatus();
+        if (request!==sessionRevision) return;
+        agePanel.hidden = !(required || available);
+        ageStatus.textContent = ageReturn==='retry' ? ageRetryMessage : '';
+        if (!proof) {
+          if (available && sessionUser.user_metadata?.age_check_after_signup===true && !ageReturn && !startedAgeRedirect) {
+            const redirectKey = 'hourclan:age-started:'+sessionUser.id;
+            let previouslyStarted = false;
+            try {
+              previouslyStarted = sessionStorage.getItem(redirectKey)==='1';
+              if (!previouslyStarted) sessionStorage.setItem(redirectKey,'1');
+            } catch { /* The provider return still prevents loops if storage is unavailable. */ }
+            if (!previouslyStarted) {
+              startedAgeRedirect = true;
+              ageStatus.textContent = 'Opening AgeVerif.';
+              window.top.location.assign('/api/account/age-verification/start');
+            }
+          }
+          return;
+        }
+        if (claimRequest===sessionUser.id) return;
+        claimRequest = sessionUser.id;
+        ageStatus.textContent = 'Saving your age verification.';
+        const {error} = await client.rpc('claim_clan_age_verification',{proof});
+        if (error || request!==sessionRevision) throw new Error('Unable to save verification');
+        const refreshed = await client.auth.refreshSession();
+        if (refreshed.error || !verifiedAge(refreshed.data.user)) throw new Error('Unable to refresh session');
+      } catch {
+        if (claimRequest===sessionUser.id) claimRequest = undefined;
+        if (request===sessionRevision) ageStatus.textContent = 'Could not save verification. Refresh the page or verify your age again.';
+      }
+    }
+
     void observe({
-      points,
+      points,verifyMember:true,verificationPage:true,
       onReady(accountClient,refreshBalance) {
         client = accountClient;
-        status.textContent = '';
-        if (creating) void showAgeStatus();
+        status.textContent = ageReturn==='retry' ? ageRetryMessage
+          : ageReturn==='complete' ? 'Sign in to save your age verification.' : '';
         onReady?.(client,refreshBalance);
       },
-      onSession(sessionUser) {
+      onSession(sessionUser,required) {
+        const request = ++sessionRevision;
         const changed = user?.id !== sessionUser?.id;
         user = sessionUser;
         panel.hidden = Boolean(user);
-        profile.hidden = !user;
+        const pending = Boolean(user && !verifiedAge(user));
+        agePanel.hidden = !pending || !required;
+        profile.hidden = !user || (pending && required);
         name.textContent = user?.email ?? '';
         if (user) {
           title.textContent = 'Account';
           form.reset();
           if (changed) status.textContent = '';
+          if (pending) void syncAgeCheck(user,required,request);
         } else if (changed) {
           setMode(false);
         }
-        onSession?.(user);
+        onSession?.(profile.hidden ? null : user);
       },
       onError() {
         status.textContent = 'Account service could not load. Refresh the page to try again.';

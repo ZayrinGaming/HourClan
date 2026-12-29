@@ -66,6 +66,13 @@
     </div>
     <div data-account-forms hidden></div>
     <output id="login-status" role="status"></output>
+    <section id="account-age-check" class="clan-section" aria-labelledby="account-age-title" hidden>
+      <h2 id="account-age-title">Verify your age</h2>
+      <p>HOUR CLAN membership is 18+. AgeVerif handles the check privately.</p>
+      <p id="account-age-status" role="status"></p>
+      <a class="button primary" href="/api/account/age-verification/start" target="_top">Verify age with AgeVerif</a>
+      <button class="button" id="age-check-sign-out" type="button">Sign out</button>
+    </section>
     <div id="profile" hidden>
       <nav class="account-tabs" id="account-tabs" aria-label="Account views" hidden>
         <a href="#profile" id="account-profile-tab" aria-current="page">Profile</a>
@@ -83,6 +90,7 @@
           <h2 id="profile-heading">My profile</h2>
           <p id="profile-tag"></p>
           <p id="hq-member-since" hidden></p>
+          <p id="hq-age-verified" class="hq-rank" title="Confirmed age 18 or older" hidden>✓ Age verified</p>
           <p id="hq-rank" class="hq-rank" hidden></p>
           <ul class="hq-profile-badges" id="hq-profile-badges" aria-label="Profile badges" hidden></ul>
           <a id="own-profile-link" href="Account.html" hidden>Back to my profile</a>
@@ -348,11 +356,11 @@
       </section>
     </div>
   </main>
-  <script src="account.js?v=age-verification"></script>
+  <script src="account.js?v=confirm-age"></script>
   <script src="gaming-accounts.js?v=clan-shell"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js?v=player-hq"></script>
-  <script src="player-hq.js?v=daily-missions"></script>
+  <script src="player-hq.js?v=member-age"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');

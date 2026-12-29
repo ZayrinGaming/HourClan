@@ -144,9 +144,11 @@
     badge.hidden = true;
     badges.hidden = true;
     badges.replaceChildren();
+    get('hq-age-verified').hidden = !own || !viewer?.app_metadata?.age_verified_at;
     delete view.dataset.rank;
     if (!profile || !viewer) return;
     void loadBadges(profile.user_id,request);
+    if (!own) void loadAgeBadge(profile.user_id,request);
     void loadCharacter(profile.user_id,request,own);
     if (!own) return;
     try {
@@ -163,6 +165,13 @@
     } catch {
       // Keep the rank hidden when player records are unavailable.
     }
+  }
+
+  async function loadAgeBadge(member,request) {
+    try {
+      const {data,error} = await client.rpc('is_clan_age_verified',{member});
+      if (request===rankRevision && !error) get('hq-age-verified').hidden = data!==true;
+    } catch { /* Leave the badge hidden if verification status is unavailable. */ }
   }
 
   async function loadCharacter(memberId,request,own) {
@@ -256,6 +265,7 @@
     since.hidden = visiting || !Number.isFinite(joined.getTime());
     since.textContent = since.hidden ? '' : 'Member since '+joined.getUTCFullYear();
     get('hq-rank').hidden = true;
+    get('hq-age-verified').hidden = visiting || !user?.app_metadata?.age_verified_at;
     get('hq-profile-art').dataset.character = 'neutral';
     characterStatus.textContent = '';
     characterSubmit.disabled = true;

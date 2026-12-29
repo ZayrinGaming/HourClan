@@ -42,19 +42,20 @@ async function verifiedAge(code,env) {
     redirect:'error',
     signal:AbortSignal.timeout(8000)
   });
-  if (!token.ok) return null;
+  if (!token.ok) return {error:'token'};
   const {access_token:accessToken} = await token.json();
-  if (typeof accessToken!=='string' || !accessToken || accessToken.length>4096) return null;
-  const result = await fetch(provider+'/resources?resources=verification',{
+  if (typeof accessToken!=='string' || !accessToken || accessToken.length>4096) return {error:'token'};
+  const result = await fetch(provider+'/resources',{
     headers:{Authorization:'Bearer '+accessToken},
     redirect:'error',
     signal:AbortSignal.timeout(8000)
   });
-  if (!result.ok) return null;
+  if (!result.ok) return {error:'result'};
   const {resources} = await result.json();
   if (resources?.verified!==true || !Number.isInteger(resources.age_threshold) ||
-      resources.age_threshold<18 || !Number.isInteger(resources.expires_at)) return null;
-  return resources.expires_at;
+      resources.age_threshold<18) return {error:'age'};
+  if (!Number.isInteger(resources.expires_at)) return {error:'result'};
+  return {expiry:resources.expires_at};
 }
 
 export async function ageVerificationRequest(request,env) {
@@ -69,7 +70,7 @@ export async function ageVerificationRequest(request,env) {
     if (required && !configured) return Response.json({enabled:true},{status:503,headers});
     const proof = configured ? readCookie(request,proofCookie) : '';
     const valid = proofPattern.test(proof) && Number(proof.split('.')[1])>Date.now()/1000;
-    return Response.json({enabled:required,verified:valid,proof:required && valid ? proof : null},{headers});
+    return Response.json({enabled:required,available:Boolean(configured),verified:valid,proof:valid ? proof : null},{headers});
   }
   if (!configured) return new Response(null,{status:503,headers});
   if (url.pathname===base+'/start') {
@@ -78,22 +79,24 @@ export async function ageVerificationRequest(request,env) {
     authorization.search = new URLSearchParams({
       response_type:'code',client_id:env.AGEVERIF_CLIENT_ID,redirect_uri:callback,scope:'read',state
     });
-    return redirect(authorization.href,[cookie(stateCookie,state,600),cookie(proofCookie,'',0)]);
+    return redirect(authorization.href,[cookie(stateCookie,state,1800),cookie(proofCookie,'',0)]);
   }
   if (url.pathname!==base+'/callback') return new Response(null,{status:404,headers});
   const cleared = cookie(stateCookie,'',0);
-  const retry = () => redirect('/#account?age-verification=retry',[cleared]);
+  const retry = reason => redirect('/#account?age-verification=retry&age-error='+reason,[cleared]);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
-  if (!state || state!==readCookie(request,stateCookie) || !code || code.length>2048) return retry();
+  if (!state || state!==readCookie(request,stateCookie)) return retry('session');
+  if (!code || code.length>2048) return retry('cancelled');
   try {
-    const expiry = await verifiedAge(code,env);
+    const {expiry,error} = await verifiedAge(code,env);
+    if (error) return retry(error);
     const now = Math.floor(Date.now()/1000);
-    const proofExpiry = Math.min(now+900,expiry ?? 0);
-    if (proofExpiry<=now) return retry();
+    const proofExpiry = Math.min(now+900,expiry);
+    if (proofExpiry<=now) return retry('expired');
     const proof = await proofFor(env.AGEVERIF_PROOF_SECRET,proofExpiry);
     return redirect('/#account?age-verification=complete',[cleared,cookie(proofCookie,proof,proofExpiry-now)]);
   } catch {
-    return retry();
+    return retry('service');
   }
 }
