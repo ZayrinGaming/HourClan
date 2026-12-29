@@ -273,8 +273,9 @@
         <label>Member account
           <select name="member_id" required disabled><option value="">Select a member</option></select>
         </label>
-        <label>Clan-Points to award <input name="point_amount" type="number" min="1" max="2147483647" step="1" value="500" required></label>
-        <button class="button primary" type="submit" disabled>Award Clan-Points</button>
+        <label>Clan-Points amount <input name="point_amount" type="number" min="1" max="2147483647" step="1" value="500" required></label>
+        <button class="button primary" type="submit" value="award" disabled>Award Clan-Points</button>
+        <button class="button" type="submit" value="remove" disabled>Remove Clan-Points</button>
         <output id="points-status" role="status"></output>
       </form>
       <section id="signup-admin" aria-labelledby="signup-admin-title" hidden>
@@ -366,7 +367,7 @@
     const pointsForm = $('#points-form');
     const pointRecipient = pointsForm.elements.member_id;
     const pointAmount = pointsForm.elements.point_amount;
-    const pointSubmit = pointsForm.querySelector('button[type="submit"]');
+    const pointButtons = pointsForm.querySelectorAll('button[type="submit"]');
     const pointsStatus = $('#points-status');
     const memberAdmin = $('#member-admin');
     const memberSearch = $('#member-search');
@@ -387,6 +388,11 @@
     let memberQuery = '';
     let memberOffset = 0;
     let adminSections = [];
+
+    function disablePointActions(disabled) {
+      pointRecipient.disabled = disabled;
+      for (const button of pointButtons) button.disabled = disabled;
+    }
 
     function showAccountView() {
       const shopView = location.hash === '#shop-admin' && !$('#account-shop-tab').hidden;
@@ -435,7 +441,7 @@
         pointsForm.hidden = true;
         pointsForm.reset();
         pointRecipient.replaceChildren(new Option('Select a member',''));
-        pointRecipient.disabled = pointSubmit.disabled = true;
+        disablePointActions(true);
         pointsStatus.textContent = '';
         pendingAward = null;
         awardingPoints = false;
@@ -667,7 +673,7 @@
           new Option(counts.get(label)>1 ? label+' ('+id.slice(0,8)+')' : label,id)
         ));
         pointRecipient.value = choices.some(choice=>choice.id===selected) ? selected : '';
-        pointRecipient.disabled = pointSubmit.disabled = awardingPoints || !choices.length;
+        disablePointActions(awardingPoints || !choices.length);
         if (!choices.length) pointsStatus.textContent = 'No member accounts found.';
       } catch {
         if (revision===authRevision) pointsStatus.textContent = 'Could not load member accounts. Refresh the page to retry.';
@@ -780,36 +786,42 @@
       const target = pointRecipient.value;
       const name = pointRecipient.selectedOptions[0].textContent;
       const amount = pointAmount.valueAsNumber;
+      const removing = event.submitter?.value === 'remove';
+      const formattedAmount = amount.toLocaleString();
+      if (removing && !confirm('Remove '+formattedAmount+' Clan-Points from '+name+'?')) return;
       const revision = authRevision;
       const admin = user.id;
-      awardingPoints = pointSubmit.disabled = pointRecipient.disabled = pointAmount.disabled = true;
-      pointsStatus.textContent = 'Awarding points.';
-      if (pendingAward?.admin!==admin || pendingAward.target!==target || pendingAward.amount!==amount) {
-        pendingAward = {admin,target,amount,id:crypto.randomUUID()};
+      awardingPoints = pointAmount.disabled = true;
+      disablePointActions(true);
+      pointsStatus.textContent = removing ? 'Removing points.' : 'Awarding points.';
+      if (pendingAward?.admin!==admin || pendingAward.target!==target || pendingAward.amount!==amount || pendingAward.removing!==removing) {
+        pendingAward = {admin,target,amount,removing,id:crypto.randomUUID()};
       }
       try {
-        const {error} = await client.rpc('award_clan_points',{
+        const {error} = await client.rpc(removing ? 'remove_clan_points' : 'award_clan_points',{
           target_id:target,point_amount:amount,award_request_id:pendingAward.id
         });
         if (revision!==authRevision) return;
         if (error) throw error;
         pendingAward = null;
         pointsForm.reset();
-        pointsStatus.textContent = amount.toLocaleString()+' Clan-Points awarded to '+name+'.';
+        pointsStatus.textContent = formattedAmount+' Clan-Points '+(removing ? 'removed from ' : 'awarded to ')+name+'.';
         void refreshPoints();
         if (!memberAdmin.hidden) void loadMembers();
       } catch (error) {
         if (revision!==authRevision) return;
         const errors = {
           P0002:'That member account no longer exists. Refresh the member list.',
-          '42501':'You need Clan-Points access to award points.',
+          '42501':'You need Clan-Points access to change points.',
+          'P0001':'That member does not have enough Clan-Points.',
+          PGRST202:'This points action is unavailable. The database update may still be pending.',
           '22023':'Check the selected member and the points amount.'
         };
-        pointsStatus.textContent = errors[error?.code] ?? 'Could not confirm the award. Retry with the same member and amount.';
+        pointsStatus.textContent = errors[error?.code] ?? 'Could not confirm the change. Retry with the same action, member and amount.';
       } finally {
         if (user?.id===admin) {
           awardingPoints = pointAmount.disabled = false;
-          pointSubmit.disabled = pointRecipient.disabled = !isAdmin || pointRecipient.options.length<2;
+          disablePointActions(!isAdmin || pointRecipient.options.length<2);
         }
       }
     });
