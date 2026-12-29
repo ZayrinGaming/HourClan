@@ -34,28 +34,61 @@ async function proofFor(secret,expiry) {
   return payload + '.' + hex;
 }
 
+function providerInteger(value) {
+  if (typeof value==='string' && /^[0-9]{1,15}$/.test(value)) value = Number(value);
+  return Number.isSafeInteger(value) && value>=0 ? value : null;
+}
+
+function resultExpiry(resources,now) {
+  const value = resources.expires_at;
+  if (value==null) {
+    const remaining = providerInteger(resources.expires_in);
+    return remaining===null ? null : now+Math.min(remaining,900);
+  }
+  const epoch = providerInteger(value);
+  if (epoch===null) return null;
+  return epoch>=1e12 ? Math.floor(epoch/1000) : epoch;
+}
+
 async function verifiedAge(code,env) {
-  const token = await fetch(provider+'/token',{
-    method:'POST',
-    headers:{Authorization:'Basic '+btoa(env.AGEVERIF_CLIENT_ID+':'+env.AGEVERIF_CLIENT_SECRET)},
-    body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:callback}),
-    redirect:'error',
-    signal:AbortSignal.timeout(8000)
-  });
-  if (!token.ok) return {error:'token'};
-  const {access_token:accessToken} = await token.json();
-  if (typeof accessToken!=='string' || !accessToken || accessToken.length>4096) return {error:'token'};
-  const result = await fetch(provider+'/resources',{
-    headers:{Authorization:'Bearer '+accessToken},
-    redirect:'error',
-    signal:AbortSignal.timeout(8000)
-  });
-  if (!result.ok) return {error:'result'};
-  const {resources} = await result.json();
-  if (resources?.verified!==true || !Number.isInteger(resources.age_threshold) ||
-      resources.age_threshold<18) return {error:'age'};
-  if (!Number.isInteger(resources.expires_at)) return {error:'result'};
-  return {expiry:resources.expires_at};
+  let token;
+  try {
+    const response = await fetch(provider+'/token',{
+      method:'POST',
+      headers:{
+        Accept:'application/json',
+        'Content-Type':'application/x-www-form-urlencoded',
+        Authorization:'Basic '+btoa(env.AGEVERIF_CLIENT_ID.trim()+':'+env.AGEVERIF_CLIENT_SECRET.trim())
+      },
+      body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:callback}),
+      redirect:'error',
+      signal:AbortSignal.timeout(12000)
+    });
+    if (!response.ok) return {error:response.status===401 || response.status===403 ? 'token-auth' : 'token'};
+    token = await response.json();
+  } catch {
+    return {error:'token-service'};
+  }
+  const accessToken = token?.access_token;
+  if (typeof accessToken!=='string' || !accessToken || accessToken.length>8192) return {error:'token'};
+
+  let result;
+  try {
+    const response = await fetch(provider+'/resources',{
+      headers:{Accept:'application/json',Authorization:'Bearer '+accessToken},
+      redirect:'error',
+      signal:AbortSignal.timeout(12000)
+    });
+    if (!response.ok) return {error:'result'};
+    result = await response.json();
+  } catch {
+    return {error:'result-service'};
+  }
+  const resources = result?.resources?.verification ?? result?.resources;
+  const threshold = providerInteger(resources?.age_threshold);
+  if (resources?.verified!==true || threshold===null || threshold<18) return {error:'age'};
+  const expiry = resultExpiry(resources,Math.floor(Date.now()/1000));
+  return expiry===null ? {error:'result-expiry'} : {expiry};
 }
 
 export async function ageVerificationRequest(request,env) {

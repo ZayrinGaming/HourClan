@@ -221,6 +221,12 @@
       ['session','The verification session expired or was opened in a different browser. Start again in this tab.'],
       ['cancelled','AgeVerif did not complete the check. Start again to continue.'],
       ['token','AgeVerif could not confirm the return from verification. Start again or contact HOUR CLAN if this repeats.'],
+      ['token-auth','AgeVerif rejected the site’s credentials. Contact HOUR CLAN staff.'],
+      ['token-service','HourClan.com could not exchange the verification code with AgeVerif. Try again shortly.'],
+      ['result','AgeVerif identified you but did not return a usable result to HourClan.com. Contact HOUR CLAN staff.'],
+      ['result-service','HourClan.com could not read the result from AgeVerif. Try again shortly.'],
+      ['result-expiry','AgeVerif returned a result without a usable expiration. Contact HOUR CLAN staff.'],
+      ['service','HourClan.com could not save the result from AgeVerif. Try again shortly.'],
       ['age','AgeVerif did not confirm that you are 18 or older. Choose another verification method.'],
       ['expired','The age confirmation expired. Start again to continue.']
     ]);
