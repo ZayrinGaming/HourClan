@@ -175,7 +175,7 @@
   document.addEventListener('visibilitychange',refresh);
   setInterval(refresh,30000);
   window.hourClanAccount.observe({
-    button:get('match-account'),dailyHost:get('match-daily'),points:get('match-points'),
+    button:get('match-account'),points:get('match-points'),
     onReady(accountClient,points) { client=accountClient; refreshBalance=points; },
     onSession(user) { member=user; ++revision; render(); void refresh(); }
   });

@@ -47,7 +47,7 @@
     .section-access label { display:flex; align-items:center; gap:5px; }
     .section-access input { width:auto; accent-color:var(--gold); }
   </style>
-  <link rel="stylesheet" href="player-hq.css?v=characters">
+  <link rel="stylesheet" href="player-hq.css?v=daily-missions">
   <link rel="stylesheet" href="clan-gold.css">
   <script src="clan-routes.js?v=retired-games"></script>
   <script src="clan-embed.js"></script>
@@ -58,10 +58,10 @@
     <nav aria-label="Clan navigation">
       <a href="/">Home</a><a href="Esports.html#about">About Us</a><a href="Esports.html#partners">Partners</a><a href="Shop.html">Shop</a>
     </nav>
-    <div class="hq-header-account"><a class="button" href="Account.html" aria-current="page">Account</a><span id="daily-account-action"></span></div>
+    <div class="hq-header-account"><a class="button" href="Account.html" aria-current="page">Account</a></div>
   </header>
   <main aria-labelledby="account-title">
-    <div class="daily-account-title">
+    <div class="account-page-title">
       <h1 id="account-title">Login</h1>
     </div>
     <div data-account-forms hidden></div>
@@ -224,10 +224,11 @@
           <section class="hq-card" id="hq-missions" aria-labelledby="hq-missions-title">
             <h2 class="hq-section-title" id="hq-missions-title">Daily Missions</h2>
             <ul class="hq-missions">
-              <li><span class="hq-check" id="hq-check-icon" aria-hidden="true"></span><strong>Daily check-in</strong><span id="hq-check-status" role="status">Checking…</span></li>
-              <li><span class="hq-check" aria-hidden="true"></span><strong>Play a 1v1</strong><a href="Challenger.html">Challenge</a></li>
+              <li><span class="hq-check" id="hq-mission-check" aria-hidden="true"></span><strong>Play one 1v1</strong><b>+100 CP</b></li>
             </ul>
-            <a class="hq-text-link" href="Events.html">Browse community events</a>
+            <p id="hq-mission-status" role="status">Checking today’s results.</p>
+            <small>Complete a recorded 1v1 challenge. Resets at midnight Eastern.</small>
+            <div><a class="hq-text-link" href="Match-Center.html#challenge">Find a 1v1</a></div>
           </section>
           <section class="hq-card" id="hq-arena" aria-labelledby="hq-arena-title">
             <h2 class="hq-section-title" id="hq-arena-title">The Arena</h2>
@@ -347,11 +348,11 @@
       </section>
     </div>
   </main>
-  <script src="account.js?v=retired-games"></script>
+  <script src="account.js?v=daily-missions"></script>
   <script src="gaming-accounts.js?v=clan-shell"></script>
   <script src="event-rsvps.js"></script>
   <script src="clan-profile.js?v=player-hq"></script>
-  <script src="player-hq.js?v=characters"></script>
+  <script src="player-hq.js?v=daily-missions"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     const pointsForm = $('#points-form');
@@ -851,10 +852,9 @@
     });
 
     window.hourClanAccount.connect({
-      points:$('#points'), profile:$('#profile'), dailyHost:$('#daily-account-action'),
-      onDailyStatus:window.hourClanHQ.dailyStatus,
+      points:$('#points'), profile:$('#profile'),
       onSession(user) {
-        window.hourClanHQ.sync(client,user);
+        window.hourClanHQ.sync(client,user,refreshPoints);
         window.hourClanProfile.sync(client,user,window.hourClanHQ.profileLoaded);
         void window.hourClanGaming.sync(client,user);
         void syncAdmin(user);

@@ -7,6 +7,8 @@
   const characterForm = get('profile-character-form');
   const characterSubmit = characterForm.querySelector('button');
   const characterStatus = get('profile-character-status');
+  const missionCheck = get('hq-mission-check');
+  const missionStatus = get('hq-mission-status');
   const number = new Intl.NumberFormat();
   const date = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
   const ranks = [[50,'Timekeeper'],[30,'Legend'],[15,'Elite'],[5,'Guardian'],[1,'Shadow'],[0,'Initiate']];
@@ -16,6 +18,9 @@
   let revision = 0;
   let rankRevision = 0;
   let newsLoaded = false;
+  let missionRevision = 0;
+  let missionComplete;
+  let refreshPoints;
 
   function text(tag,value) {
     const element = document.createElement(tag);
@@ -219,13 +224,27 @@
     } catch { /* Badges are independent of the rest of the profile. */ }
   }
 
-  function dailyStatus(data) {
-    const checked = Boolean(data?.claimed_today);
-    get('hq-check-icon').classList.toggle('is-complete',checked);
-    get('hq-check-status').textContent = checked ? 'Completed' : data === null ? 'Unavailable' : data ? 'Ready' : 'Checking…';
+  async function refreshMission() {
+    if (!viewer || visiting || document.hidden) return;
+    const request = ++missionRevision;
+    const {data,error} = await Promise.resolve(client.rpc('clan_match_center_mission')).catch(() => ({error:true}));
+    if (request!==missionRevision) return;
+    if (error || typeof data!=='boolean') {
+      missionStatus.textContent = 'Could not check mission status.';
+      return;
+    }
+    if (missionComplete!==undefined && missionComplete!==data) void refreshPoints?.();
+    missionComplete = data;
+    missionCheck.classList.toggle('is-complete',data);
+    missionStatus.textContent = data ? 'Completed today' : '0 / 1 completed';
   }
 
-  function sync(accountClient,user) {
+  function sync(accountClient,user,balanceRefresh) {
+    ++missionRevision;
+    missionComplete = undefined;
+    refreshPoints = balanceRefresh;
+    missionCheck.classList.remove('is-complete');
+    missionStatus.textContent = 'Checking today’s results.';
     const request = ++revision;
     ++rankRevision;
     client = accountClient;
@@ -253,6 +272,7 @@
     showWall('posts');
     showView();
     if (!user || visiting) return;
+    void refreshMission();
     void loadArena(request);
     void loadVault(request);
     void loadStandings(request);
@@ -261,5 +281,7 @@
   get('hq-reward-image').addEventListener('error',event => { event.currentTarget.hidden = true; });
   for (const button of wallFilters) button.addEventListener('click',() => showWall(button.dataset.wallFilter));
   addEventListener('hashchange',showView);
-  window.hourClanHQ = {sync,dailyStatus,profileLoaded};
+  document.addEventListener('visibilitychange',refreshMission);
+  setInterval(refreshMission,30000);
+  window.hourClanHQ = {sync,profileLoaded};
 })();
