@@ -51,24 +51,31 @@ function resultExpiry(resources,now) {
 }
 
 async function verifiedAge(code,env) {
-  let token;
+  let tokenResponse;
   try {
-    const response = await fetch(provider+'/token',{
+    const form = new URLSearchParams({
+      grant_type:'authorization_code',
+      code,
+      redirect_uri:callback,
+      client_id:env.AGEVERIF_CLIENT_ID.trim(),
+      client_secret:env.AGEVERIF_CLIENT_SECRET.trim()
+    });
+    tokenResponse = await fetch(provider+'/token',{
       method:'POST',
-      headers:{
-        Accept:'application/json',
-        'Content-Type':'application/x-www-form-urlencoded',
-        Authorization:'Basic '+btoa(env.AGEVERIF_CLIENT_ID.trim()+':'+env.AGEVERIF_CLIENT_SECRET.trim())
-      },
-      body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:callback}),
-      redirect:'error',
+      headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
+      body:form.toString(),
+      redirect:'manual',
       signal:AbortSignal.timeout(12000)
     });
-    if (!response.ok) return {error:response.status===401 || response.status===403 ? 'token-auth' : 'token'};
-    token = await response.json();
-  } catch {
-    return {error:'token-service'};
+  } catch (error) {
+    return {error:error?.name==='TimeoutError' || error?.name==='AbortError' ? 'token-timeout' : 'token-service'};
   }
+  if (tokenResponse.status>=300 && tokenResponse.status<400) return {error:'token-redirect'};
+  const token = await tokenResponse.json().catch(() => null);
+  if (tokenResponse.status===401 || tokenResponse.status===403 ||
+      ['invalid_client','unauthorized_client'].includes(token?.error)) return {error:'token-auth'};
+  if (!tokenResponse.ok) return {error:'token'};
+  if (!token) return {error:'token-response'};
   const accessToken = token?.access_token;
   if (typeof accessToken!=='string' || !accessToken || accessToken.length>8192) return {error:'token'};
 
