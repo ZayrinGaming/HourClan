@@ -223,6 +223,8 @@
       ['token','AgeVerif could not confirm the return from verification. Start again or contact HOUR CLAN if this repeats.'],
       ['token-auth','AgeVerif rejected the site’s credentials. Contact HOUR CLAN staff.'],
       ['token-service','HourClan.com could not exchange the verification code with AgeVerif. Try again shortly.'],
+      ['token-config','HourClan.com’s AgeVerif credentials are misconfigured. Contact HOUR CLAN staff.'],
+      ['token-network','HourClan.com could not reach AgeVerif’s server. Try again shortly.'],
       ['token-timeout','AgeVerif took too long to reply to HourClan.com. Try again shortly.'],
       ['token-redirect','AgeVerif redirected the server request unexpectedly. Contact HOUR CLAN staff.'],
       ['token-response','AgeVerif returned an unreadable response. Contact HOUR CLAN staff.'],

@@ -51,24 +51,31 @@ function resultExpiry(resources,now) {
 }
 
 async function verifiedAge(code,env) {
+  const clientId = env.AGEVERIF_CLIENT_ID;
+  const clientSecret = env.AGEVERIF_CLIENT_SECRET;
+  if (typeof clientId!=='string' || typeof clientSecret!=='string') return {error:'token-config'};
+  const form = new URLSearchParams({
+    grant_type:'authorization_code',
+    code,
+    redirect_uri:callback,
+    client_id:clientId.trim(),
+    client_secret:clientSecret.trim()
+  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(),12000);
   let tokenResponse;
   try {
-    const form = new URLSearchParams({
-      grant_type:'authorization_code',
-      code,
-      redirect_uri:callback,
-      client_id:env.AGEVERIF_CLIENT_ID.trim(),
-      client_secret:env.AGEVERIF_CLIENT_SECRET.trim()
-    });
     tokenResponse = await fetch(provider+'/token',{
       method:'POST',
       headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
       body:form.toString(),
       redirect:'manual',
-      signal:AbortSignal.timeout(12000)
+      signal:controller.signal
     });
   } catch (error) {
-    return {error:error?.name==='TimeoutError' || error?.name==='AbortError' ? 'token-timeout' : 'token-service'};
+    return {error:error?.name==='AbortError' ? 'token-timeout' : 'token-network'};
+  } finally {
+    clearTimeout(timeout);
   }
   if (tokenResponse.status>=300 && tokenResponse.status<400) return {error:'token-redirect'};
   const token = await tokenResponse.json().catch(() => null);
@@ -83,7 +90,7 @@ async function verifiedAge(code,env) {
   try {
     const response = await fetch(provider+'/resources',{
       headers:{Accept:'application/json',Authorization:'Bearer '+accessToken},
-      redirect:'error',
+      redirect:'manual',
       signal:AbortSignal.timeout(12000)
     });
     if (!response.ok) return {error:'result'};
