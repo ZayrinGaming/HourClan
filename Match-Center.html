@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#080808">
   <title>Match Center | HOUR Clan</title>
   <link rel="stylesheet" href="player-hq.css">
-  <link rel="stylesheet" href="match-center.css">
+  <link rel="stylesheet" href="match-center.css?v=bounties">
   <script defer src="account.js?v=member-age"></script>
-  <script defer src="match-center.js?v=daily-missions"></script>
+  <script defer src="match-center.js?v=bounties"></script>
   <link rel="stylesheet" href="clan-gold.css">
   <script src="clan-routes.js"></script>
   <script src="clan-embed.js"></script>
@@ -41,6 +41,7 @@
           <a href="#upcoming" data-match-tab="upcoming" aria-current="page">Upcoming</a>
           <a href="#results" data-match-tab="results">Results</a>
           <a href="#challenge" data-match-tab="challenge">Challenge</a>
+          <a href="#bounties" data-match-tab="bounties">Bounties</a>
         </nav>
         <div id="match-board-content">
         <p id="match-status" role="status">Loading matches…</p>
@@ -53,7 +54,8 @@
         </article>
         <ul class="hq-list match-list" id="match-list"></ul>
         </div>
-        <iframe id="match-challenge-frame" title="Issue a challenge and manage active challenges" hidden></iframe>
+        <iframe class="match-board-frame" id="match-challenge-frame" title="Issue a challenge and manage active challenges" hidden></iframe>
+        <iframe class="match-board-frame" id="match-bounties-frame" title="Bounties and 1v1 records" hidden></iframe>
       </section>
       <aside class="match-side" aria-label="Spectator picks and daily mission">
         <section class="hq-card" aria-labelledby="match-pick-title">

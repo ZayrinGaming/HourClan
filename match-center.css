@@ -37,7 +37,7 @@
 }
 .match-tabs a[aria-current] { background:var(--hq-accent); color:var(--ink); }
 .match-tabs a:focus-visible { clip-path:none; }
-#match-challenge-frame { width:100%; min-height:360px; border:0; }
+.match-board-frame { width:100%; min-height:360px; border:0; }
 .match-feature {
   position:relative; isolation:isolate; display:grid; align-items:end; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center;
   gap:8px; overflow-wrap:anywhere;

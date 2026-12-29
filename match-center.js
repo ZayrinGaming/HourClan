@@ -2,8 +2,10 @@
   const get = id => document.getElementById(id);
   const tabs = [...document.querySelectorAll('[data-match-tab]')];
   const buttons = [...document.querySelectorAll('[data-pick]')];
-  const challengeFrame = get('match-challenge-frame');
-  let challengeResize;
+  const boardFrames = [
+    {view:'challenge',frame:get('match-challenge-frame'),src:'Challenger.html?embed=1&compact=1#challenge-create'},
+    {view:'bounties',frame:get('match-bounties-frame'),src:'Bounties.html?embed=1&compact=1'}
+  ];
   const easternTime = new Intl.DateTimeFormat('en-US',{
     timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
   });
@@ -32,7 +34,7 @@
       text.append(element('strong',title),element('small',resultsTab ? easternTime.format(new Date(match.recorded_at)) : match.mode+' · '+matchTime(match)));
       const link = element('a',resultsTab ? 'Records' : 'Details');
       link.className = 'button';
-      link.href = resultsTab ? 'Bounties.html' : challengeLink(match);
+      link.href = resultsTab ? '#bounties' : challengeLink(match);
       row.append(text,link);
       return row;
     });
@@ -45,11 +47,10 @@
       else item.removeAttribute('aria-current');
     }
     const view = tab.dataset.matchTab;
-    const isChallenge = view==='challenge';
-    get('match-board-content').hidden = isChallenge;
-    challengeFrame.hidden = !isChallenge;
-    if (isChallenge && member && !challengeFrame.hasAttribute('src')) {
-      challengeFrame.src = 'Challenger.html?embed=1&compact=1#challenge-create';
+    get('match-board-content').hidden = boardFrames.some(panel=>panel.view===view);
+    for (const panel of boardFrames) {
+      panel.frame.hidden = panel.view!==view;
+      if (!panel.frame.hidden && member && !panel.frame.hasAttribute('src')) panel.frame.src = panel.src;
     }
     const now = Date.now();
     const live = matches.filter(match=>match.confirmed && match.start<=now);
@@ -154,22 +155,25 @@
       for (const control of buttons) control.disabled = false;
     }
   });
-  challengeFrame.addEventListener('load',() => {
-    challengeResize?.disconnect();
-    const doc = challengeFrame.contentDocument;
-    if (!doc?.body) return;
-    const resize = () => {
-      challengeFrame.style.height = Math.max(360,Math.ceil(doc.body.getBoundingClientRect().height))+'px';
-    };
-    challengeResize = new ResizeObserver(resize);
-    challengeResize.observe(doc.body);
-    resize();
-    doc.addEventListener('click',event => {
-      const link = event.target.closest('a[href]');
-      if (!link || link.target || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
-      link.target = '_top';
+  for (const {frame} of boardFrames) {
+    let observer;
+    frame.addEventListener('load',() => {
+      observer?.disconnect();
+      const doc = frame.contentDocument;
+      if (!doc?.body) return;
+      const resize = () => {
+        frame.style.height = Math.max(360,Math.ceil(doc.body.getBoundingClientRect().height))+'px';
+      };
+      observer = new ResizeObserver(resize);
+      observer.observe(doc.body);
+      resize();
+      doc.addEventListener('click',event => {
+        const link = event.target.closest('a[href]');
+        if (!link || link.target || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
+        link.target = '_top';
+      });
     });
-  });
+  }
   render();
   addEventListener('hashchange',render);
   document.addEventListener('visibilitychange',refresh);
