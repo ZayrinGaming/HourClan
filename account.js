@@ -111,6 +111,7 @@
         <label>Gamertag <input name="gamertag" maxlength="32" autocomplete="nickname" disabled required></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
         <label hidden>Unique Signup Code <input name="signup_code" type="text" autocomplete="off" maxlength="16" pattern="[0-9A-Fa-f]{16}" autocapitalize="characters" spellcheck="false" disabled required></label>
+        <a class="button" data-verify-age href="/api/account/age-verification/start" target="_top" hidden>Verify age with AgeVerif</a>
         <button class="button primary" type="submit">Sign in</button>
         <div class="account-actions">
           <button class="button" type="button" data-email-link>Email me a sign-in link</button>
@@ -122,13 +123,38 @@
     const submit = form.querySelector('[type="submit"]');
     const emailLink = form.querySelector('[data-email-link]');
     const mode = form.querySelector('[data-account-mode]');
+    const verifyAge = form.querySelector('[data-verify-age]');
     let client;
     let user = null;
     let creating = false;
     let busy = false;
+    let modeRevision = 0;
+
+    async function readAgeStatus() {
+      const response = await fetch('/api/account/age-verification/status',{cache:'no-store'});
+      if (!response.ok) throw new Error('Age verification is unavailable.');
+      return response.json();
+    }
+
+    async function showAgeStatus() {
+      const request = modeRevision;
+      try {
+        const {enabled,proof} = await readAgeStatus();
+        if (request!==modeRevision || !creating || busy || user || !enabled) return;
+        verifyAge.hidden = Boolean(proof);
+        status.textContent = proof ? 'Age verified. Complete the form to create your account.'
+          : 'Verify that you are 18 or older to create your account.';
+      } catch {
+        if (request===modeRevision && creating && !busy && !user) {
+          status.textContent = 'Could not check age verification. Try again shortly.';
+        }
+      }
+    }
 
     function setMode(create) {
+      ++modeRevision;
       creating = create;
+      verifyAge.hidden = true;
       title.textContent = create ? 'Create an account' : 'Login';
       gamertag.closest('label').hidden = !create;
       gamertag.disabled = !create;
@@ -162,11 +188,26 @@
       status.textContent = signedUp ? 'Creating account…' : useLink ? 'Sending sign-in link…' : 'Signing in…';
       try {
         if (signedUp) {
+          const {enabled,proof} = await readAgeStatus();
+          if (enabled && !proof) {
+            verifyAge.hidden = false;
+            status.textContent = 'Verify that you are 18 or older to create your account.';
+            verifyAge.focus();
+            return;
+          }
+          const metadata = {gamertag:displayName,signup_code:code};
+          if (enabled) metadata.age_proof = proof;
           const {data,error} = await client.auth.signUp({
             email:address, password:password.value,
-            options:{emailRedirectTo:accountUrl,data:{gamertag:displayName,signup_code:code}}
+            options:{emailRedirectTo:accountUrl,data:metadata}
           });
           if (error) {
+            if (enabled) verifyAge.hidden = false;
+            if (/age verification/i.test(error.message ?? '')) {
+              verifyAge.hidden = false;
+              status.textContent = 'Age verification is required. Verify your age again to continue.';
+              return;
+            }
             status.textContent = error.code === 'signup_disabled' ? 'Account registration is currently unavailable.'
               : error.code === 'weak_password' ? 'Choose a stronger password and try again.'
               : error.code === 'over_email_send_rate_limit' ? 'Please wait before requesting another email.'
@@ -195,9 +236,15 @@
       }
     }
 
-    setMode(false);
+    const ageReturn = new URLSearchParams(location.search).get('age-verification');
+    setMode(ageReturn==='complete' || ageReturn==='retry');
     panel.hidden = true;
-    mode.addEventListener('click',() => { setMode(!creating); status.textContent = ''; email.focus(); });
+    mode.addEventListener('click',() => {
+      setMode(!creating);
+      status.textContent = '';
+      if (creating) void showAgeStatus();
+      email.focus();
+    });
     form.addEventListener('submit',event => { event.preventDefault(); void authenticate(false); });
     emailLink.addEventListener('click',() => { void authenticate(true); });
     const signOut = document.querySelector('#sign-out');
@@ -220,6 +267,7 @@
       onReady(accountClient,refreshBalance) {
         client = accountClient;
         status.textContent = '';
+        if (creating) void showAgeStatus();
         onReady?.(client,refreshBalance);
       },
       onSession(sessionUser) {

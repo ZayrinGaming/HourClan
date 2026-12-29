@@ -2,6 +2,8 @@ export { GamingAccounts } from './gaming-accounts-worker.mjs';
 export { MerchAnnouncements } from './merch-announcements-worker.mjs';
 import { discordChallengeRequest, sendDiscordChallenges } from './discord-challenges-worker.mjs';
 
+import { ageVerificationRequest } from './age-verification-worker.mjs';
+
 const project = 'https://ozebgrshnucrjodqnely.supabase.co';
 const key = 'sb_publishable_orYnu7YLIl6R_iVaHNMy5Q_N7ybc2jY';
 const maxImageBytes = 4000000;
@@ -86,6 +88,7 @@ export default {
   },
   async fetch(request,env,ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/account/age-verification/')) return ageVerificationRequest(request,env);
     if (url.pathname.startsWith('/api/discord/')) return discordChallengeRequest(request,env,ctx,project,key,readUpload);
     if (url.pathname==='/' && url.searchParams.get('classic')!=='1' &&
         (request.method==='GET' || request.method==='HEAD')) {
