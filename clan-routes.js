@@ -7,6 +7,7 @@
     forums:['Forums.html','Forums'],
     events:['Events.html','Events'],
     bounties:['Bounties.html','Bounties'],
+    'golden-vault-arcade':['Golden-Vault-Arcade.html','Golden Vault Arcade'],
     sponsors:['Sponsors.html','Partners'],
     join:['Join.html','Join the Clan'],
     classic:['index.html','Classic Hourglass']

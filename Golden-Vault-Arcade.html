@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Golden Vault Arcade | HOUR CLAN</title>
+  <link rel="stylesheet" href="player-hq.css">
+  <link rel="stylesheet" href="golden-vault-arcade.css">
+  <script src="clan-routes.js?v=golden-vault-arcade"></script>
+  <script src="clan-embed.js"></script>
+  <script defer src="account.js?v=member-age"></script>
+  <script defer src="golden-vault-arcade.js"></script>
+</head>
+<body class="golden-arcade" data-members-only="Golden-Vault-Arcade.html">
+  <main>
+    <header class="arcade-hero">
+      <div>
+        <p class="arcade-crumb"><a href="/#match-center?section=bounties">Bounties</a> / Golden Vault Arcade</p>
+        <h1>Golden Vault<br>Arcade</h1>
+        <p>Every second is a chance to win.</p>
+      </div>
+      <div class="vault-door" aria-hidden="true"><span class="hq-hourglass"></span></div>
+      <div class="arcade-balance" id="arcade-points" hidden>
+        <span>Clan Points</span>
+        <p><strong>–</strong> CP</p>
+        <a class="arcade-cta" href="Shop.html#clan-points-shop">Open the Vault</a>
+      </div>
+    </header>
+    <div class="arcade-games">
+      <section class="arcade-panel" data-arcade-game="scratch" aria-labelledby="scratch-heading">
+        <h2 id="scratch-heading">Golden Scratch</h2>
+        <div class="scratch-stage" aria-hidden="true">
+          <div class="scratch-ticket">
+            <div class="ticket-title"><span class="hq-hourglass"></span> Golden Scratch</div>
+            <div class="ticket-panels"><span></span><span data-result>?</span><span></span></div>
+          </div>
+        </div>
+        <div class="game-actions"><span>1 free card daily</span><button class="arcade-cta" type="button" disabled>Reveal Card</button></div>
+        <p class="game-status" role="status">Checking availability…</p>
+      </section>
+      <section class="arcade-panel" data-arcade-game="wheel" aria-labelledby="wheel-heading">
+        <h2 id="wheel-heading">Timekeeper’s Wheel</h2>
+        <div class="wheel-stage" aria-hidden="true">
+          <div class="wheel"><span class="hq-hourglass"></span></div>
+        </div>
+        <div class="game-actions"><span>1 free spin daily</span><button class="arcade-cta" type="button" disabled>Spin the Wheel</button></div>
+        <p class="game-status" role="status">Checking availability…</p>
+      </section>
+    </div>
+    <section class="arcade-panel arcade-history" aria-labelledby="arcade-history-title">
+      <h2 id="arcade-history-title">My Winnings</h2>
+      <p>Win 5, 10, 15, 25, or 50 CP per play. Games reset at midnight Eastern.</p>
+      <p id="arcade-history-status" role="status">Loading recent winnings…</p>
+      <ul id="arcade-winnings"></ul>
+    </section>
+    <footer class="arcade-panel arcade-note">
+      <strong>No Clan Points required to play.</strong>
+      <a href="Shop.html#clan-points-shop">Redeem points for guaranteed rewards in The Vault →</a>
+    </footer>
+  </main>
+</body>
+</html>

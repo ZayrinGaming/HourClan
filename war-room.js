@@ -71,6 +71,14 @@
       const dogTag = node('tr','');
       const player = node('th',p.gamertag);
       const recipient = node('th',p.gamertag);
+      if (p.gamertag.trim().toLowerCase()==='zay') {
+        const entrance = node('a',p.gamertag);
+        entrance.href = '/#golden-vault-arcade';
+        entrance.target = '_top';
+        entrance.style.cssText = 'color:inherit;text-decoration:none';
+        entrance.setAttribute('aria-label','Zay — open the Golden Vault Arcade');
+        recipient.replaceChildren(entrance);
+      }
       player.scope = recipient.scope = 'row';
       record.append(player,...[p.win_streak,p.loss_streak,p.wins,p.losses,p.draws].map(n => node('td',n)));
       dogTag.append(recipient,node('td',p.dog_tags));

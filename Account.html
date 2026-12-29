@@ -423,7 +423,7 @@
       }
     }
 
-    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Match-Center.html':'Match Center', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors' };
+    const returnPages = { 'index.html':'Home', 'Bounties.html':'Bounties', 'Forums.html':'Forums', 'Events.html':'Events', 'Challenger.html':'Challenger', 'Match-Center.html':'Match Center', 'Shop.html':'Shop', 'Sponsors.html':'Sponsors', 'Golden-Vault-Arcade.html':'Golden Vault Arcade' };
     const returnTarget = new URLSearchParams(location.search).get('return');
     const returnPage = returnTarget?.split(/[?#]/,1)[0];
     const returnSuffix = returnTarget?.slice(returnPage.length) ?? '';
